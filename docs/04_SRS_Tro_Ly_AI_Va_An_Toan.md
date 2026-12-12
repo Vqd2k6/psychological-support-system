@@ -1,6 +1,6 @@
 # 04. Đặc tả Trợ lý Hội thoại AI & Cơ chế An toàn (AI & Safety Specification)
 
-> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.3` *(đồng bộ D1–D28: Google Gemini API Zero-Retention qua Adapter, phiên chat độc lập tối đa 50 lượt, SOS 2 bước + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
+> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.4` *(đồng bộ D1–D30: Google Vertex AI (Gemini) Zero-Retention qua Adapter, phiên chat độc lập tối đa 50 lượt, SOS 2 bước + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
 
 Tài liệu này chuyển hóa đầy đủ bộ tài liệu huấn luyện gốc (`TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `PPT - Idea Web.pdf` và `WorkWell-prototype-cap-nhat.html`) thành yêu cầu thiết kế **System Prompt, Pipeline Kiểm duyệt Từ khóa, Bộ Câu hỏi Chuẩn hóa và Hàng rào An toàn (Guardrails)** cho đội ngũ Kỹ sư AI, Backend và QA.
 
@@ -188,7 +188,7 @@ Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Lu�
      - *Tóm lược diễn biến theo lời kể của nhân viên* (3–5 gạch đầu dòng trung lập, bám sát nguyên văn).
      - *Cờ tín hiệu an toàn* (Có / Không — liệt kê mốc tin nhắn kích hoạt Nhóm 1 nếu có).
    - **Bắt buộc gắn nhãn miễn trừ:** *"Bản tóm tắt do AI hỗ trợ tổng hợp nhằm giúp chuyên viên nắm nhanh mạch trao đổi, KHÔNG phải chẩn đoán hay kết luận chuyên môn."*
-2. **Chính sách Dữ liệu AI (Zero Training & Isolation — Google Gemini API, `D8`, `D26`):**
-   - Chat AI và Bộ phân loại SOS sử dụng **Google Gemini API (gói trả phí / Vertex AI Enterprise có cam kết Zero Data Retention / Opt-out of Model Training)**: dữ liệu trò chuyện của nhân viên **tuyệt đối không** được sử dụng để huấn luyện lại mô hình AI. Payload gửi đi **không chứa** `user_id`, họ tên, email; hệ thống khóa cứng kiểm tra cờ môi trường xác nhận tài khoản trả phí Zero-Retention trước khi cho phép gọi LLM trên Production.
+2. **Chính sách Dữ liệu AI (Zero Training & Isolation — Google Vertex AI (Gemini), `D8`, `D26`, `D30`):**
+   - Chat AI và Bộ phân loại SOS sử dụng **Google Vertex AI (Gemini) với `store=false`, Zero Data Retention (có văn bản miễn trừ abuse-monitoring logging) và Opt-out of Model Training**: dữ liệu trò chuyện của nhân viên **tuyệt đối không** được sử dụng để huấn luyện lại mô hình AI. Payload gửi đi **không chứa** `user_id`, họ tên, email; hệ thống khóa cứng (`Startup Guard`, xem [08 §5.1](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md)) kiểm tra backend là Vertex AI, không còn API key Gemini Developer và cờ ZDR đã được xác nhận trước khi cho phép gọi LLM trên Production.
    - Gọi LLM qua **lớp trừu tượng `LLMProvider`** trong Python Backend để có thể thay bằng mô hình OpenAI hoặc mô hình triển khai nội bộ (Self-hosted) trong tương lai mà không đổi nghiệp vụ; thông tin nhà cung cấp được công bố rõ ở màn hình Đồng thuận bảo mật.
    - Ngữ cảnh (context window) bị **cô lập hoàn toàn theo từng `session_id` và `user_id` (D17)**: AI không tự mang trí nhớ từ phiên cũ sang phiên mới của cùng nhân viên và không bao giờ chia sẻ ngữ cảnh giữa nhân viên A với nhân viên B. Giới hạn an toàn tối đa **50 lượt nhắn/phiên** (cấu hình được).

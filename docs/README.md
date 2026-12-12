@@ -9,10 +9,10 @@ Chào mừng đến với kho tài liệu đặc tả chính thức của dự �
 | Thuộc tính | Thông tin |
 |---|---|
 | **Tên dự án** | WorkWell — Workplace Psychological Support System |
-| **Phiên bản** | `v1.3` (Design-Locked Baseline + D1–D28 từ 3 vòng vấn đáp BA & Kiến trúc) |
+| **Phiên bản** | `v1.4` (Design-Locked Baseline + D1–D30: rà soát tech stack — bỏ MinIO, Vertex AI Zero-Retention, Outbox SOS, cập nhật căn cứ pháp lý) |
 | **Ngày lập** | 12/12/2026 |
 | **Vai trò biên soạn** | Senior Business Analyst / Solutions Architect |
-| **Mô hình triển khai** | Single-Tenant (100–500 nhân sự) · Nginx + Next.js (TS) + FastAPI (Python) + PostgreSQL + Redis/Celery + MinIO · Google Gemini API (Paid/Vertex Zero-Retention) |
+| **Mô hình triển khai** | Single-Tenant (100–500 nhân sự) · Nginx + Next.js (TS) + FastAPI (Python) + PostgreSQL + Redis (AOF)/Celery (Outbox) · Google Vertex AI (Gemini, Zero-Retention) |
 | **Trạng thái** | Đã khóa toàn bộ yêu cầu, giả định BRD & thiết kế chi tiết hệ thống (sẵn sàng bước sang lập trình) |
 | **Tài liệu nguồn đầu vào** | `PPT - Idea Web.pdf`, `WorkWell-prototype-cap-nhat.html`, `TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf` (xem [drive.md](./hcmou/drive.md)) |
 
@@ -30,7 +30,7 @@ Chào mừng đến với kho tài liệu đặc tả chính thức của dự �
 | **05** | [05_SRS_Thu_Gian_Va_Tro_Choi.md](./05_SRS_Thu_Gian_Va_Tro_Choi.md) | Đặc tả 3 bài tập thư giãn 1 phút (+ chứng chỉ PNG) và 6 mini-game (*Dear Little Me*, *Blend Your Mood*, *Gieo quẻ*, *Khu vườn bí mật*, *Bản đồ năng lượng*, *Khu vườn nhỏ*) | UI/UX, Frontend, Backend, AI, QA |
 | **06** | [06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) | Sơ đồ thực thể ERD (`USER 1-N CASE`), từ điển dữ liệu, ma trận phân quyền RBAC 4 vai trò & tường lửa dữ liệu, Yêu cầu phi chức năng (NFR) | Tech Lead, Backend, Security, DevOps, QA |
 | **07** | [07_Screen_Spec_Va_API_Contract.md](./07_Screen_Spec_Va_API_Contract.md) | Sitemap & Danh mục toàn bộ màn hình (`SCR-*`), trạng thái UI, Hợp đồng REST/SSE API cho 4 vai trò & Bảng mã lỗi nghiệp vụ (`ERR-*`) | UI/UX, Frontend, Backend, QA |
-| **08** | [08_Thiet_Ke_Kien_Truc_Va_CSDL.md](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) | Kiến trúc hệ thống (Nginx + Next.js + FastAPI + Celery + MinIO), Docker Compose topology, Schema PostgreSQL/SQLAlchemy 2.0 DDL, AES-256-GCM, SQL *k-anonymity* & Gemini Pipeline | Tech Lead, Backend, Frontend, DevOps, Security |
+| **08** | [08_Thiet_Ke_Kien_Truc_Va_CSDL.md](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) | Kiến trúc hệ thống (Nginx + Next.js + FastAPI + Celery + Redis), Docker Compose topology, Schema PostgreSQL/SQLAlchemy 2.0 DDL, AES-256-GCM, SQL *k-anonymity*, Vertex AI Pipeline & Vận hành | Tech Lead, Backend, Frontend, DevOps, Security |
 | **09** | [09_OpenAPI_Va_Seed_Data.md](./09_OpenAPI_Va_Seed_Data.md) & [openapi.yaml](./openapi.yaml) | Hợp đồng OpenAPI 3.1 đầy đủ và Đặc tả Seed Data chuẩn hóa từ Drive (5 nhóm từ cấm, 46 câu luận quẻ, 12 câu trắc nghiệm, câu hỏi AI, hotline SOS, mẫu CSV) | Backend, Frontend, AI, QA |
 
 ---

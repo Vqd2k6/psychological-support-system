@@ -1,6 +1,6 @@
 # 02. Quy trình Nghiệp vụ & Luồng Hệ thống (Business Processes & Workflows)
 
-> **Mã tài liệu:** `WW-WF-02` | **Phiên bản:** `1.3` *(đồng bộ D1–D28)* | **Liên kết:** [← 01. BRD Tổng quan](./01_BRD_Tong_Quan_Du_An.md) · [Mục lục](./README.md) · [03. SRS Phân hệ Chính →](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)
+> **Mã tài liệu:** `WW-WF-02` | **Phiên bản:** `1.4` *(đồng bộ D1–D30)* | **Liên kết:** [← 01. BRD Tổng quan](./01_BRD_Tong_Quan_Du_An.md) · [Mục lục](./README.md) · [03. SRS Phân hệ Chính →](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)
 
 Tài liệu này mô tả chi tiết **8 luồng nghiệp vụ End-to-End** của hệ thống **WorkWell**, đóng vai trò cầu nối giữa yêu cầu nghiệp vụ (BRD) và đặc tả chức năng (SRS) / thiết kế kỹ thuật.
 

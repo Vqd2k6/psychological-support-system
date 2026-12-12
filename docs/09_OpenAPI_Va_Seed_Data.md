@@ -1,6 +1,6 @@
 # 09. Hợp đồng OpenAPI & Đặc tả Dữ liệu Khởi tạo (OpenAPI & Seed Data Specification)
 
-> **Mã tài liệu:** `WW-DATA-09` | **Phiên bản:** `1.3` *(Design-Locked Baseline · D1–D28)* | **Liên kết:** [← 08. Kiến trúc & CSDL](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [Hợp đồng OpenAPI YAML](./openapi.yaml) · [Mục lục](./README.md)
+> **Mã tài liệu:** `WW-DATA-09` | **Phiên bản:** `1.4` *(Design-Locked Baseline · D1–D30)* | **Liên kết:** [← 08. Kiến trúc & CSDL](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [Hợp đồng OpenAPI YAML](./openapi.yaml) · [Mục lục](./README.md)
 
 Tài liệu này cung cấp hướng dẫn sử dụng **hợp đồng OpenAPI 3.1** và **toàn bộ bộ dữ liệu khởi tạo (Seed Data)** được trích xuất đầy đủ từ kho tài liệu Google Drive gốc để nạp trực tiếp vào PostgreSQL khi khởi chạy hệ thống.
 
@@ -10,9 +10,11 @@ Tài liệu này cung cấp hướng dẫn sử dụng **hợp đồng OpenAPI 3
 
 - **Đường dẫn tệp đặc tả chuẩn máy đọc (Machine-Readable):** [openapi.yaml](./openapi.yaml).
 - **Cách sử dụng đề xuất cho đội phát triển:**
-  - **Backend (`FastAPI`):** Tự động sinh OpenAPI schema tại runtime (`/api/v1/openapi.json` — tắt công khai trên Production) và viết automated contract test đối chiếu 1-1 với `docs/openapi.yaml`.
-  - **Frontend (`Next.js TypeScript`):** Sinh TypeScript types tự động qua `openapi-typescript docs/openapi.yaml -o frontend/src/lib/api-types.ts`.
-  - **Quy ước SSE Stream:** Hai endpoint `POST /api/v1/chat/sessions/{id}/messages` và `GET /api/v1/notifications/stream` trả `text/event-stream` qua Nginx Same-Origin với `X-Accel-Buffering: no`.
+  - **Backend (`FastAPI`):** Tự động sinh OpenAPI schema tại runtime (`/api/v1/openapi.json` — tắt công khai trên Production) và viết automated contract test đối chiếu với `docs/openapi.yaml` (so khớp path/method/status code/schema các endpoint đã có schema; endpoint dùng `Generic*Response` chỉ kiểm tra khung `{ "data": ... }` cho tới khi được chi tiết hóa).
+  - **Frontend (`Next.js TypeScript`):** Sinh TypeScript types tự động qua `openapi-typescript docs/openapi.yaml -o frontend/src/lib/api-types.ts`. Các response dùng `GenericObjectResponse`/`GenericListResponse` sẽ có kiểu rộng (`Record<string, unknown>`); chi tiết hóa schema trước khi Frontend phụ thuộc vào các trường cụ thể.
+  - **Quy ước SSE Stream:** Hai endpoint `POST /api/v1/chat/sessions/{id}/messages` và `GET /api/v1/notifications/stream` trả `text/event-stream` qua Nginx Same-Origin với `X-Accel-Buffering: no`. Vì endpoint chat là `POST`, Frontend đọc stream bằng `fetch` + `ReadableStream` (không dùng `EventSource`). Payload từng sự kiện: `SseMessageDelta`, `SseMessageDone`, `SseSosTriggered`, `SseSosConfirmationResult` trong `components/schemas`.
+  - **CSRF:** `security` toàn cục chỉ yêu cầu cookie `ww_session`; mọi operation `POST/PUT/PATCH/DELETE` (trừ nhóm công khai) khai báo thêm `X-CSRF-Token`.
+  - **Phiên bản 1.4:** bổ sung schema request/response cốt lõi cho Auth, Chat, Assessment, Case, Dashboard, Games; bổ sung `PATCH /admin/departments` và `/admin/department-groups`; ảnh *Dear Little Me* trả URL ký HMAC (Redis TTL 900s, `D29`) thay cho Signed URL MinIO.
 
 ---
 
@@ -22,7 +24,9 @@ Tài liệu này cung cấp hướng dẫn sử dụng **hợp đồng OpenAPI 3
 
 | `config_key` | `config_value` (JSON mặc định) | Tham chiếu quyết định |
 |---|---|---|
-| `working_hours` | `{"timezone": "Asia/Ho_Chi_Minh", "days": [1,2,3,4,5], "shifts": [["08:00","12:00"],["13:30","17:30"]], "holidays": []}` | `D23` |
+| `working_hours` | `{"timezone": "Asia/Ho_Chi_Minh", "days": [1,2,3,4,5], "shifts": [["08:00","12:00"],["13:30","17:30"]], "holidays": ["2026-01-01","2026-04-30","2026-05-01","2026-09-02","2027-01-01","2027-04-30","2027-05-01","2027-09-02"]}` — chỉ nạp ngày lễ cố định dương lịch; Tết Nguyên đán, Giỗ Tổ và ngày nghỉ bù do Quản trị nhập theo thông báo chính thức (08 §4.2) | `D23` |
+| `ai_backend` | `"vertex"` (Production) / `"gemini_api"` (chỉ dev/staging) | `D30` |
+| `llm_chat_model`, `llm_sos_classifier_model`, `image_gen_model` | *(ID model + phiên bản pin do Tech Lead chọn khi triển khai; đổi phải qua Red-Team AI Test)* | `D30` |
 | `sos_escalation_step_minutes` | `30` | `D3`, `D23` |
 | `sos_ai_confirm_timeout_action` | `"SEND_TO_PSYCHOLOGIST"` | `D2`, `D23` |
 | `email_digest_times` | `["08:00", "13:30"]` | Nhánh 3 |

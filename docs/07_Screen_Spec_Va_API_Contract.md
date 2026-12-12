@@ -1,6 +1,6 @@
 # 07. Đặc tả Màn hình & Hợp đồng API (Screen Spec & API Contract)
 
-> **Mã tài liệu:** `WW-SPEC-07` | **Phiên bản:** `1.3` *(Design-Locked Baseline — Single-Tenant · Nginx Same-Origin + Next.js + FastAPI · D1–D28)* | **Liên kết:** [← 06. Mô hình Dữ liệu, Phân quyền & NFR](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) · [Mục lục](./README.md) · [08. Thiết kế Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
+> **Mã tài liệu:** `WW-SPEC-07` | **Phiên bản:** `1.4` *(Design-Locked Baseline — Single-Tenant · Nginx Same-Origin + Next.js + FastAPI · D1–D30)* | **Liên kết:** [← 06. Mô hình Dữ liệu, Phân quyền & NFR](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) · [Mục lục](./README.md) · [08. Thiết kế Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
 
 Tài liệu này là đầu vào trực tiếp cho đội ngũ **UI/UX, Frontend, Backend, AI Engineer và QA** nhằm thống nhất danh mục màn hình (`SCR-*`), các trạng thái giao diện bắt buộc, hợp đồng REST/SSE API (`/api/v1/...`) và mã lỗi nghiệp vụ (`ERR-*`).
 
@@ -120,7 +120,7 @@ flowchart TD
 | `GET` | `/api/v1/me` | Authenticated | Lấy thông tin người dùng hiện tại, vai trò, thông tin TLV chính/dự phòng (nếu `EMPLOYEE`). |
 | `PATCH` | `/api/v1/me/contact` | `EMPLOYEE` | Cập nhật `{ phoneNumber, personalEmail }` phục vụ liên lạc khẩn ca nặng (D17). |
 | `POST` | `/api/v1/me/change-password` | Authenticated | Đổi mật khẩu & hủy phiên các thiết bị khác. |
-| `GET` | `/api/v1/notifications` | Authenticated | Danh sách thông báo In-app + số lượng chưa đọc (hỗ trợ SSE/WebSocket push). |
+| `GET` | `/api/v1/notifications` | Authenticated | Danh sách thông báo In-app + số lượng chưa đọc (đẩy real-time qua SSE `GET /api/v1/notifications/stream`). |
 | `PATCH` | `/api/v1/notifications/:id/read` | Authenticated | Đánh dấu đã đọc 1 thông báo (hoặc `POST .../read-all`). |
 
 #### B. Cổng Nhân viên — Chat AI, Tự đánh giá & Tiến trình (`EMP`)
@@ -251,7 +251,7 @@ data: {"sessionId":"sess-901","state":"SOS_ESCALATED","retractable":false}
 | `ERR-CHAT-004` | `409` | Cố thu hồi phiên khi TLV đã đọc hoặc phiên `SOS_ESCALATED` | *"Không thể thu hồi phiên đã được Tâm lý viên tiếp nhận hoặc phiên cảnh báo an toàn."* |
 | `ERR-CASE-001` | `422` | Bấm Lưu trữ hồ sơ khi chưa có Phiếu Đánh giá chuẩn hóa nào | *"Vui lòng hoàn tất ít nhất 01 Phiếu Đánh giá chuẩn hóa trước khi lưu trữ hồ sơ."* |
 | `ERR-CASE-002` | `409` | Thao tác ghi trên hồ sơ đã `ARCHIVED` hoặc `FROZEN_OFFBOARDED` | *"Hồ sơ này đã đóng ở chế độ chỉ đọc và không thể chỉnh sửa."* |
-| `ERR-MGR-001` | `422` | Quản lý lọc kỳ `WEEK`/`CUSTOM` ở cấp Phòng ban/Khối hoặc kỳ chồng lấn | *"Để bảo vệ quyền riêng tư, thống kê theo Phòng ban/Khối chỉ hỗ trợ kỳ Tháng hoặc Quý."* |
+| `ERR-MGR-001` | `422` | Quản lý lọc kỳ `WEEK`/`CUSTOM` ở cấp Phòng ban/Khối hoặc kỳ chồng lấn | *"Để bảo vệ quyền riêng tư, thống kê theo Phòng ban/Khối chỉ hỗ trợ kỳ Tháng hoặc Quý theo lịch."* (cũng trả khi `from`/`to` không trùng ranh giới tháng/quý dương lịch) |
 | `ERR-GAME-001` | `403` | Gọi AI *Dear Little Me* khi chưa bấm đồng thuận riêng (D7) | *"Vui lòng xác nhận đồng thuận xử lý ảnh trước khi dùng tính năng AI, hoặc chọn tự tải 2 ảnh thủ công."* |
 | `ERR-GAME-002` | `429` | Hết hạn mức 3 lượt tạo ảnh AI/ngày (*Dear Little Me*) | *"Bạn đã dùng hết 3 lượt tạo ảnh AI hôm nay. Bạn vẫn có thể tự tải ảnh ngày bé thủ công hoặc quay lại vào ngày mai."* |
 | `ERR-GAME-003` | `503` | Lỗi kỹ thuật/timeout từ nhà cung cấp AI tạo ảnh (đã hoàn quota, D21) | *"Dịch vụ tạo ảnh tạm thời bận. Lượt sử dụng của bạn không bị trừ; bạn có thể thử lại hoặc tự tải 2 ảnh thủ công."* |

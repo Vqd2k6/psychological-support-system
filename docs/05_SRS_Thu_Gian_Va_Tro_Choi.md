@@ -1,6 +1,6 @@
 # 05. Đặc tả Yêu cầu Chức năng (SRS) — Phân hệ Thư giãn & 6 Trò chơi Giải trí Tâm lý
 
-> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.3` *(đồng bộ D7, D9, D12, D15, D21, D24, D26: Gemini API Image Generation qua Adapter, hoàn quota khi lỗi kỹ thuật, Khu vườn bí mật chống spam + khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
+> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.4` *(đồng bộ D7, D9, D12, D15, D21, D24, D26, D29, D30: Vertex AI (Gemini) Image Generation qua Adapter, hoàn quota khi lỗi kỹ thuật, Khu vườn bí mật chống spam + khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
 
 Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi** dành cho **Nhân viên**, dựa trên `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf`, `DANH SÁCH TỪ CẤM.pdf`, `WorkWell-prototype-cap-nhat.html` và các quyết định đã chốt cùng Stakeholder.
 
@@ -49,7 +49,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
      - Nhân viên bấm **"Tạo ảnh lúc nhỏ bằng AI"**.
      - Hệ thống kiểm tra **Hạn mức sử dụng AI (`AIGenerationQuota`)**: mặc định tối đa **3 lượt tạo ảnh AI / ngày / nhân viên** (Quản trị cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Hiển thị rõ số lượt còn lại (*"Còn 2/3 lượt tạo ảnh AI hôm nay"*).
      - **Quy tắc trừ & hoàn lượt (D21):** Chỉ trừ 1 lượt khi API tạo ảnh trả kết quả **thành công** (bao gồm trường hợp nhân viên không ưng và bấm tạo lại). Nếu phát sinh **lỗi kỹ thuật hoặc quá hạn (timeout / HTTP 5xx)** từ nhà cung cấp AI -> **KHÔNG trừ lượt (hoàn lại quota)** và thông báo thân thiện.
-     - Gọi dịch vụ AI Image Generation (age-regression) với **1 ảnh hiện tại** qua **lớp trừu tượng nhà cung cấp (`ImageGenerationProvider`)**: giai đoạn 1 chốt dùng **Google Gemini API (gói trả phí / Vertex AI Zero-Retention, `D26`)**, giai đoạn sau có thể thay bằng mô hình triển khai nội bộ **không đổi nghiệp vụ**. Tạo ảnh phiên bản thời thơ ấu giữ các nét nhận diện tương đồng, kèm thanh trạng thái xử lý (SLA mục tiêu $\le 30$ giây, cho phép hủy). Payload gửi đi **không chứa** `user_id`/email/họ tên. Ảnh upload và ảnh kết quả lưu trên **MinIO** với bucket lifecycle TTL $\le 15$ phút.
+     - Gọi dịch vụ AI Image Generation (age-regression) với **1 ảnh hiện tại** qua **lớp trừu tượng nhà cung cấp (`ImageGenerationProvider`)**: giai đoạn 1 chốt dùng **Google Vertex AI (Gemini) Zero-Retention (`D26`, `D30`)**, giai đoạn sau có thể thay bằng mô hình triển khai nội bộ **không đổi nghiệp vụ**. Tạo ảnh phiên bản thời thơ ấu giữ các nét nhận diện tương đồng, kèm thanh trạng thái xử lý (SLA mục tiêu $\le 30$ giây, cho phép hủy). Payload gửi đi **không chứa** `user_id`/email/họ tên. Ảnh upload gốc chỉ xử lý trong RAM (không lưu); ảnh kết quả lưu **mã hóa trong Redis với `EXPIRE 900`** (`D29`) và tải qua URL ký $\le 15$ phút.
      - **Chế độ dự phòng (Fallback):** Nếu nhân viên đã hết 3 lượt AI trong ngày, hoặc muốn dùng ảnh thật hồi nhỏ, hoặc dịch vụ AI tạm thời gián đoạn -> luôn cho phép bấm **"Tải ảnh ngày bé từ thiết bị"** để tự ghép 2 ảnh thủ công (xử lý trực tiếp trên trình duyệt).
   3. **Viết lời nhắn & Trang trí:**
      - Ô nhập *"Gửi em của ngày bé…"* hiển thị bằng **font chữ viết tay**, tối đa **600 ký tự**.
@@ -58,7 +58,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
      - Nút **"Tải bưu thiếp PNG"**: Render toàn bộ 2 khung ảnh + lời nhắn + trang trí thành 1 ảnh PNG độ phân giải cao (`1000 × 1100 px`, tên file `dear-little-me.png`) tải về thiết bị.
      - Nút **"Làm lại"**: Xóa sạch phiên hiện tại để thực hiện lại.
 - **Ràng buộc Bảo mật Ảnh Sinh trắc học (Bắt buộc — Đã chốt với Stakeholder):**
-  - Ảnh chân dung hiện tại tải lên server và ảnh kết quả AI sinh ra **chỉ lưu trữ tạm thời (ephemeral storage)** để phục vụ hiển thị/tải xuống và **tự động xóa vĩnh viễn khỏi server sau tối đa 15 phút** (`TTL <= 15 phút`) bằng tác vụ dọn dẹp tự động + chính sách lifecycle của Object Storage.
+  - Ảnh chân dung hiện tại tải lên server và ảnh kết quả AI sinh ra **chỉ lưu trữ tạm thời (ephemeral storage)** để phục vụ hiển thị/tải xuống và **tự động xóa vĩnh viễn khỏi server sau tối đa 15 phút** (`TTL <= 15 phút`) nhờ cơ chế hết hạn khóa (`EXPIRE 900`) của Redis (`D29`); ảnh upload gốc không được ghi xuống đĩa.
   - Tuyệt đối không lưu ảnh vào hồ sơ nhân viên và không dùng ảnh để huấn luyện AI (hợp đồng nhà cung cấp phải có điều khoản **không lưu / không huấn luyện — zero-retention**; việc bật tính năng cần hoàn tất **đánh giá tác động xử lý dữ liệu cá nhân**, xem `NFR-SEC-05` tại [06](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)). Hiển thị thông báo minh bạch *"Ảnh của bạn được tự động xóa khỏi máy chủ tối đa sau 15 phút"* ngay cạnh nút tải ảnh.
 
 ---
