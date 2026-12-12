@@ -1,6 +1,6 @@
 # 01. Tài liệu Yêu cầu Nghiệp vụ (BRD) — Tổng quan Dự án WorkWell
 
-> **Mã tài liệu:** `WW-BRD-01` | **Phiên bản:** `1.4` *(đồng bộ D1–D30 — Vertex AI Zero-Retention, bỏ MinIO, cập nhật căn cứ pháp lý)* | **Liên kết:** [Mục lục](./README.md) · [Tiếp theo: Quy trình Nghiệp vụ →](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)
+> **Mã tài liệu:** `WW-BRD-01` | **Phiên bản:** `1.5` *(đồng bộ D1–D38 — Vertex AI Zero-Retention, bỏ MinIO, cập nhật căn cứ pháp lý)* | **Liên kết:** [Mục lục](./README.md) · [Tiếp theo: Quy trình Nghiệp vụ →](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)
 
 ---
 
@@ -114,14 +114,15 @@ Toàn bộ thiết kế sản phẩm, thuật toán AI và phân quyền kỹ th
   - Tiếp nhận yêu cầu xóa sớm của người nghỉ việc; nhận **thông báo không nội dung** khi có ca SOS chưa được xử lý.
 - **Ràng buộc tường lửa bất biến:**
   - Tuyệt đối không truy cập được bảng/API chứa nội dung chat AI, bài tự đánh giá, ghi chú chuyên môn; không xem Dashboard thống kê; không tra ngược tác giả Khu vườn bí mật.
-  - **Không được kiêm nhiệm** `PSYCHOLOGIST` trên cùng một tài khoản.
+  - Không thấy các sự kiện tâm lý trong Nhật ký kiểm toán (ai có hồ sơ, ai phát sinh SOS), vì chỉ riêng danh tính đã lộ người đang được hỗ trợ.
+  - **Không kiêm vai trò khác** trên cùng một tài khoản (`D33`).
 
 ### 5.4. Vai trò 4: Quản lý (`MANAGER`)
-- **Chân dung:** Trưởng phòng/Giám đốc khối hoặc Ban lãnh đạo được Quản trị gán phạm vi xem; thường đồng thời là một `EMPLOYEE` (có thể dùng Chat AI/Game như nhân viên bình thường).
+- **Chân dung:** Trưởng phòng/Giám đốc khối hoặc Ban lãnh đạo được Quản trị gán phạm vi xem (phòng ban, Khối, hoặc toàn công ty — `D34`). Tài khoản Quản lý **không** dùng được Chat AI, Tự đánh giá hay Game; ai cần cả hai thì có thêm một tài khoản `EMPLOYEE` với email khác (`D33`).
 - **Nhu cầu cốt lõi:** Nắm bức tranh định lượng **trong phạm vi phòng ban/Khối của mình** (theo Tháng/Quý): bao nhiêu nhân viên dùng kênh tự vấn AI, bao nhiêu lượt chuyển Tâm lý viên, nhóm vấn đề nổi bật, mức độ hỗ trợ, tỷ lệ cải thiện — để điều chỉnh khối lượng và môi trường làm việc.
 - **Ràng buộc tường lửa bất biến:**
   - Chỉ xem **Dashboard định lượng ẩn danh** (k-anonymity theo từng ô, mặc định 5; không văn bản tự do; không phân tích theo Tâm lý viên); **không** xem danh sách nhân viên, nội dung chat, bài đánh giá, ghi chú; **không** có quyền cấu hình hay tạo tài khoản.
-  - Dữ liệu cá nhân của chính người đó (khi dùng như nhân viên) không hiển thị trên Dashboard.
+  - Chỉ xem số liệu **toàn công ty** khi được gán phạm vi `COMPANY` (`D34`).
 
 ---
 
@@ -178,8 +179,8 @@ Toàn bộ thiết kế sản phẩm, thuật toán AI và phân quyền kỹ th
 
 | Giai đoạn | Phạm vi bàn giao chính | Mục tiêu kiểm chứng |
 |---|---|---|
-| **Milestone 1 — Core Foundation & Privacy Firewall** | Xác thực Email/Mật khẩu, Import CSV gán cứng Tâm lý viên chính + dự phòng, Mã mời 72h + Consent, Hệ thống RBAC & Tường lửa dữ liệu, Cấu trúc DB & Audit Log. | Đảm bảo phân quyền tuyệt đối và luồng kích hoạt tài khoản hoạt động trơn tru. |
-| **Milestone 2 — AI Counselor, Assessment & SOS** | Chat AI theo `TÀI LIỆU ĐẦU VÀO` (Lưu nội bộ / Gửi Tâm lý viên / Thu hồi), Bộ lọc từ cấm 5 nhóm, Ngoại lệ SOS Nhóm 1 (hiện khối SOS ngay, AI xác nhận ngữ cảnh, tự gửi full chat + Email khẩn chỉ có link, leo thang TLV dự phòng -> thông báo không nội dung cho Quản trị), Tự đánh giá 2 câu mở + 12 câu trắc nghiệm. | Kiểm thử chặt chẽ AI Guardrails, tỷ lệ phát hiện Nhóm 1 và SLA cảnh báo SOS. |
+| **Milestone 1 — Core Foundation & Privacy Firewall** | Xác thực Email/Mật khẩu, Import CSV gán cứng Tâm lý viên chính + dự phòng, Mã mời 72h + Consent, Hệ thống RBAC & Tường lửa dữ liệu, Phòng ban/Khối/phạm vi Quản lý, Chuyển giao & Khóa/Mở lại tài khoản, Cấu trúc DB cho các phần này & Audit Log. | Đảm bảo phân quyền tuyệt đối và luồng kích hoạt tài khoản hoạt động trơn tru. |
+| **Milestone 2 — AI Counselor, Assessment & SOS** | Chat AI theo `TÀI LIỆU ĐẦU VÀO` (Lưu nội bộ / Gửi Tâm lý viên / Thu hồi), Bộ lọc từ khóa phân biệt dấu (Chat và câu mở chỉ áp dụng Nhóm 1, `D31`), Ngoại lệ SOS Nhóm 1 (hiện khối SOS ngay, AI xác nhận ngữ cảnh, tự gửi full chat + Email khẩn chỉ có link, leo thang TLV dự phòng -> thông báo không nội dung cho Quản trị), Tự đánh giá 2 câu mở + 12 câu trắc nghiệm. | Kiểm thử chặt chẽ AI Guardrails, tỷ lệ phát hiện Nhóm 1 và SLA cảnh báo SOS. |
 | **Milestone 3 — Psychologist Portal, Analytics & Notifications** | Cổng Tâm lý viên đầy đủ (4 tab, Phiếu đánh giá chuẩn hóa, Lịch hẹn, Kế hoạch 2 chiều, Check-in, Lưu trữ/Offboarding 12 tháng + xóa sớm), Dashboard Quản lý định lượng ($k \ge 5$ theo từng ô, xuất PDF/CSV), Thông báo In-app & Email đầu ca sáng/chiều. | Kiểm thử tính chính xác thống kê, *k-anonymity* và quy trình hỗ trợ End-to-End. |
 | **Milestone 4 — Wellness & 6 Mini-Games** | 3 bài thư giãn 1 phút + Chứng chỉ PNG; *Dear Little Me* (AI sinh ảnh, quota 3/ngày, TTL $\le 15$ phút); *Khu vườn bí mật* (DB ẩn danh, tự động ẩn sau 3 report); *Gieo quẻ* (46 câu + rung mobile); *Blend Your Mood*; *Bản đồ năng lượng*; *Khu vườn nhỏ*. | Nghiệm thu trải nghiệm người dùng, kiểm duyệt game tự động và tối ưu hiệu năng đa thiết bị. |
 
@@ -191,7 +192,7 @@ Toàn bộ thiết kế sản phẩm, thuật toán AI và phân quyền kỹ th
 | Mã | Rủi ro | Biện pháp giảm thiểu |
 |---|---|---|
 | `RK-01` | Ngoại lệ SOS làm lộ chat riêng tư cho Tâm lý viên nội bộ nếu AI xác nhận sai (báo động giả) hoặc bỏ sót ca thật | AI xác nhận ngữ cảnh, khối SOS luôn hiện ngay, Red-Team ưu tiên recall, công bố trung thực ở màn hình Đồng thuận (D2) |
-| `RK-02` | Ngoài giờ làm việc có thể không ai mở ca SOS tới đầu ca kế tiếp (đồng hồ leo thang tính theo giờ làm việc) | Email SOS vẫn gửi ngay; khối SOS nêu thời điểm phản hồi và hotline 115/Ngày Mai; không cam kết 24/7 (D3) |
+| `RK-02` | Ngoài giờ làm việc có thể không ai tiếp nhận ca SOS tới đầu ca kế tiếp (đồng hồ leo thang tính theo giờ làm việc) | Email SOS vẫn gửi ngay; khối SOS nêu thời điểm phản hồi và hotline 115/Ngày Mai; không cam kết 24/7 (D3) |
 | `RK-03` | Ảnh khuôn mặt (dữ liệu sinh trắc học) và nội dung chat được xử lý bởi nhà cung cấp AI bên ngoài | Zero-retention, đồng thuận riêng, không gửi định danh, đánh giá tác động dữ liệu cá nhân, lộ trình chuyển sang mô hình local (D7, D8) |
 | `RK-04` | Khu vườn bí mật: 3 tài khoản phối hợp báo cáo có thể ẩn bài của người khác; không khiếu nại; công ty không truy được tác giả quấy rối qua kênh này | Khóa báo cáo bất thường 7 ngày; tác giả thấy bài bị ẩn; chỉ xóa/ẩn bài (D9, D12, D15) |
 | `RK-05` | Xóa sớm theo yêu cầu có nguy cơ làm mất chứng cứ pháp lý liên quan xử lý ca SOS | **Đã giải quyết (`D25`):** Bắt buộc giữ lại metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION`, xóa nội dung chat) trong **24 tháng** (`PARTIALLY_RETAINED`), các dữ liệu tâm lý khác xóa sạch (D13, D25) |
@@ -208,6 +209,14 @@ Toàn bộ thiết kế sản phẩm, thuật toán AI và phân quyền kỹ th
 | **`D27`** | **Kiến trúc & Tech Stack Chính thức** *(điều chỉnh bởi `D29`)* | Giao tiếp Same-Origin qua **Nginx Reverse Proxy**; Frontend **Next.js (App Router, TypeScript, Tailwind CSS)**; Backend **Python FastAPI (Async) + SQLAlchemy 2.0 + Alembic**; **PostgreSQL + Redis (AOF) + Celery Worker/Beat (có Outbox)**; **SMTP** (+ Mailpit dev). Ảnh tạm lưu trong Redis theo `D29` (không dùng MinIO). Bảng phiên bản nền: xem [08 §1.3](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md). |
 | **`D29`** | **Lưu trữ ảnh tạm *Dear Little Me* — bỏ MinIO** | MinIO Community Edition đã ngừng phát hành bản dựng sẵn (10/2025) và vào chế độ bảo trì (12/2025); lifecycle S3/MinIO chỉ theo ngày nên không bảo đảm TTL 15 phút. **Quyết định:** ảnh kết quả (đã mã hóa) lưu trong Redis `EXPIRE 900`, tải qua URL ký HMAC $\le$ 15 phút gắn `user_id`, xóa ngay khi tải/hủy; ảnh upload gốc không lưu. TTL cứng do Redis thực thi. |
 | **`D30`** | **Điều kiện Zero Data Retention với Google** | Gemini Developer API (kể cả gói trả phí) vẫn lưu log để chống lạm dụng ⇒ **không** đủ cho Production. Production dùng **Vertex AI** với `store=false`, không dùng tính năng buộc lưu dữ liệu (vd. Grounding with Google Search), có **văn bản miễn trừ abuse-monitoring logging** (hoặc tài khoản invoiced billing), region đã qua đánh giá chuyển dữ liệu (ưu tiên `asia-southeast1`). Gemini Developer API chỉ dùng dev/staging với dữ liệu giả. Tên model + phiên bản được pin trong `system_configs`. |
+| **`D31`** | **Phạm vi bộ lọc từ cấm & cách so khớp** | Chat AI và câu mở Tự đánh giá **chỉ lọc Nhóm 1** (để kích hoạt SOS). **Nhóm 2–5 chỉ chặn ở *Khu vườn bí mật***, vì nhân viên cần kể được chuyện bị bạo hành, bị xúc phạm hay nợ nần mà không bị chặn. So khớp **phân biệt dấu tiếng Việt** (xem [04 §6.1](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)). |
+| **`D32`** | **Tiếp nhận ca SOS** | Đồng hồ leo thang dừng khi Tâm lý viên bấm **"Tiếp nhận"** (`ACCEPTED`). Chỉ mở trang xem thì **không** dừng. Banner đỏ giữ tới khi có kết luận `CONFIRMED_RISK` hoặc `FALSE_POSITIVE` (`ACKNOWLEDGED`). |
+| **`D33`** | **Mỗi tài khoản đúng một vai trò** *(thay quy tắc ghép vai trò của `D11`)* | Không còn tổ hợp `EMPLOYEE` + `MANAGER`. Ai cần hai vai trò thì có hai tài khoản với hai email khác nhau. Chỉ đổi được vai trò khi tài khoản còn `PENDING`. |
+| **`D34`** | **Phạm vi `COMPANY` cho Quản lý** | `MANAGER_SCOPE` có ba loại: `COMPANY`, `GROUP`, `DEPARTMENT`. Chỉ người được gán `COMPANY` mới xem số liệu toàn công ty. |
+| **`D35`** | **Nhân viên quay lại làm việc** | Quản trị mở lại tài khoản cũ: về `PENDING`, mã mời mới, gán lại Tâm lý viên, đồng thuận lại. Hồ sơ cũ **vẫn đóng băng** và bị xóa đúng hạn 12 tháng. |
+| **`D36`** | **Mã hóa thêm các cột nhạy cảm** | Ngoài các cột đã có, mã hóa cả lý do liên hệ, nội dung kế hoạch hỗ trợ, cập nhật tiến trình và chi tiết lịch hẹn. |
+| **`D37`** | **Kiến trúc backend** | Modular monolith, phân lớp trong từng module, ranh giới được kiểm tra tự động. Chi tiết: [10 §1](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md). |
+| **`D38`** | **Quy ước thiết kế API** | Theo 8 nguyên tắc; giữ tiền tố theo vai trò (`/admin`, `/psychologist`, `/manager`). Chi tiết: [10 §2](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md). |
 | **`D6` / `NFR`** | **Quy mô mục tiêu & Giao diện Dashboard** | Quy mô thiết kế 100–500 nhân viên (sẵn sàng mở rộng); Dashboard Quản lý **không** hiển thị "thời gian phản hồi trung bình của từng Tâm lý viên" để tránh suy ra khối lượng ca theo cá nhân TLV. |
 
 ### 8.3. Đầu việc Pháp chế / Vận hành Trước ngày Go-Live (Pre-Launch Checklist)

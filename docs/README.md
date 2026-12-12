@@ -9,7 +9,7 @@ Chào mừng đến với kho tài liệu đặc tả chính thức của dự �
 | Thuộc tính | Thông tin |
 |---|---|
 | **Tên dự án** | WorkWell — Workplace Psychological Support System |
-| **Phiên bản** | `v1.4` (Design-Locked Baseline + D1–D30: rà soát tech stack — bỏ MinIO, Vertex AI Zero-Retention, Outbox SOS, cập nhật căn cứ pháp lý) |
+| **Phiên bản** | `v1.5` (D31–D38: một vai trò mỗi tài khoản, phạm vi toàn công ty, Tiếp nhận ca SOS, bộ lọc từ cấm phân biệt dấu, kiến trúc backend & quy ước API; kế thừa v1.4 — rà soát tech stack — bỏ MinIO, Vertex AI Zero-Retention, Outbox SOS, cập nhật căn cứ pháp lý) |
 | **Ngày lập** | 12/12/2026 |
 | **Vai trò biên soạn** | Senior Business Analyst / Solutions Architect |
 | **Mô hình triển khai** | Single-Tenant (100–500 nhân sự) · Nginx + Next.js (TS) + FastAPI (Python) + PostgreSQL + Redis (AOF)/Celery (Outbox) · Google Vertex AI (Gemini, Zero-Retention) |
@@ -32,6 +32,7 @@ Chào mừng đến với kho tài liệu đặc tả chính thức của dự �
 | **07** | [07_Screen_Spec_Va_API_Contract.md](./07_Screen_Spec_Va_API_Contract.md) | Sitemap & Danh mục toàn bộ màn hình (`SCR-*`), trạng thái UI, Hợp đồng REST/SSE API cho 4 vai trò & Bảng mã lỗi nghiệp vụ (`ERR-*`) | UI/UX, Frontend, Backend, QA |
 | **08** | [08_Thiet_Ke_Kien_Truc_Va_CSDL.md](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) | Kiến trúc hệ thống (Nginx + Next.js + FastAPI + Celery + Redis), Docker Compose topology, Schema PostgreSQL/SQLAlchemy 2.0 DDL, AES-256-GCM, SQL *k-anonymity*, Vertex AI Pipeline & Vận hành | Tech Lead, Backend, Frontend, DevOps, Security |
 | **09** | [09_OpenAPI_Va_Seed_Data.md](./09_OpenAPI_Va_Seed_Data.md) & [openapi.yaml](./openapi.yaml) | Hợp đồng OpenAPI 3.1 đầy đủ và Đặc tả Seed Data chuẩn hóa từ Drive (5 nhóm từ cấm, 46 câu luận quẻ, 12 câu trắc nghiệm, câu hỏi AI, hotline SOS, mẫu CSV) | Backend, Frontend, AI, QA |
+| **10** | [10_Kien_Truc_Backend_Va_Quy_Uoc_API.md](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md) | Kiến trúc backend (modular monolith, phân lớp, luật phụ thuộc), quy ước API theo 8 nguyên tắc, hợp đồng API Milestone 1 | Backend, Frontend, Tech Lead, QA |
 
 ---
 
@@ -65,16 +66,17 @@ Mọi yêu cầu trong bộ tài liệu đều được gán mã định danh du
 |---|---|
 | **Nhân viên (Employee / EMP)** | Người lao động thuộc doanh nghiệp sử dụng WorkWell để tự vấn tâm lý với AI, làm bài tự đánh giá, theo dõi kế hoạch hỗ trợ và thư giãn. |
 | **Tâm lý viên / Chuyên viên tâm lý (Psychologist / PSY)** | **Nhân sự nội bộ** (HR/Wellbeing) được Quản trị gán phụ trách nhóm nhân viên cố định với vai trò **TLV chính**; trực tiếp tiếp nhận báo cáo/chat, đánh giá chuyên môn và đồng hành hỗ trợ. |
-| **Tâm lý viên dự phòng (Backup Psychologist)** | Tâm lý viên được gán dự phòng cho mỗi nhân viên; chỉ thấy phiên SOS được định tuyến khi TLV chính chưa mở; chỉ có quyền đầy đủ khi Quản trị chuyển giao. |
+| **Tâm lý viên dự phòng (Backup Psychologist)** | Tâm lý viên được gán dự phòng cho mỗi nhân viên; chỉ thấy phiên SOS được định tuyến khi TLV chính chưa tiếp nhận; chỉ có quyền đầy đủ khi Quản trị chuyển giao. |
 | **Quản trị (Admin / ADM)** | Vai trò quản trị hệ thống/nhân sự: tài khoản, phân công TLV chính + dự phòng, phòng ban/Khối, cấu hình; **không** xem chat và **không** xem Dashboard. |
-| **Quản lý (Manager / MGR)** | Vai trò chỉ xem Dashboard thống kê định lượng ẩn danh trong phạm vi phòng ban/Khối được gán; không xem danh sách nhân viên. |
+| **Quản lý (Manager / MGR)** | Vai trò chỉ xem Dashboard thống kê định lượng ẩn danh trong phạm vi phòng ban, Khối hoặc toàn công ty được gán; không xem danh sách nhân viên; không kiêm tài khoản Nhân viên. |
 | **Khối (Department Group)** | Nhóm phòng ban do Quản trị cấu hình để gộp các phòng nhỏ khi tính k-anonymity trên Dashboard. |
 | **Phiên chat nội bộ (Private AI Session)** | Cuộc trò chuyện tự vấn giữa Nhân viên và AI ở trạng thái riêng tư; chỉ Nhân viên đó xem/tiếp tục/xóa được *(trừ ngoại lệ an toàn SOS Nhóm 1)*. |
 | **Phiên chat đã gửi (Submitted AI Session)** | Cuộc trò chuyện tự vấn AI đã được Nhân viên xác nhận đồng thuận gửi lên cho Tâm lý viên phụ trách *(hoặc được hệ thống tự động gửi theo ngoại lệ an toàn SOS Nhóm 1 sau khi AI xác nhận)*. |
 | **Bài tự đánh giá cấu trúc (Structured Assessment)** | Bộ câu hỏi chuẩn hóa gồm 2 câu hỏi mở và 12 câu trắc nghiệm Likert 5 mức (+ 2 lựa chọn đặc biệt) thu thập trải nghiệm công việc 2 tuần gần nhất. |
 | **Hồ sơ hỗ trợ (Psychology Case / Episode)** | Hồ sơ theo dõi chuyên môn **độc lập theo từng đợt hỗ trợ** (`USER 1-N CASE`, D18) do Tâm lý viên chính quản lý: tại một thời điểm mỗi nhân viên có tối đa 01 hồ sơ mở; khi đã Lưu trữ (`ARCHIVED`) sẽ đóng cứng chỉ đọc, đợt phát sinh mới tự sinh mã hồ sơ mới độc lập. |
 | **Lời khuyên & Nhắn nhủ (Psychologist Advice)** | Phản hồi một chiều (tùy chọn, D17) từ Tâm lý viên gửi lại cho nhân viên sau khi đọc phiên chat AI hoặc bài tự đánh giá — hiển thị trên màn hình *Lịch hẹn và tiến trình* (không phải khung chat 1-1). |
-| **Xác nhận kiểm tra SOS (SOS Acknowledgement)** | Thao tác bắt buộc của Tâm lý viên khi xử lý phiên `SOS_ESCALATED` (D19), phân loại thành `CONFIRMED_RISK` (xác nhận nguy cơ thật — đã/đang liên hệ qua SĐT/Email) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ, dừng leo thang và loại trừ khỏi số liệu SOS thực tế trên Dashboard Quản lý). |
+| **Tiếp nhận ca SOS (SOS Acceptance)** | Thao tác của Tâm lý viên để nhận xử lý ca (`ACCEPTED`, D32): dừng đồng hồ leo thang, banner đỏ vẫn giữ. Chỉ mở trang xem thì không tính là tiếp nhận. |
+| **Xác nhận kiểm tra SOS (SOS Acknowledgement)** | Thao tác bắt buộc của Tâm lý viên khi xử lý phiên `SOS_ESCALATED` (D19), phân loại thành `CONFIRMED_RISK` (xác nhận nguy cơ thật — đã/đang liên hệ qua SĐT/Email) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ và loại trừ khỏi số liệu SOS thực tế trên Dashboard Quản lý). |
 | **Phiếu Đánh giá chuẩn hóa (Standardized Evaluation)** | Biểu mẫu định lượng bắt buộc do Tâm lý viên điền (Nhóm vấn đề, Mức độ hỗ trợ, Trạng thái tiến triển — không chứa văn bản tự do gửi lên Dashboard) dùng để đồng bộ số liệu ẩn danh sang Dashboard của Quản lý. |
 | **Ngoại lệ an toàn SOS (SOS Safety Override)** | Cơ chế tạm dừng chat và hiển thị hotline 115 / Đường dây nóng Ngày Mai **ngay** khi khớp từ khóa Nhóm 1 (Tự hại / Nguy cơ an toàn); sau khi **AI xác nhận ngữ cảnh rủi ro cao** mới gửi cảnh báo khẩn kèm toàn bộ đoạn chat phiên đó tới Tâm lý viên chính, leo thang sang dự phòng rồi thông báo **không nội dung** cho Quản trị (đồng hồ tính theo giờ làm việc). |
 | **k-Anonymity ($k \ge 5$)** | Quy tắc bảo vệ ẩn danh thống kê áp cho **từng ô** số liệu trên Dashboard Quản lý: ô có dưới k nhân viên hiện "<5" hoặc gộp vào "Khác / Toàn công ty", kèm ẩn bù; lọc phòng ban/Khối chỉ theo Tháng/Quý. |

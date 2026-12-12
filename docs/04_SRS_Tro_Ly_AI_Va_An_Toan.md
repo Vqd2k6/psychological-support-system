@@ -1,6 +1,6 @@
 # 04. Đặc tả Trợ lý Hội thoại AI & Cơ chế An toàn (AI & Safety Specification)
 
-> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.4` *(đồng bộ D1–D30: Google Vertex AI (Gemini) Zero-Retention qua Adapter, phiên chat độc lập tối đa 50 lượt, SOS 2 bước + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
+> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.5` *(đồng bộ D1–D38: Google Vertex AI (Gemini) Zero-Retention qua Adapter, phiên chat độc lập tối đa 50 lượt, SOS 2 bước + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
 
 Tài liệu này chuyển hóa đầy đủ bộ tài liệu huấn luyện gốc (`TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `PPT - Idea Web.pdf` và `WorkWell-prototype-cap-nhat.html`) thành yêu cầu thiết kế **System Prompt, Pipeline Kiểm duyệt Từ khóa, Bộ Câu hỏi Chuẩn hóa và Hàng rào An toàn (Guardrails)** cho đội ngũ Kỹ sư AI, Backend và QA.
 
@@ -140,11 +140,24 @@ AI sử dụng 5 học thuyết tâm lý tổ chức dưới đây làm **lăng 
 
 ## 6. Bộ lọc Từ cấm 5 Nhóm & Xử lý Phân cấp (`FR-AI-06`)
 
-Bộ lọc dùng chung (quản trị động qua `FR-ADM-05`) cho **Chat AI**, **2 Câu hỏi mở Tự đánh giá** và **Khu vườn bí mật**.
+Bộ lọc dùng chung (quản trị động qua `FR-ADM-05`), nhưng mỗi kênh áp dụng các nhóm khác nhau (`D31`):
+
+| Kênh | Nhóm áp dụng |
+|---|---|
+| **Chat AI**, **2 Câu hỏi mở Tự đánh giá** | Chỉ Nhóm 1, để kích hoạt SOS |
+| **Khu vườn bí mật** | Nhóm 1–5 + Regex thông tin liên hệ |
+
+Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được chuyện mình bị bạo hành, bị kỳ thị hay nợ nần. Thử trên danh sách mặc định, các câu kể đó đều bị chặn nếu áp dụng.
 
 ### 6.1. Thuật toán Tiền xử lý & So khớp (Matching Engine)
-1. Chuẩn hóa văn bản đầu vào: chuyển chữ thường, tách dấu Unicode (`NFD`), bỏ dấu tiếng Việt, đổi `đ -> d`, thay các ký tự không phải chữ/số bằng khoảng trắng, gom khoảng trắng thừa.
-2. Kiểm tra song song **khớp cụm từ có ranh giới từ (word boundary)** với bảng từ cấm đã chuẩn hóa VÀ **mẫu biến thể lách luật** (chèn dấu cách/ký tự đặc biệt giữa các chữ cái, ví dụ `t u t u`, `tutu`, `tusat`, `đ*o`, `muon tu sat`).
+1. **Tách từ, giữ nguyên dấu:** chuyển chữ thường, chuẩn hóa Unicode `NFC`, tách thành từng từ tại mọi ký tự không phải chữ/số. Kiểu đặt dấu cũ và mới (`thủy`/`thuỷ`) được coi là một.
+2. **So khớp nguyên từ, theo cụm liên tiếp:**
+   - Từ **có dấu** trong câu chỉ khớp khi **đúng dấu**. `từ từ` không khớp `tự tử`, `các` không khớp `cặc`.
+   - Từ **gõ không dấu** được so với dạng bỏ dấu của từ cấm, theo hai mức:
+     - Nhóm 1: luôn được so, vì còn bước AI xác nhận ngữ cảnh phía sau.
+     - Nhóm 2–5: chỉ khi **cả câu** không có dấu nào, và từ cấm đó cho phép (`match_undiacritized = true`). Từ một âm tiết và cụm dễ nhầm (`con cho`, `tam than`, `vo dung`...) đặt là `false`.
+   - **Biến thể lách luật:** chuỗi từ 3 chữ cái rời trở lên được ghép lại rồi so (`t u t u`, `c ặ c`). Riêng Nhóm 1 so cả dạng viết liền từ 4 ký tự (`tutu`, `tusat`).
+   - Không so khớp chuỗi con: `ngu` không khớp trong `nguoi`.
 3. Đối với **Khu vườn bí mật**, bổ sung **Regex chặn thông tin liên hệ**: URL (`https?:`, `www\.`, `.com`, `.vn`, `.net`), địa chỉ Email (`[\w.+-]+@[\w.-]+`) và số điện thoại (`\d(?:[\s()-]*\d){7,}`).
 4. **Thứ tự ưu tiên kiểm tra:** Luôn kiểm tra **Nhóm 1 (Tự hại / Nguy cơ an toàn)** trước tiên; nếu dính cả Nhóm 1 và nhóm khác, luôn áp dụng kịch bản xử lý của **Nhóm 1**.
 
@@ -162,7 +175,7 @@ Bộ lọc dùng chung (quản trị động qua `FR-ADM-05`) cho **Chat AI**, *
 
 | Ngữ cảnh phát hiện | Dính Nhóm 1 (Tự hại / Nguy cơ an toàn) | Dính Nhóm 2, 3, 4, 5 |
 |---|---|---|
-| **Chat AI / Câu mở Tự đánh giá** | 1. Tạm dừng hội thoại AI.<br>2. Hiển thị thông điệp dịu dàng + Khối **SOS** (`115`, `Ngày Mai 0963.061.414`).<br>3. Chuyển `SOS_PENDING_CONFIRM` và chạy **bộ phân loại AI xác nhận ngữ cảnh** (xem 6.4). Nếu `HIGH_RISK` (hoặc `UNCERTAIN`/lỗi theo cấu hình mặc định): chuyển `SOS_ESCALATED`, gửi **toàn bộ đoạn chat phiên đó** kèm **In-app + Email khẩn (chỉ liên kết đăng nhập)** tới **Tâm lý viên chính** *(khóa quyền thu hồi; không gửi sang Quản trị/Quản lý; leo thang theo `FR-SOS-03`)*. Nếu `LOW_RISK`: trả phiên về `PRIVATE`, không gửi. | Không chặn đột ngột theo kiểu báo lỗi kỹ thuật; hiển thị nhắc nhở nhẹ nhàng: *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* (giữ nguyên văn bản đang gõ để nhân viên chỉnh sửa). *(Lưu ý: Trong Chat AI, cân nhắc cho phép ngoại lệ hoặc giảm nhạy với một số từ như "tâm thần", "béo phì", "lương" khi người dùng mô tả hoàn cảnh cá nhân — kiểm soát qua bộ lọc ngữ cảnh AI + danh sách loại trừ theo kênh).* |
+| **Chat AI / Câu mở Tự đánh giá** | 1. Tạm dừng hội thoại AI.<br>2. Hiển thị thông điệp dịu dàng + Khối **SOS** (`115`, `Ngày Mai 0963.061.414`).<br>3. Chuyển `SOS_PENDING_CONFIRM` và chạy **bộ phân loại AI xác nhận ngữ cảnh** (xem 6.4). Nếu `HIGH_RISK` (hoặc `UNCERTAIN`/lỗi theo cấu hình mặc định): chuyển `SOS_ESCALATED`, gửi **toàn bộ đoạn chat phiên đó** kèm **In-app + Email khẩn (chỉ liên kết đăng nhập)** tới **Tâm lý viên chính** *(khóa quyền thu hồi; không gửi sang Quản trị/Quản lý; leo thang theo `FR-SOS-03`)*. Nếu `LOW_RISK`: trả phiên về `PRIVATE`, không gửi. | **Không lọc, không chặn** (`D31`). AI vẫn giữ 4 giới hạn bắt buộc khi trả lời. |
 | **Khu vườn bí mật** | 1. Chặn đăng bông hoa / lời đáp.<br>2. Hiện popup dịu dàng: *"Có vẻ bạn đang trải qua khoảng thời gian khó khăn. Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!"* + Nút mở màn hình **Hỗ trợ ngay (SOS)**.<br>3. **Giữ nguyên ẩn danh**, không định danh gửi cảnh báo. | 1. Chặn đăng bông hoa / lời đáp.<br>2. Hiện thông báo nhẹ nhàng: *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* (hoặc nhắc bỏ thông tin liên hệ nếu dính Regex SĐT/Email/URL). |
 
 ### 6.4. Bộ phân loại AI Xác nhận Ngữ cảnh SOS (`FR-SOS-02`, D2)
@@ -175,7 +188,7 @@ Bộ lọc dùng chung (quản trị động qua `FR-ADM-05`) cho **Chat AI**, *
 - **Nhật ký:** Ghi Audit Log mức rủi ro + thời điểm; **không ghi nội dung chat vào log**; sự kiện `SOS_KEYWORD_DISMISSED` khi `LOW_RISK` chỉ lưu bộ đếm ẩn danh.
 
 ### 6.5. Leo thang Ca SOS & Lớp Xác nhận Con người (D3, D19)
-Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Luồng 2.3 ([02](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)): TLV chính $\to$ (quá X phút giờ làm việc) TLV dự phòng $\to$ (quá thêm X phút) thông báo **không nội dung** cho Quản trị. Email SOS chỉ chứa liên kết đăng nhập và gửi **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi phiên SOS** (tránh spam khi nhân viên nhắn tiếp trong cùng phiên). Khi TLV mở ca bắt buộc xác nhận `CONFIRMED_RISK` hoặc `FALSE_POSITIVE` (dương tính giả -> loại trừ khỏi số liệu SOS Dashboard Quản lý).
+Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Luồng 2.3 ([02](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)): TLV chính $\to$ (quá X phút giờ làm việc chưa ai tiếp nhận, D32) TLV dự phòng $\to$ (quá thêm X phút) thông báo **không nội dung** cho Quản trị. Email SOS chỉ chứa liên kết đăng nhập và gửi **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi phiên SOS** (tránh spam khi nhân viên nhắn tiếp trong cùng phiên). TLV bấm **"Tiếp nhận"** để dừng đồng hồ, rồi sau khi kiểm tra bắt buộc xác nhận `CONFIRMED_RISK` hoặc `FALSE_POSITIVE` (dương tính giả -> loại trừ khỏi số liệu SOS Dashboard Quản lý).
 
 ---
 

@@ -1,6 +1,6 @@
 # 03. Đặc tả Yêu cầu Chức năng (SRS) — Các Phân hệ Chính
 
-> **Mã tài liệu:** `WW-SRS-03` | **Phiên bản:** `1.4` *(đồng bộ D1–D30 — Đã khóa tham số SOS, ngưỡng khóa báo cáo, retention 24 tháng cho metadata SOS & stack Next.js/FastAPI)* | **Liên kết:** [← 02. Quy trình Nghiệp vụ](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) · [Mục lục](./README.md) · [04. SRS Trợ lý AI & An toàn →](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)
+> **Mã tài liệu:** `WW-SRS-03` | **Phiên bản:** `1.5` *(đồng bộ D1–D38 — Đã khóa tham số SOS, ngưỡng khóa báo cáo, retention 24 tháng cho metadata SOS & stack Next.js/FastAPI)* | **Liên kết:** [← 02. Quy trình Nghiệp vụ](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) · [Mục lục](./README.md) · [04. SRS Trợ lý AI & An toàn →](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)
 
 Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân hệ lõi: **Xác thực (`FR-AUTH`)**, **Hỗ trợ khẩn cấp (`FR-SOS`)**, **Cổng Nhân viên (`FR-EMP`)**, **Cổng Tâm lý viên (`FR-PSY`)**, **Cổng Quản lý — Dashboard (`FR-MGR`)**, **Cổng Quản trị (`FR-ADM`)** và **Hệ thống Thông báo (`FR-NOTIF`)**.
 
@@ -15,7 +15,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
   - Nếu đăng nhập sai khu vực vai trò hoặc sai thông tin, hệ thống trả thông báo chung trung tính: *"Thư điện tử hoặc mật khẩu chưa đúng cho khu vực này"* (không tiết lộ email có tồn tại hay không để chống dò tài khoản).
   - Nút **"Hỗ trợ ngay" (SOS)** luôn hiển thị cố định trên thanh tiêu đề (Header) và có thể mở trực tiếp ngay cả khi **chưa đăng nhập**.
 - **Tiêu chí nghiệm thu (AC):**
-  - [ ] Tài khoản `EMPLOYEE` không thể đăng nhập qua tab `PSYCHOLOGIST`, `ADMIN` hoặc `MANAGER` và ngược lại. Tài khoản giữ cả `EMPLOYEE` + `MANAGER` chọn khu vực tương ứng khi đăng nhập; tài khoản không thể giữ đồng thời `ADMIN` + `PSYCHOLOGIST`.
+  - [ ] Tài khoản `EMPLOYEE` không thể đăng nhập qua tab `PSYCHOLOGIST`, `ADMIN` hoặc `MANAGER` và ngược lại. Mỗi tài khoản đúng một vai trò (`D33`).
   - [ ] Đăng nhập thành công điều hướng đúng về Trang chủ của vai trò tương ứng.
 
 ### `FR-AUTH-02`: Kích hoạt Tài khoản bằng Mã mời 1 lần & Đồng thuận Bảo mật (Consent)
@@ -80,20 +80,23 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
   - [ ] Ca `HIGH_RISK` -> TLV chính nhận In-app + Email khẩn trong < 10 giây kể từ lúc xác nhận.
   - [ ] AI lỗi -> áp dụng đúng `sos_ai_confirm_timeout_action`.
 
-### `FR-SOS-03`: Leo thang Ca SOS không được Mở (D3, D5)
+### `FR-SOS-03`: Leo thang Ca SOS chưa được Tiếp nhận (D3, D5, D32)
 - **Đồng hồ leo thang tính theo giờ làm việc (`D23`):** `working_hours` mặc định **Thứ 2 – Thứ 6 (`08:00–12:00` & `13:30–17:30` giờ VN `UTC+7`)**, cấu hình được; **X = 30 phút** làm việc (cấu hình được).
 - **Bước 1 — TLV chính:** nhận ngay In-app + Email khẩn (Email gửi ngay cả ngoài giờ; **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi phiên SOS**, các tin nhắn tiếp theo trong cùng phiên chỉ cập nhật real-time vào hồ sơ + In-app — D19).
-- **Bước 2 — TLV dự phòng:** nếu TLV chính chưa mở sau X phút làm việc (hoặc TLV chính `is_absent = true`) -> gửi cho TLV dự phòng (tối đa 01 Email khẩn), `SOS_ESCALATION.state = PRIMARY_ESCALATED`. TLV dự phòng **chỉ** thấy đúng phiên SOS này và thông tin liên hệ khẩn (SĐT/Email) của nhân viên đó (`FR-PSY-01`, D17).
-- **Bước 3 — Quản trị (không nội dung):** nếu TLV dự phòng cũng chưa mở sau thêm X phút làm việc -> `ADMIN_NOTIFIED`: thông báo không nội dung cho Quản trị (`FR-ADM-01`).
-- **Bước 4 — Xác nhận kiểm tra SOS bởi Tâm lý viên (D19):** Khi TLV (chính hoặc dự phòng) mở kiểm tra phiên `SOS_ESCALATED`, bắt buộc chọn **"Xác nhận kiểm tra SOS"** với 1 trong 2 kết quả:
+- **Bước 2 — TLV dự phòng:** nếu TLV chính chưa **tiếp nhận** sau X phút làm việc (hoặc TLV chính `is_absent = true`) -> gửi cho TLV dự phòng (tối đa 01 Email khẩn), `SOS_ESCALATION.state = PRIMARY_ESCALATED`. TLV dự phòng **chỉ** thấy đúng phiên SOS này và thông tin liên hệ khẩn (SĐT/Email) của nhân viên đó (`FR-PSY-01`, D17).
+- **Bước 3 — Quản trị (không nội dung):** nếu vẫn chưa ai tiếp nhận sau thêm X phút làm việc -> `ADMIN_NOTIFIED`: thông báo không nội dung cho Quản trị (`FR-ADM-01`).
+- **Bước 4 — Tiếp nhận (D32):** TLV chính hoặc dự phòng bấm **"Tiếp nhận"** -> `ACCEPTED`, **dừng đồng hồ leo thang**, người còn lại thấy ca đã có người nhận. Chỉ mở trang xem mà không bấm thì đồng hồ **không** dừng. Banner đỏ vẫn giữ.
+- **Bước 5 — Xác nhận kiểm tra SOS bởi Tâm lý viên (D19):** Sau khi kiểm tra phiên `SOS_ESCALATED`, TLV bắt buộc chọn **"Xác nhận kiểm tra SOS"** với 1 trong 2 kết quả:
   - `CONFIRMED_RISK`: Xác nhận có nguy cơ thực tế (đã/đang liên hệ trực tiếp qua SĐT/Email của nhân viên; giữ tính vào chỉ số SOS trên Dashboard Quản lý).
-  - `FALSE_POSITIVE`: Dương tính giả / Không có nguy cơ tự hại (tắt banner đỏ khẩn cấp, dừng đồng hồ leo thang và **loại trừ khỏi số liệu SOS thực tế** trên Dashboard Quản lý).
+  - `FALSE_POSITIVE`: Dương tính giả / Không có nguy cơ tự hại (**loại trừ khỏi số liệu SOS thực tế** trên Dashboard Quản lý).
+  - Có kết luận thì ca chuyển `ACKNOWLEDGED` và banner đỏ tắt.
 - **Ngoài giờ làm việc:** đồng hồ tạm dừng và chạy tiếp từ đầu ca kế tiếp; email SOS gửi ngay tại thời điểm xác nhận.
 - **Rủi ro đã chấp nhận (ghi trong BRD):** ngoài giờ làm việc có thể không ai đọc ca SOS tới đầu ca kế tiếp; khối SOS cho nhân viên bù đắp bằng đường dây nóng 115/Ngày Mai và thông điệp trung thực về thời điểm phản hồi.
 - **Tiêu chí nghiệm thu:**
   - [ ] Mô phỏng quá hạn X trong giờ -> đúng thứ tự chính -> dự phòng -> Quản trị.
   - [ ] Ca xác nhận lúc 22:10 -> email gửi ngay; đồng hồ chỉ bắt đầu từ đầu ca sáng hôm sau.
-  - [ ] Khi TLV (chính hoặc dự phòng) mở ca -> `ACKNOWLEDGED`, dừng đồng hồ, không phát thêm thông báo.
+  - [ ] TLV (chính hoặc dự phòng) bấm Tiếp nhận -> `ACCEPTED`, dừng đồng hồ, không phát thêm thông báo, banner đỏ vẫn còn.
+  - [ ] TLV chỉ mở xem, không bấm Tiếp nhận -> đồng hồ vẫn chạy và vẫn leo thang.
 
 ---
 
@@ -175,7 +178,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 ### `FR-PSY-01`: Bảng điều khiển Chuyên viên (4 Tab + Cảnh báo SOS Ưu tiên)
 - **Phạm vi dữ liệu bất biến:** Toàn bộ số liệu và danh sách trên Bảng điều khiển **chỉ bao gồm các nhân viên mà Tâm lý viên đang đăng nhập là Tâm lý viên chính**.
 - **Chế độ Tâm lý viên dự phòng (D5):** Tâm lý viên dự phòng có thêm một mục **"Ca SOS được định tuyến"** chỉ chứa đúng các phiên SOS đã leo thang tới mình; **không** thấy hồ sơ, bài đánh giá, ghi chú hay lịch sử khác của nhân viên đó. Chỉ khi Quản trị đánh dấu TLV chính vắng/chuyển giao (`FR-ADM-01`) thì dự phòng mới có quyền đầy đủ như TLV chính, và mọi lần nâng quyền ghi Audit Log.
-- **Banner Cảnh báo SOS Khẩn cấp:** Nếu có bất kỳ phiên `SOS_ESCALATED` nào chưa được đánh dấu đã đọc (`reviewed_at IS NULL`), hiển thị banner nổi bật ở đầu màn hình với nút mở nhanh trực tiếp phiên chat đó.
+- **Banner Cảnh báo SOS Khẩn cấp:** Nếu có bất kỳ ca SOS nào chưa có kết luận (`review_outcome IS NULL`), hiển thị banner nổi bật ở đầu màn hình với nút mở nhanh trực tiếp phiên chat đó và nút **"Tiếp nhận"** (D32).
 - **4 Thẻ tổng quan (KPI Cards) & 4 Tab điều hướng:**
   1. **Tổng quan:** 4 thẻ đếm (*Phiên/Bài chờ đọc* — tách rõ số ca SOS nếu có; *Kế hoạch đang thực hiện*; *Kế hoạch đến hạn hoặc quá hạn rà soát*; *Hồ sơ đã lưu trữ*) + Danh sách **Hồ sơ đang phụ trách** (kèm trạng thái mới nhất & bộ lọc/tìm kiếm theo tên/email/trạng thái).
   2. **Báo cáo & Phiên chat:** Danh sách tổng hợp mọi phiên Chat AI đã gửi (thường & SOS) và Bài tự đánh giá đã nộp, sắp xếp ưu tiên **SOS chưa đọc -> Chờ đọc mới nhất -> Đã đọc**.
@@ -195,7 +198,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
   - Hiển thị thời điểm nộp, trạng thái đọc, **tổng số câu nhân viên chọn "Chưa sẵn sàng trả lời"**, toàn văn 2 câu mở (hoặc nhãn *"Đã bỏ qua"*) và bảng 12 câu trắc nghiệm theo nhóm chủ đề.
 - **Hành động "Đánh dấu đã đọc" & "Xác nhận kiểm tra SOS" (D19):**
   - Ghi nhận `reviewed_at`, ghi Audit Log, cập nhật trạng thái cho nhân viên thấy (*"Tâm lý viên đã đọc"*), đồng thời **khóa quyền thu hồi** của nhân viên đối với phiên đó.
-  - Đối với phiên `SOS_ESCALATED`, bắt buộc bấm **"Xác nhận kiểm tra SOS"** chọn `CONFIRMED_RISK` (xác nhận nguy cơ thật) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ, dừng leo thang & loại trừ khỏi chỉ số SOS Dashboard).
+  - Đối với phiên `SOS_ESCALATED`, bắt buộc bấm **"Xác nhận kiểm tra SOS"** chọn `CONFIRMED_RISK` (xác nhận nguy cơ thật) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ & loại trừ khỏi chỉ số SOS Dashboard).
 - **Thông tin liên hệ trực tiếp cho ca nặng/nghiêm trọng (D17):** Tại đầu hồ sơ nhân viên phụ trách (và trên màn hình phiên SOS định tuyến cho TLV dự phòng), hiển thị **Email công ty**, **Số điện thoại** và **Email liên hệ riêng** (nếu có) để Tâm lý viên chủ động gọi điện/nhắn trực tiếp ngoài hệ thống khi đánh giá ca quá nặng (`L4_HIGH`/`L5_CRITICAL`/`SOS`).
 
 ### `FR-PSY-03B`: Gửi Lời khuyên & Nhắn nhủ Một chiều cho Nhân viên (D17)
@@ -262,12 +265,12 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 ## 5. Phân hệ Cổng Quản lý — Dashboard Ẩn danh (`FR-MGR`)
 
-> **Phạm vi vai trò (D10, D11):** `MANAGER` **chỉ** xem Dashboard thống kê định lượng ẩn danh trong **phạm vi phòng ban / Khối được Quản trị gán (`MANAGER_SCOPE`)**. `MANAGER` **không** thấy danh sách nhân viên, không tạo tài khoản, không đổi cấu hình, không nhận thông báo SOS. Một tài khoản có thể đồng thời là `EMPLOYEE` + `MANAGER` (dùng Chat AI/Game như nhân viên bình thường; dữ liệu cá nhân vẫn không hiển thị trên Dashboard).
+> **Phạm vi vai trò (D10, D11):** `MANAGER` **chỉ** xem Dashboard thống kê định lượng ẩn danh trong **phạm vi phòng ban / Khối / toàn công ty được Quản trị gán (`MANAGER_SCOPE`, `D34`)**. `MANAGER` **không** thấy danh sách nhân viên, không tạo tài khoản, không đổi cấu hình, không nhận thông báo SOS. Tài khoản `MANAGER` không dùng được Chat AI, Tự đánh giá hay Game (`D33`). Tổng nhân sự trên Dashboard chỉ đếm tài khoản `EMPLOYEE`.
 
 ### `FR-MGR-01`: Dashboard Thống kê Sức khỏe Tâm lý Định lượng Ẩn danh
 - **User Story:** *Là một Quản lý, tôi muốn xem thống kê tháng/quý về tỷ lệ nhân viên tự vấn AI, số lượt gửi Tâm lý viên và phân bổ đánh giá vấn đề tâm lý trong phạm vi phụ trách để nắm sức khỏe tinh thần tổ chức mà vẫn đảm bảo tuyệt đối quyền riêng tư cá nhân.*
 - **Bộ lọc kỳ & phạm vi (D6, D16):**
-  - **Toàn công ty:** cho phép kỳ **Tuần / Tháng / Quý / Khoảng ngày tùy chọn** (kèm so sánh % so với kỳ liền trước).
+  - **Toàn công ty** (chỉ người được gán phạm vi `COMPANY`, `D34`): cho phép kỳ **Tuần / Tháng / Quý / Khoảng ngày tùy chọn** (kèm so sánh % so với kỳ liền trước).
   - **Theo Phòng ban hoặc Khối:** chỉ cho phép kỳ **Tháng** hoặc **Quý** (chặn Tuần và khoảng ngày ngắn để tránh suy ra cá nhân); chỉ trong phạm vi `MANAGER_SCOPE` của người xem.
   - **Khối (`DEPARTMENT_GROUP`)** là nhóm phòng ban do Quản trị cấu hình để gộp các phòng nhỏ (quy mô mục tiêu 100–500 nhân viên).
 - **Quy tắc *k-anonymity theo từng ô* (bất biến):**
@@ -297,10 +300,10 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 ## 5B. Phân hệ Cổng Quản trị (`FR-ADM`)
 
-> **Phạm vi vai trò (D10, D11):** `ADMIN` quản trị tài khoản, phân công Tâm lý viên, phòng ban/Khối, cấu hình hệ thống, tiếp nhận yêu cầu xóa sớm và nhận thông báo **không nội dung** về ca SOS chưa xử lý. `ADMIN` **không** xem được nội dung chat, bài đánh giá, ghi chú chuyên môn, và **không xem Dashboard** (việc của `MANAGER`). Hệ thống **từ chối** gán đồng thời `ADMIN` + `PSYCHOLOGIST` cho cùng một tài khoản.
+> **Phạm vi vai trò (D10, D11):** `ADMIN` quản trị tài khoản, phân công Tâm lý viên, phòng ban/Khối, cấu hình hệ thống, tiếp nhận yêu cầu xóa sớm và nhận thông báo **không nội dung** về ca SOS chưa xử lý. `ADMIN` **không** xem được nội dung chat, bài đánh giá, ghi chú chuyên môn, và **không xem Dashboard** (việc của `MANAGER`). Mỗi tài khoản đúng một vai trò (`D33`).
 
 ### `FR-ADM-01`: Giám sát Ca SOS chưa xử lý & Chuyển giao quyền (không nội dung)
-- **Thông báo không nội dung (D3):** Khi cả Tâm lý viên chính và dự phòng chưa mở ca SOS sau X phút **giờ làm việc**, Quản trị nhận thông báo In-app (+ Email trung tính) dạng *"Có một ca hỗ trợ khẩn đang chờ xử lý quá thời hạn"* — **không** kèm tên nhân viên, nội dung chat hay mã phiên có thể suy ra danh tính. Quản trị chỉ thấy: số ca chưa xử lý, thời gian chờ, và nút liên hệ/nhắc TLV.
+- **Thông báo không nội dung (D3):** Khi cả Tâm lý viên chính và dự phòng chưa tiếp nhận ca SOS sau X phút **giờ làm việc**, Quản trị nhận thông báo In-app (+ Email trung tính) dạng *"Có một ca hỗ trợ khẩn đang chờ xử lý quá thời hạn"* — **không** kèm tên nhân viên, nội dung chat hay mã phiên có thể suy ra danh tính. Quản trị chỉ thấy: số ca chưa xử lý, thời gian chờ, và nút liên hệ/nhắc TLV.
 - **Đánh dấu TLV chính vắng mặt / Chuyển giao (D5):** Quản trị có thể đánh dấu `is_absent = true` cho TLV chính (nghỉ phép/nghỉ việc) hoặc thực hiện **Chuyển giao**; khi đó TLV dự phòng được **nâng quyền đầy đủ** trên các hồ sơ của TLV vắng (trước đó chỉ thấy phiên SOS được định tuyến). Mọi lần nâng quyền ghi Audit Log (`actor`, `target`, thời điểm), không ghi nội dung.
 - **Tiêu chí nghiệm thu:**
   - [ ] Quản trị không có API/giao diện nào trả về nội dung chat hoặc danh tính nhân viên của ca SOS.
@@ -313,16 +316,19 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 ### `FR-ADM-03`: Quản trị Tài khoản Nhân sự & Gán cứng Tâm lý viên Phụ trách
 - **Tạo tài khoản lẻ:**
-  - Nhập: Họ tên, Email công ty (duy nhất), **Số điện thoại & Email liên hệ riêng (tùy chọn — phục vụ liên lạc khẩn ca nặng, D17)**, Vai trò (`EMPLOYEE` / `PSYCHOLOGIST` / `ADMIN` / `MANAGER`; có thể chọn `EMPLOYEE` + `MANAGER` cùng lúc; **chặn** `ADMIN` + `PSYCHOLOGIST`), Phòng ban. Tâm lý viên là **nhân sự nội bộ** có email công ty (D1).
-  - Nếu vai trò gồm `EMPLOYEE`: **Bắt buộc chọn 1 Tâm lý viên chính và 1 Tâm lý viên dự phòng** (hai người **khác nhau**) từ danh sách Tâm lý viên đang `ACTIVE`.
-  - Nếu vai trò gồm `MANAGER`: bắt buộc gán phạm vi `MANAGER_SCOPE` (một hoặc nhiều Phòng ban/Khối).
+  - Nhập: Họ tên, Email công ty (duy nhất), **Số điện thoại & Email liên hệ riêng (tùy chọn — phục vụ liên lạc khẩn ca nặng, D17)**, **đúng một** Vai trò (`EMPLOYEE` / `PSYCHOLOGIST` / `ADMIN` / `MANAGER`, `D33`), Phòng ban. Tâm lý viên là **nhân sự nội bộ** có email công ty (D1).
+  - Nếu vai trò là `EMPLOYEE`: **Bắt buộc có Phòng ban và chọn 1 Tâm lý viên chính và 1 Tâm lý viên dự phòng** (hai người **khác nhau**) từ danh sách Tâm lý viên đang `ACTIVE`.
+  - Nếu vai trò là `MANAGER`: bắt buộc gán phạm vi `MANAGER_SCOPE` (toàn công ty, hoặc một hay nhiều Phòng ban/Khối).
+  - Đổi vai trò: chỉ khi tài khoản còn `PENDING`.
   - Lưu -> Tự động sinh mã mời kích hoạt 1 lần hạn **72 giờ** và gửi email kích hoạt tức thì.
 - **Import hàng loạt từ CSV / Excel (`.csv`, `.xlsx`):**
-  - Cung cấp tệp mẫu chuẩn gồm các cột: `full_name`, `email`, `phone_number` (tùy chọn), `personal_email` (tùy chọn), `department_code`, `role`, `primary_psychologist_email`, `backup_psychologist_email`, `manager_scope_codes` (tùy chọn, cho vai trò `MANAGER`).
-  - **Bước xem trước & kiểm lỗi (Dry-run Validation):** Kiểm tra trùng email, định dạng email, mã phòng ban hợp lệ, email Tâm lý viên chính và dự phòng tồn tại, đang `ACTIVE` và **khác nhau**; vai trò không vi phạm ràng buộc `ADMIN` + `PSYCHOLOGIST`; liệt kê rõ dòng lỗi để sửa trước khi xác nhận nhập.
+  - Cung cấp tệp mẫu chuẩn gồm các cột: `full_name`, `email`, `phone_number` (tùy chọn), `personal_email` (tùy chọn), `department_code`, `role`, `primary_psychologist_email`, `backup_psychologist_email`, `manager_scope_codes` (bắt buộc với vai trò `MANAGER`; nhiều mã ngăn bằng `;`, `COMPANY` là toàn công ty). Tối đa 500 dòng mỗi tệp. Cột `role` chỉ nhận một vai trò.
+  - **Bước xem trước & kiểm lỗi (Dry-run Validation):** Kiểm tra trùng email, định dạng email, mã phòng ban hợp lệ, email Tâm lý viên chính và dự phòng tồn tại, đang `ACTIVE` và **khác nhau**; mỗi dòng đúng một vai trò; liệt kê rõ dòng lỗi để sửa trước khi xác nhận nhập.
+  - Kết quả kiểm tra có hiệu lực 30 phút. Khi xác nhận, hệ thống kiểm tra lại; còn một dòng lỗi thì không tạo tài khoản nào.
   - Xác nhận nhập -> Tạo hàng loạt tài khoản `PENDING`, sinh mã mời 72 giờ và gửi email kích hoạt.
 - **Chuyển giao Tâm lý viên phụ trách (Handover):**
-  - Quản trị có thể chuyển 1 nhân viên (hoặc chuyển hàng loạt toàn bộ nhân viên của Tâm lý viên A khi nghỉ phép dài hạn/nghỉ việc) sang Tâm lý viên B; có thể đổi TLV chính, TLV dự phòng hoặc cả hai (luôn giữ hai người khác nhau).
+  - Quản trị có thể chuyển 1 nhân viên (hoặc chuyển hàng loạt toàn bộ nhân viên của Tâm lý viên A khi nghỉ phép dài hạn/nghỉ việc) sang Tâm lý viên B; có thể đổi TLV chính, TLV dự phòng hoặc cả hai (luôn giữ hai người khác nhau). Khi người nhận đang giữ vai còn lại của cùng nhân viên (VD nâng dự phòng lên chính), Quản trị phải chọn thêm người lấp vai trống.
+  - Chuyển hàng loạt gồm cả nhân viên đã nghỉ còn hồ sơ đóng băng, để luôn có người xử lý yêu cầu xóa sớm.
   - Chuyển toàn quyền xem hồ sơ của nhân viên đó sang Tâm lý viên mới, thu hồi quyền xem của Tâm lý viên cũ, ghi Audit Log và gửi thông báo trung tính cho nhân viên & Tâm lý viên mới.
   - Chỉ Quản trị mới có quyền chuyển giao; nhân viên không tự đổi.
 - **Khóa tài khoản (Offboarding):**
@@ -331,14 +337,23 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
     2. Chuyển Hồ sơ hỗ trợ (nếu có) sang trạng thái `FROZEN_OFFBOARDED` và tính mốc `purge_scheduled_at = now() + retention_months` (mặc định **12 tháng**).
     3. Không thể khóa tài khoản Tâm lý viên nếu người đó vẫn còn nhân viên đang phụ trách **với vai trò chính hoặc dự phòng** (bắt buộc thực hiện **Chuyển giao** toàn bộ sang Tâm lý viên khác trước).
     4. Sau khi khóa, người nghỉ việc có thể gửi **yêu cầu xóa sớm** (`FR-ADM-02`).
+    5. Không thể tự khóa chính mình hoặc khóa Quản trị `ACTIVE` cuối cùng.
+    6. Màn hình và phản hồi API không cho Quản trị biết người vừa khóa có hồ sơ tâm lý hay không.
+- **Mở lại tài khoản (`D35`):**
+  - Áp dụng cho tài khoản `DEACTIVATED` của người quay lại làm việc. Quản trị chọn phòng ban và hai Tâm lý viên (hoặc phạm vi, nếu là Quản lý); vai trò giữ như cũ.
+  - Tài khoản về `PENDING`, xóa mật khẩu và đồng thuận cũ, gửi mã mời mới. Hồ sơ `FROZEN_OFFBOARDED` giữ nguyên trạng thái và hạn xóa.
+- **Tiêu chí nghiệm thu:**
+  - [ ] Tạo hoặc import tài khoản có hai vai trò -> bị từ chối.
+  - [ ] Tài khoản vừa khóa -> request kế tiếp từ phiên đang mở bị từ chối ngay.
+  - [ ] Mở lại tài khoản -> phải đồng thuận lại mới vào được; hồ sơ cũ vẫn đóng băng.
 
 ### `FR-ADM-04`: Quản trị Phòng ban & Khối
-- **Khối (`DEPARTMENT_GROUP`):** Quản trị tạo/sửa Khối để gộp các phòng ban nhỏ phục vụ Dashboard (D16); một phòng ban thuộc tối đa một Khối. Quản trị gán phạm vi cho Quản lý (`MANAGER_SCOPE`) theo phòng ban hoặc Khối.
+- **Khối (`DEPARTMENT_GROUP`):** Quản trị tạo/sửa Khối để gộp các phòng ban nhỏ phục vụ Dashboard (D16); một phòng ban thuộc tối đa một Khối. Quản trị gán phạm vi cho Quản lý (`MANAGER_SCOPE`) theo phòng ban, Khối hoặc toàn công ty (`D34`). Mã Khối và mã phòng ban không được trùng nhau.
 - Tạo, sửa tên/mã phòng ban, xem tổng số nhân sự Active trong phòng ban; không cho xóa phòng ban đang có nhân sự hoạt động (chỉ cho vô hiệu hóa sau khi điều chuyển nhân sự).
 
 ### `FR-ADM-05`: Quản trị Danh mục Cấu hình Hệ thống
 Quản trị có giao diện cấu hình động (mọi thay đổi ghi Audit Log, có hiệu lực ngay không cần triển khai lại mã nguồn):
-1. **Danh sách Từ cấm 5 nhóm:** Xem, thêm, sửa, bật/tắt từ khóa theo từng nhóm (Nhóm 1 — Tự hại; Nhóm 2 — Xúc phạm/Thù ghét; Nhóm 3 — Thô tục; Nhóm 4 — 18+/Bạo lực; Nhóm 5 — Spam/Lừa đảo). *Cảnh báo xác nhận 2 bước nếu xóa từ khóa thuộc Nhóm 1.*
+1. **Danh sách Từ cấm 5 nhóm:** Xem, thêm, sửa, bật/tắt từ khóa và kênh áp dụng (`D31`) theo từng nhóm (Nhóm 1 — Tự hại; Nhóm 2 — Xúc phạm/Thù ghét; Nhóm 3 — Thô tục; Nhóm 4 — 18+/Bạo lực; Nhóm 5 — Spam/Lừa đảo). *Cảnh báo xác nhận 2 bước nếu xóa từ khóa thuộc Nhóm 1.*
 2. **Ngân hàng Câu hỏi Khai thác Mẫu AI:** Quản lý các thẻ câu hỏi gợi mở nhanh trên khung chat AI.
 3. **Ngân hàng Câu Luận quẻ (*Gieo quẻ Thầy Mèo*):** Quản lý nội dung câu phán theo 4 nhóm (*Đại Cát*, *Trung Cát/Cát*, *Tình Duyên & Crush*, *Công Việc, Học Tập & Ví Tiền*).
 4. **Thông số Vận hành & An toàn:**
@@ -365,7 +380,7 @@ Quản trị có giao diện cấu hình động (mọi thay đổi ghi Audit Lo
 | Sự kiện | Người nhận | In-app (Real-time) | Email công ty | Nội dung Email mẫu (Trung tính bảo mật) |
 |---|---|---|---|---|
 | **Cảnh báo SOS Nhóm 1 (Chat AI / Tự đánh giá) sau khi AI xác nhận** | Tâm lý viên chính (rồi dự phòng khi leo thang) | **Có (Ghim ưu tiên đỏ)** | **GỬI NGAY TỨC THÌ (High Priority)**, chỉ chứa liên kết đăng nhập | *"[Ưu tiên khẩn] WorkWell: Có một hồ sơ cần kiểm tra ngay. Vui lòng đăng nhập để xem."* (không tên, không nội dung) |
-| **Ca SOS chưa được mở quá X phút làm việc (cả chính & dự phòng)** | Quản trị | **Có** | **Gửi ngay trong giờ làm việc** | *"WorkWell: Có một ca hỗ trợ khẩn đang chờ xử lý quá thời hạn."* (không nội dung/danh tính) |
+| **Ca SOS chưa được tiếp nhận quá X phút làm việc (cả chính & dự phòng)** | Quản trị | **Có** | **Gửi ngay trong giờ làm việc** | *"WorkWell: Có một ca hỗ trợ khẩn đang chờ xử lý quá thời hạn."* (không nội dung/danh tính) |
 | **Yêu cầu xóa sớm mới / đến hạn xử lý** | Quản trị & TLV thực hiện | Có | Gom đầu ca | *"WorkWell: Có một yêu cầu xử lý dữ liệu đang chờ."* |
 | **Cấp mã mời kích hoạt 72h / Quên mật khẩu** | Nhân viên / Người dùng | Không | **GỬI NGAY TỨC THÌ** | *"WorkWell: Hướng dẫn kích hoạt / đặt lại mật khẩu tài khoản của bạn."* |
 | **Nhân viên gửi Phiên Chat AI / Nộp bài Tự đánh giá** | Tâm lý viên phụ trách | Có | **Gom đầu ca (08:00 & 13:30)** | *"WorkWell: Bạn có [N] cập nhật mới đang chờ xem trên bảng điều khiển."* |

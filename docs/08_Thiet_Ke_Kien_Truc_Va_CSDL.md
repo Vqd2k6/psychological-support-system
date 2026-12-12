@@ -1,9 +1,11 @@
 # 08. Thiết kế Kiến trúc Kỹ thuật & Cơ sở dữ liệu (System Architecture & Database Design)
 
-> **Mã tài liệu:** `WW-DESIGN-08` | **Phiên bản:** `1.4` *(Design-Locked Baseline · D1–D30)* | **Liên kết:** [← 07. Screen Spec & API Contract](./07_Screen_Spec_Va_API_Contract.md) · [Mục lục](./README.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
+> **Mã tài liệu:** `WW-DESIGN-08` | **Phiên bản:** `1.5` *(Design-Locked Baseline · D1–D38)* | **Liên kết:** [← 07. Screen Spec & API Contract](./07_Screen_Spec_Va_API_Contract.md) · [Mục lục](./README.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
 
 Tài liệu này đặc tả chi tiết **kiến trúc hạ tầng Docker, mô hình bảo mật Same-Origin & Mã hóa, lược đồ CSDL PostgreSQL 16 (mapping SQLAlchemy 2.0), các thuật toán lõi (k-anonymity từng ô + ẩn bù, đồng hồ giờ làm việc SOS, lọc từ cấm 5 nhóm), kiến trúc Celery Worker (có Outbox) và Google Vertex AI (Gemini) Adapter**.
 
+> **Thay đổi v1.5 so với v1.4 (`D31`–`D38`):** một vai trò mỗi tài khoản, phạm vi `COMPANY`, trạng thái `ACCEPTED` cho ca SOS, mã hóa thêm cột, phân nhóm Audit Log, bộ lọc từ cấm phân biệt dấu, worker dùng chung service bất đồng bộ với API, thêm bảng `email_outbox`, `user_imports`, `idempotency_keys`. Kiến trúc code và quy ước API: [tài liệu 10](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md).
+>
 > **Thay đổi v1.4 so với v1.3 (`D29`, `D30`):** (1) bỏ container `minio` — MinIO Community Edition đã ngừng phát hành bản dựng sẵn/maintenance mode và lifecycle S3 chỉ theo *ngày* nên không thể đảm bảo TTL 15 phút; ảnh tạm *Dear Little Me* lưu mã hóa trong Redis với `EXPIRE 900` (`D29`). (2) Production dùng **Vertex AI** để có Zero Data Retention thật; Gemini Developer API chỉ cho dev/staging (`D30`). (3) Sửa các lỗi kỹ thuật: regex Unicode, Celery sync/async, độ tin cậy email SOS (Outbox), đồng hồ SOS theo mốc thời gian, nguồn sự thật brute-force, đường dẫn Nginx cho SSE, thêm bảng phiên bản nền và mục Vận hành (§7).
 
 ---
@@ -25,7 +27,7 @@ flowchart TB
 
     Beat["beat: Celery Beat Scheduler"] -->|"Enqueue Periodic Tasks"| Redis
     Redis -->|"Consume Tasks (broker db 3, acks_late)"| Worker["worker: Celery Worker"]
-    Worker -->|"psycopg (sync)"| Pg
+    Worker -->|"asyncpg"| Pg
     Worker -->|"Immediate SOS & 08:00/13:30 Digest (Outbox)"| Smtp["SMTP Server (Prod) / Mailpit (Dev)"]
 ```
 
@@ -36,8 +38,8 @@ flowchart TB
 | `nginx` | `nginx:stable-alpine` *(pin minor/digest khi build)* | Điểm vào duy nhất (Same-Origin). Route `/` $\to$ `web:3000`; route `/api/v1/` $\to$ `api:8000`. **`proxy_buffering off`, `proxy_http_version 1.1`, `proxy_read_timeout 300s`** chỉ áp cho 2 location SSE: `location ~ ^/api/v1/chat/sessions/[^/]+/messages$` và `location = /api/v1/notifications/stream` (Nginx **không** hỗ trợ mẫu glob `/chat/*/messages`). Giới hạn kích thước upload `client_max_body_size 12m` cho ảnh *Dear Little Me*. Gắn Security Headers (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, CSP chặt chẽ). |
 | `web` | `node:24-alpine` (Next.js App Router) | Frontend TypeScript + Tailwind CSS + HTML5 Canvas PNG renderer (Chứng chỉ, *Dear Little Me*, *Gieo quẻ*, *Energy Map*). Giao tiếp backend qua `/api/v1/*` dùng chung Origin (Cookie tự động đính kèm, không lộ API key ra trình duyệt). **Lưu ý triển khai:** (a) Server Components/SSR gọi `api:8000` qua mạng Docker nội bộ **phải tự forward cookie `ww_session`** của request gốc; (b) route guard 5 portal dựa trên kết quả `GET /api/v1/me` (Next middleware chạy ở edge, không truy cập được Redis); (c) luồng Chat dùng `fetch` + `ReadableStream` để đọc SSE vì `EventSource` không hỗ trợ `POST`. |
 | `api` | `python:3.12-slim` (FastAPI + Gunicorn/Uvicorn) | Xác thực Session, RBAC & Anti-IDOR Guards, Mã hóa AES-256-GCM, băm mật khẩu **Argon2id (`argon2-cffi`)**, Lọc từ cấm 5 nhóm ($<200$ms), SSE Streaming Gemini Chat, SOS 2 bước, Dashboard *k-anonymity* SQL, Import CSV/Excel (`openpyxl`/`csv`), Export PDF (`weasyprint`/`reportlab`) & CSV. **Gọi `ImageGenerationProvider` cho *Dear Little Me* chạy trực tiếp trong `api`** (async, timeout cứng 60s theo `NFR-PERF-04`, không qua Celery) và lưu ảnh tạm vào Redis (§1.3). Dùng SQLAlchemy **async** + `asyncpg`. |
-| `worker` | `python:3.12-slim` (Celery Worker) | Chạy bất đồng bộ: (1) Gửi Email tức thì SOS / Mã mời / Quên MK; (2) Gửi Email Digest tổng hợp đầu ca; (3) Sinh AI Signal Summary khi nhân viên gửi phiên chat; (4) Thực thi dọn sạch dữ liệu định danh Offboarding 12 tháng; (5) **Outbox Dispatcher** gửi lại mọi `notifications` `EMAIL_IMMEDIATE` chưa có `email_sent_at`. **Task Celery là hàm đồng bộ ⇒ worker dùng engine SQLAlchemy *sync* (`psycopg`)**, không dùng `AsyncSession`. Cấu hình bắt buộc: `task_acks_late=True`, `task_reject_on_worker_lost=True`, task idempotent. |
-| `beat` | `python:3.12-slim` (Celery Beat) | Lập lịch Cron theo `Asia/Ho_Chi_Minh`: (a) Mỗi **1 phút** kiểm tra đồng hồ leo thang SOS trong `working_hours`; (b) **08:00 & 13:30** hằng ngày gửi Email Digest; (c) **02:00** hằng ngày chạy Daily Offboarding Purge; (d) Mỗi **1 phút** chạy `dispatch_email_outbox` (quét lại email SOS/mã mời chưa gửi). Cấu hình `timezone="Asia/Ho_Chi_Minh"`, `enable_utc=True`. Chỉ chạy **đúng 1 instance** `beat`. |
+| `worker` | `python:3.12-slim` (Celery Worker) | Chạy bất đồng bộ: (1) Gửi Email tức thì SOS / Mã mời / Quên MK; (2) Gửi Email Digest tổng hợp đầu ca; (3) Sinh AI Signal Summary khi nhân viên gửi phiên chat; (4) Thực thi dọn sạch dữ liệu định danh Offboarding 12 tháng; (5) **Outbox Dispatcher** gửi mọi bản ghi `email_outbox` đang chờ. **Task Celery là vỏ mỏng: gọi đúng service bất đồng bộ của API qua `asyncio.run`, với engine `asyncpg` + `NullPool` tạo riêng cho từng task** ([10 §1.4](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md)). Cấu hình bắt buộc: `task_acks_late=True`, `task_reject_on_worker_lost=True`, task idempotent. |
+| `beat` | `python:3.12-slim` (Celery Beat) | Lập lịch Cron theo `Asia/Ho_Chi_Minh`: (a) Mỗi **1 phút** kiểm tra đồng hồ leo thang SOS trong `working_hours`; (b) **08:00 & 13:30** hằng ngày gửi Email Digest; (c) **02:00** hằng ngày chạy Daily Offboarding Purge; (d) Mỗi **1 phút** chạy `dispatch_email_outbox` (quét `email_outbox`, gồm email SOS và mã mời). Cấu hình `timezone="Asia/Ho_Chi_Minh"`, `enable_utc=True`. Chỉ chạy **đúng 1 instance** `beat`. |
 | `postgres` | `postgres:16-alpine` | CSDL quan hệ chính; lưu timestamp `UTC` (`TIMESTAMPTZ`); chạy migrations qua **Alembic**. |
 | `redis` | `redis:8-alpine` *(hoặc `valkey/valkey:8`, tương thích giao thức; pin minor)* | Bật **AOF (`appendonly yes`, `appendfsync everysec`)** và `maxmemory` + `maxmemory-policy noeviction`. Tách theo DB logic: `db0` session token (khóa là **hash SHA-256 của `session_id`**) & bộ đếm brute-force `auth:fail:{email}`; `db1` rate limiter + Pub/Sub SSE; `db2` ảnh tạm *Dear Little Me* (`dlm:{uuid}`, **`EXPIRE 900`**, blob đã mã hóa AES-256-GCM, tối đa 12 MB/khóa); `db3` Celery broker/result (`visibility_timeout` $\ge$ 1h). |
 | `mailpit` | `axllent/mailpit` *(chỉ profile dev/staging)* | Giả lập SMTP server kiểm thử Email SOS tức thì & Digest 08:00/13:30 mà không gửi ra hộp thư thật. |
@@ -45,9 +47,9 @@ flowchart TB
 ### 1.3. Lưu trữ Ảnh tạm *Dear Little Me* trong Redis (`D29`) & Bảng Phiên bản nền
 
 **Luồng ảnh (TTL cứng ≤ 900s, không phụ thuộc tác vụ dọn):**
-1. `POST /api/v1/games/dear-little-me/generate` (multipart, $\le 10$ MB): `api` kiểm tra consent `D7` + quota, đọc ảnh vào RAM, gọi `ImageGenerationProvider` **ngay trong request** (không ghi đĩa).
+1. `POST /api/v1/games/dear-little-me/images` (multipart, $\le 10$ MB): `api` kiểm tra consent `D7` + quota, đọc ảnh vào RAM, gọi `ImageGenerationProvider` **ngay trong request** (không ghi đĩa).
 2. Ảnh kết quả được mã hóa AES-256-GCM (AAD = `dlm:{uuid}` + `user_id`) và `SET dlm:{uuid} <blob> EX 900` trong Redis `db2`. Ảnh upload gốc **không** được lưu.
-3. `api` trả về URL tải dạng `/api/v1/games/dear-little-me/image/{uuid}?exp=…&sig=…` với `sig = HMAC_SHA256(DLM_URL_SECRET, uuid|user_id|exp)`, `exp` $\le$ 15 phút; endpoint kiểm tra session, `user_id`, chữ ký, rồi stream giải mã. `DEL` ngay khi nhân viên bấm *Tải xuống/Hủy*; mọi trường hợp còn lại Redis tự xóa khi hết `EX`.
+3. `api` trả về URL tải dạng `/api/v1/games/dear-little-me/images/{uuid}?exp=…&sig=…` với `sig = HMAC_SHA256(DLM_URL_SECRET, uuid|user_id|exp)`, `exp` $\le$ 15 phút; endpoint kiểm tra session, `user_id`, chữ ký, rồi stream giải mã. `DEL` ngay khi nhân viên bấm *Tải xuống/Hủy*; mọi trường hợp còn lại Redis tự xóa khi hết `EX`.
 4. Vì TTL do Redis thực thi, **không cần** bucket lifecycle hay tác vụ dọn. Redis `db2` dùng chung instance nên cần `maxmemory` đủ (100 đồng thời $\times$ $\le$ 12 MB $\approx$ 1.2 GB tối đa; thực tế thấp hơn nhiều) và giám sát `used_memory`.
 
 **Bảng phiên bản nền (tối thiểu; pin minor trong `Dockerfile`/`pyproject.toml`/`package.json`, kiểm tra lại mỗi quý):**
@@ -56,7 +58,7 @@ flowchart TB
 |---|---|---|
 | Python | 3.12 | Hỗ trợ bảo mật tới 10/2028 |
 | FastAPI / Pydantic | FastAPI $\ge$ 0.115, Pydantic v2 | Sinh OpenAPI 3.1 |
-| SQLAlchemy / Alembic / asyncpg / psycopg | SQLAlchemy 2.0.x, Alembic 1.13+, asyncpg (API), psycopg 3 (worker) | Alembic autogenerate **không** phát hiện trigger/partial index ⇒ viết tay trong migration |
+| SQLAlchemy / Alembic / asyncpg | SQLAlchemy 2.0.x, Alembic 1.13+, asyncpg (API và worker) | Alembic autogenerate **không** phát hiện trigger/partial index ⇒ viết tay trong migration |
 | Celery | 5.4+ (broker Redis) | `acks_late`, Outbox |
 | PostgreSQL | 16 (hỗ trợ tới 11/2028) | `gen_random_uuid()` có sẵn từ PG 13 |
 | Node.js / Next.js | Node 24 LTS / Next.js 15+ (App Router) | Node 22 ở chế độ Maintenance |
@@ -71,7 +73,7 @@ flowchart TB
 ### 2.1. Xác thực Same-Origin, Cookie & Chống CSRF
 1. Khi `POST /api/v1/auth/login` thành công:
    - **Brute-force (nguồn sự thật duy nhất):** bộ đếm sai mật khẩu nằm ở Redis `auth:fail:{email}` (TTL 15 phút, khóa khi $\ge 5$). Khi khóa, API ghi `users.locked_until` **chỉ để Quản trị xem/mở khóa**; cột `users.failed_login_count` chỉ phản ánh số liệu hiển thị, không dùng để quyết định khóa.
-   - API sinh `session_id` ngẫu nhiên 256-bit (`secrets.token_urlsafe(32)`), lưu metadata phiên vào Redis dưới khóa `sess:{sha256(session_id)}` (không lưu `session_id` thô) gồm (`user_id`, `active_portal_role`, `roles`, `last_activity_at`) kèm TTL idle timeout (`1800s` cho `PSYCHOLOGIST`/`ADMIN`/`MANAGER`; `3600s` cho `EMPLOYEE`).
+   - API sinh `session_id` ngẫu nhiên 256-bit (`secrets.token_urlsafe(32)`), lưu metadata phiên vào Redis dưới khóa `sess:{sha256(session_id)}` (không lưu `session_id` thô) gồm (`user_id`, `role`, `csrf`, `version`, `idle`, `created_at`, `last_activity_at`; `version` phải khớp `users.session_version`) kèm TTL idle timeout (`1800s` cho `PSYCHOLOGIST`/`ADMIN`/`MANAGER`; `3600s` cho `EMPLOYEE`).
    - Trả về trình duyệt 2 cookie:
      - `ww_session`: `HttpOnly; Secure; SameSite=Lax; Path=/` (JavaScript không đọc được).
      - `ww_csrf`: `Secure; SameSite=Lax; Path=/` (Frontend đọc và gắn vào header `X-CSRF-Token` cho mọi request `POST`/`PUT`/`PATCH`/`DELETE`).
@@ -84,6 +86,8 @@ flowchart TB
   - `assessment_submissions.open_answers_encrypted`
   - `psychology_cases.private_notes_encrypted`
   - `psychologist_advice.content_encrypted`
+  - `psychology_cases.reason_for_contact_encrypted`, `appointments.details_encrypted`, `support_plans.*_encrypted`, `progress_checkins.*_encrypted` (`D36`)
+  - Dữ liệu tạm: `email_outbox.payload_encrypted`, `user_imports.rows_encrypted`, `idempotency_keys.response_body_encrypted`
 - **Cơ chế mã hóa:**
   - Dùng `AES-256-GCM` với **Nonce ngẫu nhiên 96-bit** riêng cho từng bản ghi và `AAD` (Associated Authenticated Data) gắn với `record_id` + `table_name` (chống tráo đổi bản ghi giữa các hàng/bảng).
   - **`id` bản ghi phải do ứng dụng sinh (`uuid4()`) trước khi mã hóa** để dùng làm AAD; không dựa vào `DEFAULT gen_random_uuid()` của DB cho các bảng có cột `*_encrypted`.
@@ -109,8 +113,12 @@ Toàn bộ các bảng được định nghĩa tương ứng 1-1 với **SQLAlch
 ```sql
 -- PostgreSQL >= 13 có sẵn gen_random_uuid(); KHÔNG cần extension pgcrypto.
 
+-- Mã phòng ban và mã Khối không được trùng nhau, và không được là 'COMPANY' (dùng trong cột
+-- manager_scope_codes của tệp import). Trùng trong cùng bảng: UNIQUE. Trùng giữa hai bảng: service
+-- kiểm tra sau khi lấy pg_advisory_xact_lock, để hai request cùng lúc không cùng lọt qua.
 CREATE TABLE department_groups (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    code        VARCHAR(40) NOT NULL UNIQUE CHECK (code ~ '^[A-Z0-9][A-Z0-9-]*$' AND code <> 'COMPANY'),
     name        VARCHAR(120) NOT NULL UNIQUE,
     is_active   BOOLEAN NOT NULL DEFAULT TRUE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -119,7 +127,7 @@ CREATE TABLE department_groups (
 
 CREATE TABLE departments (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    code        VARCHAR(40) NOT NULL UNIQUE,
+    code        VARCHAR(40) NOT NULL UNIQUE CHECK (code ~ '^[A-Z0-9][A-Z0-9-]*$' AND code <> 'COMPANY'),
     name        VARCHAR(120) NOT NULL,
     group_id    UUID REFERENCES department_groups(id) ON DELETE SET NULL,
     is_active   BOOLEAN NOT NULL DEFAULT TRUE,
@@ -129,12 +137,14 @@ CREATE TABLE departments (
 
 CREATE TABLE users (
     id                        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email                     VARCHAR(255) NOT NULL UNIQUE,
+    email                     VARCHAR(255) NOT NULL UNIQUE CHECK (email = lower(email)),
     full_name                 VARCHAR(150) NOT NULL,
     phone_number              VARCHAR(30),
     personal_email            VARCHAR(255),
     password_hash             TEXT,
-    roles                     TEXT[] NOT NULL,
+    -- D33: mỗi tài khoản đúng một vai trò
+    role                      VARCHAR(20) NOT NULL
+                              CHECK (role IN ('EMPLOYEE', 'PSYCHOLOGIST', 'ADMIN', 'MANAGER')),
     department_id             UUID REFERENCES departments(id) ON DELETE RESTRICT,
     primary_psychologist_id   UUID REFERENCES users(id) ON DELETE RESTRICT,
     backup_psychologist_id    UUID REFERENCES users(id) ON DELETE RESTRICT,
@@ -145,14 +155,25 @@ CREATE TABLE users (
     consent_version           VARCHAR(32),
     ai_image_consent_at       TIMESTAMPTZ,
     ai_image_consent_version  VARCHAR(32),
+    session_version           INTEGER NOT NULL DEFAULT 0, -- Tăng khi đổi mật khẩu, khóa hoặc mở lại; phiên mang số cũ hết hiệu lực ngay
     failed_login_count        INTEGER NOT NULL DEFAULT 0, -- chỉ để hiển thị; nguồn quyết định khóa là Redis auth:fail:{email}
     locked_until              TIMESTAMPTZ,                -- ghi khi bị khóa, để Quản trị xem/mở khóa
     deactivated_at            TIMESTAMPTZ,
     created_at                TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at                TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    -- D11: Cấm đồng thời ADMIN và PSYCHOLOGIST
-    CONSTRAINT chk_no_admin_and_psychologist
-        CHECK (NOT ('ADMIN' = ANY(roles) AND 'PSYCHOLOGIST' = ANY(roles))),
+    -- Nhân viên chưa khóa bắt buộc có phòng ban và hai Tâm lý viên.
+    -- TLV được gán phải có role = 'PSYCHOLOGIST' và đang ACTIVE: service kiểm tra, có khóa hàng TLV.
+    CONSTRAINT chk_employee_assignment CHECK (
+        role <> 'EMPLOYEE' OR status = 'DEACTIVATED' OR (
+            department_id IS NOT NULL
+            AND primary_psychologist_id IS NOT NULL
+            AND backup_psychologist_id IS NOT NULL
+        )
+    ),
+    CONSTRAINT chk_only_employee_has_psychologist CHECK (
+        role = 'EMPLOYEE' OR (primary_psychologist_id IS NULL AND backup_psychologist_id IS NULL)
+    ),
+    CONSTRAINT chk_active_has_password CHECK (status <> 'ACTIVE' OR password_hash IS NOT NULL),
     -- D5: TLV chính và dự phòng phải khác nhau
     CONSTRAINT chk_distinct_psychologists
         CHECK (primary_psychologist_id IS NULL
@@ -160,16 +181,24 @@ CREATE TABLE users (
                OR primary_psychologist_id <> backup_psychologist_id)
 );
 
+CREATE INDEX idx_users_primary_psy ON users (primary_psychologist_id) WHERE primary_psychologist_id IS NOT NULL;
+CREATE INDEX idx_users_backup_psy  ON users (backup_psychologist_id)  WHERE backup_psychologist_id IS NOT NULL;
+CREATE INDEX idx_users_department  ON users (department_id);
+
+-- D34: COMPANY | GROUP | DEPARTMENT
 CREATE TABLE manager_scopes (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     manager_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    scope_type      VARCHAR(12) NOT NULL CHECK (scope_type IN ('COMPANY', 'GROUP', 'DEPARTMENT')),
     department_id   UUID REFERENCES departments(id) ON DELETE CASCADE,
     group_id        UUID REFERENCES department_groups(id) ON DELETE CASCADE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_scope_target CHECK (
-        (department_id IS NOT NULL AND group_id IS NULL) OR
-        (department_id IS NULL AND group_id IS NOT NULL)
-    )
+        (scope_type = 'COMPANY'    AND department_id IS NULL     AND group_id IS NULL) OR
+        (scope_type = 'GROUP'      AND department_id IS NULL     AND group_id IS NOT NULL) OR
+        (scope_type = 'DEPARTMENT' AND department_id IS NOT NULL AND group_id IS NULL)
+    ),
+    CONSTRAINT uq_manager_scope UNIQUE NULLS NOT DISTINCT (manager_user_id, scope_type, department_id, group_id)
 );
 
 CREATE TABLE invite_codes (
@@ -180,6 +209,7 @@ CREATE TABLE invite_codes (
     is_used     BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX idx_invite_user ON invite_codes (user_id);
 
 CREATE TABLE password_reset_tokens (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -189,6 +219,35 @@ CREATE TABLE password_reset_tokens (
     is_used     BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX idx_reset_user ON password_reset_tokens (user_id);
+
+-- Kết quả kiểm tra tệp import; rows_encrypted bị xóa (NULL) khi commit hoặc hết hạn
+CREATE TABLE user_imports (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_by     UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    status         VARCHAR(12) NOT NULL CHECK (status IN ('INVALID', 'READY', 'COMMITTED', 'EXPIRED')),
+    file_name      VARCHAR(255) NOT NULL,
+    total_rows     INTEGER NOT NULL,
+    valid_rows     INTEGER NOT NULL,
+    errors         JSONB NOT NULL DEFAULT '[]'::jsonb, -- chỉ số dòng, tên cột, mã lỗi; không chép lại giá trị ô
+    rows_encrypted TEXT,
+    expires_at     TIMESTAMPTZ NOT NULL,
+    committed_at   TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- D38: chống tạo trùng khi client gửi lại. Ghi cùng transaction với nghiệp vụ; dọn sau 24 giờ
+CREATE TABLE idempotency_keys (
+    user_id                 UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    endpoint                VARCHAR(120) NOT NULL, -- 'POST /admin/users'
+    idempotency_key         UUID NOT NULL,
+    request_hash            CHAR(64) NOT NULL,     -- SHA-256 của path params + body
+    response_status         SMALLINT,
+    response_body_encrypted TEXT,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, endpoint, idempotency_key)
+);
+CREATE INDEX idx_idempotency_created ON idempotency_keys (created_at);
 ```
 
 ### 3.2. Nhóm Bảng Hồ sơ Độc lập, Chat AI, Tự đánh giá & SOS
@@ -204,13 +263,15 @@ CREATE TABLE psychology_cases (
                                 'PENDING_REVIEW', 'REVIEWED', 'SCHEDULED',
                                 'PLAN_ACTIVE', 'ARCHIVED', 'FROZEN_OFFBOARDED', 'PURGED'
                             )),
-    reason_for_contact      TEXT,
+    reason_for_contact_encrypted TEXT,
     private_notes_encrypted TEXT,
     archived_at             TIMESTAMPTZ,
     purge_scheduled_at      TIMESTAMPTZ,
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX idx_cases_employee ON psychology_cases (employee_id);
+CREATE INDEX idx_cases_psychologist ON psychology_cases (psychologist_id);
 
 -- D18: Tối đa 01 Hồ sơ đang mở cho mỗi nhân viên tại một thời điểm
 CREATE UNIQUE INDEX uq_one_open_case_per_employee
@@ -247,8 +308,8 @@ CREATE TABLE ai_chat_messages (
 
 CREATE TABLE sos_escalations (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    session_id              UUID UNIQUE REFERENCES ai_chat_sessions(id) ON DELETE SET NULL,
-    assessment_id           UUID UNIQUE,
+    session_id              UUID REFERENCES ai_chat_sessions(id) ON DELETE SET NULL,
+    assessment_id           UUID, -- FK tới assessment_submissions, thêm sau khi tạo bảng đó
     case_id                 UUID REFERENCES psychology_cases(id) ON DELETE SET NULL,
     employee_id             UUID REFERENCES users(id) ON DELETE SET NULL,
     primary_psychologist_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
@@ -256,7 +317,7 @@ CREATE TABLE sos_escalations (
     state                   VARCHAR(30) NOT NULL DEFAULT 'PENDING_AI_CONFIRM'
                             CHECK (state IN (
                                 'PENDING_AI_CONFIRM', 'DISMISSED', 'SENT_PRIMARY',
-                                'PRIMARY_ESCALATED', 'ADMIN_NOTIFIED', 'ACKNOWLEDGED'
+                                'PRIMARY_ESCALATED', 'ADMIN_NOTIFIED', 'ACCEPTED', 'ACKNOWLEDGED'
                             )),
     ai_risk_level           VARCHAR(20) CHECK (ai_risk_level IN ('HIGH_RISK', 'LOW_RISK', 'UNCERTAIN', 'TIMEOUT_FALLBACK')),
     review_outcome          VARCHAR(20) CHECK (review_outcome IN ('CONFIRMED_RISK', 'FALSE_POSITIVE')),
@@ -269,10 +330,19 @@ CREATE TABLE sos_escalations (
     ai_confirmed_at         TIMESTAMPTZ,
     sent_at                 TIMESTAMPTZ,
     escalated_at            TIMESTAMPTZ,
-    acknowledged_at         TIMESTAMPTZ,
+    accepted_at             TIMESTAMPTZ, -- D32: bấm Tiếp nhận, dừng đồng hồ
+    accepted_by_id          UUID REFERENCES users(id) ON DELETE SET NULL,
+    acknowledged_at         TIMESTAMPTZ, -- có kết luận, tắt banner đỏ
     acknowledged_by_id      UUID REFERENCES users(id) ON DELETE SET NULL,
     legal_retain_until      TIMESTAMPTZ -- D25: Giữ metadata 24 tháng khi Xóa sớm
 );
+
+-- Một phiên có thể khớp Nhóm 1 lại sau khi lần trước bị AI bác bỏ (DISMISSED),
+-- nên chỉ cấm trùng giữa các ca chưa bị bác bỏ.
+CREATE UNIQUE INDEX uq_sos_open_session ON sos_escalations (session_id)
+    WHERE session_id IS NOT NULL AND state <> 'DISMISSED';
+CREATE UNIQUE INDEX uq_sos_open_assessment ON sos_escalations (assessment_id)
+    WHERE assessment_id IS NOT NULL AND state <> 'DISMISSED';
 
 CREATE TABLE assessment_submissions (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -285,6 +355,9 @@ CREATE TABLE assessment_submissions (
     submitted_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     reviewed_at             TIMESTAMPTZ
 );
+
+ALTER TABLE sos_escalations ADD CONSTRAINT fk_sos_assessment
+    FOREIGN KEY (assessment_id) REFERENCES assessment_submissions(id) ON DELETE SET NULL;
 
 CREATE TABLE psychologist_advice (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -313,7 +386,7 @@ CREATE TABLE appointments (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     case_id       UUID NOT NULL REFERENCES psychology_cases(id) ON DELETE CASCADE,
     scheduled_at  TIMESTAMPTZ NOT NULL,
-    details       TEXT NOT NULL,
+    details_encrypted TEXT NOT NULL,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -321,9 +394,9 @@ CREATE TABLE appointments (
 CREATE TABLE support_plans (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     case_id             UUID NOT NULL REFERENCES psychology_cases(id) ON DELETE CASCADE,
-    goal                TEXT NOT NULL,
-    employee_actions    TEXT NOT NULL,
-    specialist_support  TEXT NOT NULL,
+    goal_encrypted               TEXT NOT NULL,
+    employee_actions_encrypted   TEXT NOT NULL,
+    specialist_support_encrypted TEXT NOT NULL,
     review_date         DATE NOT NULL,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -332,8 +405,8 @@ CREATE TABLE support_plans (
 CREATE TABLE progress_checkins (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     plan_id        UUID NOT NULL REFERENCES support_plans(id) ON DELETE CASCADE,
-    progress_note  TEXT NOT NULL,
-    barriers_note  TEXT,
+    progress_note_encrypted  TEXT NOT NULL,
+    barriers_note_encrypted  TEXT,
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
@@ -358,19 +431,40 @@ CREATE INDEX idx_notif_digest_queue
     ON notifications (recipient_id, channel)
     WHERE channel = 'EMAIL_DIGEST' AND email_sent_at IS NULL;
 
--- Outbox: Celery task `dispatch_email_outbox` quét mỗi 1 phút; email SOS không được mất khi Redis/worker restart
-CREATE INDEX idx_notif_immediate_outbox
-    ON notifications (created_at)
-    WHERE channel = 'EMAIL_IMMEDIATE' AND email_sent_at IS NULL;
+-- Mọi email gửi ngay (mã mời, quên mật khẩu, SOS) đi qua outbox, ghi cùng transaction với nghiệp vụ.
+-- Mã mời và token chỉ lưu dạng băm ở bảng gốc, nên nội dung email chờ gửi được mã hóa ở đây
+-- và đặt về NULL ngay khi gửi xong. Celery task `dispatch_email_outbox` quét mỗi 1 phút.
+CREATE TABLE email_outbox (
+    id                UUID PRIMARY KEY, -- sinh phía app, dùng làm AAD
+    notification_id   UUID REFERENCES notifications(id) ON DELETE SET NULL,
+    recipient_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    template_code     VARCHAR(40) NOT NULL, -- INVITATION | PASSWORD_RESET | SOS_ALERT | ...
+    payload_encrypted TEXT,
+    status            VARCHAR(10) NOT NULL DEFAULT 'PENDING'
+                      CHECK (status IN ('PENDING', 'SENT', 'CANCELLED', 'FAILED')),
+    attempts          SMALLINT NOT NULL DEFAULT 0,
+    next_attempt_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at        TIMESTAMPTZ, -- không gửi mã mời hay token đã hết hạn
+    sent_at           TIMESTAMPTZ,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_outbox_payload_cleared CHECK (status = 'PENDING' OR payload_encrypted IS NULL)
+);
+CREATE INDEX idx_outbox_pending ON email_outbox (next_attempt_at) WHERE status = 'PENDING';
+CREATE INDEX idx_outbox_recipient ON email_outbox (recipient_user_id) WHERE status = 'PENDING';
 
 CREATE TABLE audit_logs (
-    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id           UUID NOT NULL DEFAULT gen_random_uuid(),
+    category     VARCHAR(15) NOT NULL CHECK (category IN ('SECURITY', 'ADMINISTRATION', 'CLINICAL')),
     case_id      UUID,
     actor_id     UUID,
     action_code  VARCHAR(80) NOT NULL,
     metadata     JSONB NOT NULL DEFAULT '{}'::jsonb, -- Tuyệt đối không chứa nội dung chat/ghi chú
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (id, created_at),
+    -- Bản ghi gắn với hồ sơ luôn thuộc nhóm CLINICAL, để API Quản trị không lọt ra ai có hồ sơ
+    CONSTRAINT chk_case_is_clinical CHECK (case_id IS NULL OR category = 'CLINICAL')
+) PARTITION BY RANGE (created_at);
+CREATE INDEX idx_audit_category_time ON audit_logs (category, created_at DESC);
 
 -- Bất biến Append-Only cho Audit Log (NFR-SEC-07)
 CREATE OR REPLACE FUNCTION prevent_audit_log_mutation() RETURNS trigger AS $$
@@ -387,10 +481,12 @@ CREATE TRIGGER trg_audit_logs_no_truncate
     BEFORE TRUNCATE ON audit_logs
     FOR EACH STATEMENT EXECUTE FUNCTION prevent_audit_log_mutation();
 
--- Retention >= 24 tháng (NFR-SEC-07): trigger trên chặn cả DELETE, nên việc dọn dữ liệu quá hạn
--- phải làm bằng PARTITION theo tháng (audit_logs PARTITION BY RANGE (created_at)) và DROP PARTITION
--- do role DB riêng `ww_retention` (chỉ job retention dùng). Role ứng dụng `ww_app` KHÔNG có quyền
--- UPDATE/DELETE/TRUNCATE/DROP trên audit_logs.
+-- Retention >= 24 tháng (NFR-SEC-07): trigger trên chặn cả DELETE, nên dọn dữ liệu quá hạn bằng cách
+-- xóa cả phân vùng tháng. Hai hàm SECURITY DEFINER do `ww_migrator` sở hữu:
+--   audit_create_partition(month date)  -- tạo trước phân vùng của các tháng tới
+--   audit_drop_expired_partitions()     -- xóa mọi phân vùng quá 24 tháng, trả số phân vùng đã xóa;
+--                                       -- mốc 24 tháng nằm trong hàm nên role gọi không đổi được
+-- Chỉ role `ww_retention` được EXECUTE. Role ứng dụng `ww_app` chỉ có INSERT và SELECT trên audit_logs.
 
 CREATE TABLE erasure_requests (
     id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -494,13 +590,17 @@ CREATE TABLE report_restrictions (
 
 -- Cấu hình động (Quản trị cấu hình tại FR-ADM-05)
 CREATE TABLE banned_keywords (
-    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    group_number     SMALLINT NOT NULL CHECK (group_number BETWEEN 1 AND 5),
-    original_term    VARCHAR(150) NOT NULL,
-    normalized_term  VARCHAR(150) NOT NULL,
-    is_regex         BOOLEAN NOT NULL DEFAULT FALSE,
-    is_active        BOOLEAN NOT NULL DEFAULT TRUE,
-    UNIQUE (group_number, normalized_term)
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    group_number        SMALLINT NOT NULL CHECK (group_number BETWEEN 1 AND 5),
+    term                VARCHAR(150) NOT NULL, -- chữ thường, NFC, GIỮ NGUYÊN DẤU
+    match_undiacritized BOOLEAN NOT NULL DEFAULT FALSE, -- khớp cả khi người dùng gõ không dấu (§4.3)
+    channels            TEXT[] NOT NULL CHECK (
+                            cardinality(channels) >= 1
+                            AND channels <@ ARRAY['AI_CHAT', 'ASSESSMENT', 'SECRET_GARDEN']),
+    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
+    UNIQUE (group_number, term),
+    -- D31: Nhóm 2-5 chỉ áp dụng cho Khu vườn bí mật
+    CONSTRAINT chk_group_channel CHECK (group_number = 1 OR channels = ARRAY['SECRET_GARDEN'])
 );
 
 CREATE TABLE fortune_quotes (
@@ -543,7 +643,7 @@ CREATE TABLE system_configs (
 ### 4.1. Thuật toán Tổng hợp Dashboard, *k-Anonymity* Từng ô & Ẩn bù (`D6`, `D20`)
 1. **Lọc đầu vào an toàn:**
    - Khi `scopeType in ('DEPARTMENT', 'GROUP')`: kiểm tra bắt buộc `periodType in ('MONTH', 'QUARTER')` (nếu là `WEEK` hoặc `CUSTOM` $\to$ trả `422 ERR-MGR-001`).
-   - Kiểm tra `scopeId` phải nằm trong bảng `manager_scopes` của `current_user.id`.
+   - Kiểm tra phạm vi yêu cầu phải nằm trong `manager_scopes` của `current_user.id`; `scopeType = 'COMPANY'` chỉ hợp lệ khi có dòng `scope_type = 'COMPANY'` (`D34`).
    - **Chống tấn công vi sai (differencing) giữa các kỳ chồng lấn:** ở cấp `DEPARTMENT`/`GROUP` chỉ chấp nhận kỳ **trùng đúng ranh giới lịch** (`MONTH` = tháng dương lịch; `QUARTER` = quý dương lịch), không cho `from/to` tùy ý. Nhờ đó mọi truy vấn là các ô *rời nhau* hoặc *lồng nhau theo cấu trúc cố định* (quý ⊃ 3 tháng); ô bị ẩn ở kỳ lớn thì cũng bị ẩn ở mọi kỳ con tương ứng và ngược lại (quyết định ẩn được lưu theo khóa `(scope, kỳ, nhóm vấn đề, mức độ)` và áp dụng nhất quán). Ghi `audit_logs` mọi truy vấn Dashboard để phát hiện mẫu quét liên tục.
 2. **Truy vấn Lấy Phiếu Đánh giá Mới nhất trong kỳ của mỗi Hồ sơ (`D20`):**
    ```sql
@@ -580,7 +680,7 @@ CREATE TABLE system_configs (
   - `holidays`: mảng các ngày lễ `["2026-09-02", ...]`. **Seed mặc định chỉ nạp các ngày lễ cố định theo dương lịch** (01/01, 30/4, 01/5, 02/9 của 2026–2027); **Tết Nguyên đán, Giỗ Tổ Hùng Vương (âm lịch) và các ngày nghỉ bù thay đổi theo thông báo hằng năm của Chính phủ nên Quản trị phải nhập thủ công** từ văn bản chính thức. Nếu `holidays` thiếu ngày lễ của năm hiện tại/kế tiếp (không có mục nào thuộc năm đó), màn hình `SCR-ADM-05` hiện cảnh báo bắt buộc.
   - `sos_escalation_step_minutes`: `30` phút.
 - Mỗi **1 phút**, Celery Beat chạy tác vụ `tick_sos_escalations`. **Không cộng cứng `+1`** (sẽ lệch khi Beat/worker dừng): tác vụ tính `delta = số phút làm việc nằm giữa last_tick_at và now` (cắt theo từng ca `08:00–12:00`/`13:30–17:30`, bỏ cuối tuần & `holidays`, múi giờ `Asia/Ho_Chi_Minh`), sau đó `working_minutes_elapsed += delta` và `last_tick_at = now` trong cùng một transaction (`SELECT ... FOR UPDATE SKIP LOCKED`). Nhờ đó, dù tác vụ bị trễ hoặc chạy bù, đồng hồ vẫn chính xác.
-  - Chỉ áp dụng cho các `sos_escalations` ở trạng thái `SENT_PRIMARY` hoặc `PRIMARY_ESCALATED` (trạng thái khác bỏ qua, không cập nhật `last_tick_at`).
+  - Chỉ áp dụng cho các `sos_escalations` ở trạng thái `SENT_PRIMARY` hoặc `PRIMARY_ESCALATED` (trạng thái khác bỏ qua, không cập nhật `last_tick_at`). Vì vậy bấm **"Tiếp nhận"** (`ACCEPTED`, `D32`) là đồng hồ dừng.
   - Khi `state == 'SENT_PRIMARY'` và (`working_minutes_elapsed >= X` HOẶC `primary_psychologist.is_absent == True`):
     - Chuyển `state = 'PRIMARY_ESCALATED'`, ghi `escalated_at = NOW()`.
     - Gửi In-app + Email khẩn tức thì cho `backup_psychologist_id` (chỉ gửi nếu `backup_email_sent == False`, đảm bảo tối đa 1 Email/cấp nhận, `D19`).
@@ -590,11 +690,19 @@ CREATE TABLE system_configs (
 
 ### 4.3. Thuật toán Kiểm duyệt Từ cấm 5 Nhóm (`FR-AI-06`)
 - Cache toàn bộ `banned_keywords` (đang `is_active = True`) vào Redis (làm mới ngay khi `ADMIN` cập nhật tại `FR-ADM-05`).
-- Hàm `scan_text(raw_text, channel)` trong Python thực thi trong $< 5\text{ms}$:
-  1. Chuẩn hóa Unicode NFD, loại bỏ dấu thanh bằng `"".join(c for c in s if unicodedata.category(c) != "Mn")` (**không dùng `\p{Mn}`** — module `re` của Python không hỗ trợ thuộc tính Unicode `\p{..}`; nếu cần regex Unicode thì dùng thư viện `regex`), thay `đ/Đ -> d`, hạ chữ thường, tạo 2 chuỗi song song: `spaced_norm` (ký tự không phải chữ/số đổi thành space) và `compact_norm` (loại bỏ toàn bộ space/ký tự đặc biệt để bắt biến thể lách luật như `t u t u`, `đ*o`).
-  2. **Khớp theo ranh giới từ để tránh dương tính giả (vấn đề kiểu *Scunthorpe*):** trên `spaced_norm` khớp theo *từ/cụm từ nguyên vẹn* (`(?<![a-z0-9])term(?![a-z0-9])`); không khớp chuỗi con (ví dụ từ cấm `ngu` không được khớp trong `nguoi`). `compact_norm` chỉ dùng cho các cụm của **Nhóm 1** có độ dài $\ge 6$ ký tự sau chuẩn hóa. Bộ kiểm thử bắt buộc có danh sách câu bình thường (false-positive) và danh sách biến thể lách luật (false-negative).
-  3. Kiểm tra **Nhóm 1 (Tự hại / Nguy cơ an toàn)** trước tiên trên cả 2 chuỗi -> trả `MATCHED_GROUP_1`.
-  4. Kiểm tra lần lượt **Nhóm 2–5**; riêng kênh `SECRET_GARDEN` chạy thêm Regex phát hiện URL (`https?://`, `www.`, `.vn/.com/.net`), Email và chuỗi $\ge 8$ chữ số điện thoại.
+- Mỗi kênh chỉ dùng các từ có kênh đó trong `channels` (`D31`): `AI_CHAT` và `ASSESSMENT` chỉ có Nhóm 1; `SECRET_GARDEN` có cả 5 nhóm.
+- **Không được bỏ dấu toàn bộ câu rồi mới so.** Thuật toán v1.4 làm vậy nên biến `các` thành `cặc`, `đi` thành `đĩ`, `từ từ` thành `tự tử`; thử 10 câu bình thường thì 9 câu bị chặn.
+- Hàm `scan_text(raw_text, channel)`:
+  1. **Tách từ:** hạ chữ thường, chuẩn hóa `NFC`, lấy các chuỗi chữ/số bằng `re.findall(r"[^\W_]+", s)`.
+  2. **Dạng chuẩn có dấu của một từ:** tách `NFD`, đưa dấu thanh (huyền, sắc, ngã, hỏi, nặng) về cuối từ, giữ dấu mũ/móc/trăng. Nhờ vậy `thủy` và `thuỷ` bằng nhau.
+  3. **Dạng bỏ dấu:** bỏ mọi ký tự `unicodedata.category(c) == "Mn"`, thay `đ` thành `d`.
+  4. **So từng cụm liên tiếp.** Một từ trong câu khớp một từ của từ cấm khi:
+     - dạng chuẩn có dấu bằng nhau; **hoặc**
+     - từ trong câu không có dấu, bằng dạng bỏ dấu của từ cấm, **và** `match_undiacritized = true`; với Nhóm 2–5 còn cần cả câu không có dấu nào.
+  5. **Lách luật:** ghép các chuỗi từ 3 chữ cái rời liên tiếp trở lên rồi so với dạng bỏ dấu viết liền (`t u t u`, `c ặ c`). Riêng Nhóm 1 so cả từ viết liền có từ 4 ký tự trở lên (`tusat`).
+  6. Kiểm tra **Nhóm 1 trước**, rồi mới tới Nhóm 2–5. Kênh `SECRET_GARDEN` chạy thêm Regex URL, Email và chuỗi $\ge 8$ chữ số.
+- **Giá trị mặc định của `match_undiacritized`:** Nhóm 1 là `true`. Nhóm 2–5 là `true` với cụm từ hai âm tiết trở lên, trừ các cụm dễ nhầm khi bỏ dấu: `con chó`, `đồ chó`, `tâm thần`, `đánh đập`, `bắn cá`, `cá độ`, `lô đề`, `vô dụng`, `biến đi`, `cút đi`, `chết đi`, `đa cấp`. Từ một âm tiết là `false`.
+- **Đã thử trước khi viết vào đây:** 59 trường hợp (câu bình thường, câu nạn nhân kể chuyện, câu nguy cơ có dấu và không dấu, câu thô tục) đều ra đúng kết quả. Bộ thử này do đội tự soạn và còn nhỏ; M2 phải mở rộng nó thành bộ kiểm thử chính thức, có Tâm lý viên góp câu.
 
 ---
 
@@ -637,9 +745,8 @@ class ImageGenerationProvider(Protocol):
      - **Đẩy ngay** sự kiện SSE `event: sos_triggered` kèm hotline 115 / Ngày Mai để Frontend mở khối SOS ngay lập tức không phải chờ AI.
      - Gọi `llm_provider.classify_sos_context(history)` (timeout 10 giây, Structured JSON Output):
        - Nếu `LOW_RISK`: trả `session.visibility = 'PRIVATE'`, `sos_escalations.state = 'DISMISSED'`, ghi `anonymized_stat_events ('SOS_KEYWORD_DISMISSED')`, gửi SSE `event: sos_confirmation_result` (`PRIVATE`).
-       - Nếu `HIGH_RISK`, hoặc `UNCERTAIN`/lỗi/timeout (`sos_ai_confirm_timeout_action == 'SEND_TO_PSYCHOLOGIST'`): tự tìm/tạo hồ sơ độc lập đang mở (`psychology_cases`), chuyển `session.visibility = 'SOS_ESCALATED'`, **trong cùng một transaction** ghi `notifications` (`EMAIL_IMMEDIATE`, `HIGH_SOS`) rồi kích hoạt Celery task gửi In-app + Email khẩn (chỉ link đăng nhập) cho TLV chính (**Outbox**: nếu task mất do Redis/worker restart, `dispatch_email_outbox` mỗi 1 phút sẽ gửi lại; gửi idempotent nhờ cờ `primary_email_sent`), và trả SSE `event: sos_confirmation_result` (`SOS_ESCALATED`, `retractable: false`).
-   - **Nếu khớp Nhóm 2–5:** trả HTTP `422 ERR-CHAT-001` kèm thông điệp dịu dàng.
-   - **Nếu hợp lệ:** lưu tin nhắn người dùng, gọi `llm_provider.stream_counseling_reply(...)` stream từng chunk về trình duyệt qua SSE `event: message_delta`, sau khi hoàn tất lưu phản hồi AI (mã hóa AES-256-GCM) và tăng `message_count`.
+       - Nếu `HIGH_RISK`, hoặc `UNCERTAIN`/lỗi/timeout (`sos_ai_confirm_timeout_action == 'SEND_TO_PSYCHOLOGIST'`): tự tìm/tạo hồ sơ độc lập đang mở (`psychology_cases`), chuyển `session.visibility = 'SOS_ESCALATED'`, **trong cùng một transaction** ghi `notifications` (`HIGH_SOS`) và `email_outbox` (`SOS_ALERT`) rồi kích hoạt Celery task gửi In-app + Email khẩn (chỉ link đăng nhập) cho TLV chính (**Outbox**: nếu task mất do Redis/worker restart, `dispatch_email_outbox` mỗi 1 phút sẽ gửi lại; gửi idempotent nhờ cờ `primary_email_sent`), và trả SSE `event: sos_confirmation_result` (`SOS_ESCALATED`, `retractable: false`).
+   - **Nếu không khớp Nhóm 1:** lưu tin nhắn người dùng, gọi `llm_provider.stream_counseling_reply(...)` stream từng chunk về trình duyệt qua SSE `event: message_delta`, sau khi hoàn tất lưu phản hồi AI (mã hóa AES-256-GCM) và tăng `message_count`.
 
 ---
 
@@ -647,22 +754,31 @@ class ImageGenerationProvider(Protocol):
 
 ```text
 psychological-support-system/
-├── docs/                                # Toàn bộ đặc tả v1.4 (01..09 + openapi.yaml)
+├── docs/                                # Toàn bộ đặc tả v1.5 (01..10 + openapi.yaml)
 ├── infra/
-│   ├── nginx/nginx.conf                 # Reverse proxy Same-Origin + SSE config (location regex)
+│   ├── nginx/nginx.conf                 # Reverse proxy Same-Origin (SSE và TLS thêm ở mốc sau)
+│   ├── postgres/01-roles.sh             # Tạo ba role DB khi khởi tạo
+│   ├── .env.example                     # Biến môi trường mẫu cho phát triển
 │   └── docker-compose.yml               # Điều phối 7-8 containers (nginx, web, api, worker, beat, postgres, redis, [mailpit])
-├── backend/                             # Python 3.12 + FastAPI
+├── backend/                             # Python 3.12 + FastAPI, quản lý bằng uv
 │   ├── alembic/                         # Database migrations
 │   ├── app/
-│   │   ├── core/                        # Config, Security, AES-256-GCM, CSRF, RBAC Guards
-│   │   ├── models/                      # SQLAlchemy 2.0 Models khớp Mục 3
-│   │   ├── schemas/                     # Pydantic v2 Request/Response DTOs
-│   │   ├── providers/                   # LLMProvider & ImageGenerationProvider (Vertex/Gemini + Mock)
-│   │   ├── services/                    # SafetyFilter, WorkingHours, k-Anonymity, Erasure
-│   │   ├── api/v1/                      # Routers (auth, emp, psy, mgr, adm, games, public)
-│   │   ├── workers/                     # Celery tasks & Beat schedule
-│   │   └── seeds/                       # Seed từ Drive (5 nhóm từ cấm, 46 câu quẻ, 12 câu TN...)
-│   └── tests/                           # Unit, Anti-IDOR, k-Anonymity & Red-Team AI Tests
+│   │   ├── main.py                      # Tạo ứng dụng FastAPI
+│   │   ├── asgi.py                      # Điểm vào của uvicorn
+│   │   ├── container.py                 # Dựng và nối các service; API, worker, CLI dùng chung
+│   │   ├── models.py                    # Nạp mọi bảng cho Alembic
+│   │   ├── cli.py                       # Lệnh vận hành: create-admin, seed
+│   │   ├── core/                        # Config, DB, Redis, mã hóa, phiên, CSRF, lỗi, idempotency
+│   │   ├── modules/                     # Mỗi nghiệp vụ một module, xem tài liệu 10 mục 1
+│   │   │   ├── audit/
+│   │   │   ├── configuration/
+│   │   │   ├── notifications/
+│   │   │   ├── identity/
+│   │   │   ├── organization/
+│   │   │   ├── cases/
+│   │   │   └── workforce/
+│   │   └── workers/                     # Celery app, Beat schedule, task vỏ mỏng
+│   └── tests/                           # Unit, tích hợp, phân quyền, contract
 └── frontend/                            # Next.js App Router (TypeScript + Tailwind CSS)
     └── src/
         ├── app/                         # Routes cho (public), (employee), (psychologist), (manager), (admin)
@@ -678,7 +794,7 @@ psychological-support-system/
 |---|---|
 | **TLS** | Nginx là điểm kết thúc TLS 1.3; chứng chỉ do công ty cấp hoặc ACME (Let's Encrypt/`certbot`); bật HSTS. Cổng 80 chỉ redirect. |
 | **Secret** | `APP_MASTER_KEYS`, `STAT_HMAC_SECRET`, `DLM_URL_SECRET`, thông tin xác thực Vertex (Workload Identity hoặc service-account key) nạp qua Docker secrets / secret manager của hạ tầng, **không** commit, không nằm trong image, không nằm cùng host/volume với bản sao lưu DB. |
-| **Quyền DB** | 2 role: `ww_app` (CRUD, **không** UPDATE/DELETE/TRUNCATE `audit_logs`) và `ww_retention` (chỉ job dọn/partition). Migration chạy bằng role riêng `ww_migrator`. |
+| **Quyền DB** | 3 role: `ww_app` (CRUD; riêng `audit_logs` chỉ INSERT/SELECT), `ww_retention` (chỉ gọi hai hàm tạo/xóa phân vùng audit) và `ww_migrator` (sở hữu bảng, chỉ dùng khi chạy migration). |
 | **Sao lưu (`NFR-OPS-02`)** | `pg_dump`/`pg_basebackup` hằng ngày, mã hóa (age/GPG) trước khi rời máy chủ; kiểm thử khôi phục hằng quý (RTO $\le$ 4h). Redis không cần sao lưu (session/ảnh tạm/broker đều có thể mất; email SOS khôi phục bằng Outbox từ PostgreSQL). |
 | **Log & Giám sát (`NFR-OPS-03`)** | Log JSON có `request_id`; **bộ lọc redaction bắt buộc** loại body request/response của `/chat/*`, `/assessments`, `/psychologist/*/notes|advice`, ảnh. Sentry/OTel đặt `send_default_pii=False`, `before_send` xóa body. Healthcheck `/healthz` (liveness) và `/readyz` (Postgres + Redis). |
 | **Cảnh báo** | Giám sát: hàng đợi Outbox tồn $>$ 2 phút, `beat` không tick $>$ 3 phút, tỷ lệ lỗi Vertex $>$ 5%, `used_memory` Redis $>$ 70% `maxmemory`. |
