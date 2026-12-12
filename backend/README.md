@@ -32,6 +32,8 @@ curl -c cookies.txt http://localhost:8080/api/v1/auth/activate \
 
 Thao tác ghi sau đăng nhập cần header `X-CSRF-Token` bằng giá trị cookie `ww_csrf`. `POST` tạo mới cần thêm `Idempotency-Key` là một UUID.
 
+Kiểm tra nhanh cả hệ thống, gồm cả gửi email: `./smoke-test.sh` (tạo thêm một tài khoản Quản trị thử).
+
 Dừng: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v`.
 
 ## Phát triển
@@ -46,6 +48,8 @@ uv run mypy app
 uv run lint-imports
 uv run pytest
 ```
+
+GitHub Actions ([ci.yml](../.github/workflows/ci.yml)) chạy các lệnh này, kiểm tra `docs/openapi.yaml` và chạy thử Docker Compose cho mỗi pull request.
 
 Thêm endpoint: sửa `docs/openapi.yaml` trước, rồi theo danh sách kiểm ở docs/10 mục 2.6. Test tự so mọi phản hồi với tài liệu.
 
