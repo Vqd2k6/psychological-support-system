@@ -1,0 +1,112 @@
+"""Dựng các service và nối chúng với nhau. API, worker và CLI dùng chung phần này."""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from app import models  # noqa: F401  (nạp mọi bảng)
+from app.core.clock import Clock, SystemClock
+from app.core.config import Settings
+from app.core.crypto import Cipher, TokenHasher
+from app.core.db import SessionFactory, create_engine, create_session_factory
+from app.core.ratelimit import RateLimiter
+from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
+from app.modules.identity.public import (
+    Accounts,
+    AuthService,
+    LoginLockout,
+    Passwords,
+    SessionStore,
+)
+from app.modules.notifications.public import EmailQueue
+from app.modules.organization.public import OrganizationService
+from app.modules.workforce.public import (
+    AccountViews,
+    HandoverService,
+    ImportService,
+    WorkforceService,
+)
+
+
+async def _no_wake() -> None:
+    """Không báo worker; tác vụ quét định kỳ sẽ gửi."""
+
+
+@dataclass(frozen=True, slots=True)
+class Container:
+    settings: Settings
+    engine: AsyncEngine
+    session_factory: SessionFactory
+    session_redis: Redis
+    limiter_redis: Redis
+    cipher: Cipher
+    clock: Clock
+    rate_limiter: RateLimiter
+    accounts: Accounts
+    auth: AuthService
+    organization: OrganizationService
+    views: AccountViews
+    workforce: WorkforceService
+    handovers: HandoverService
+    imports: ImportService
+
+    async def close(self) -> None:
+        await self.session_redis.aclose()
+        await self.limiter_redis.aclose()
+        await self.engine.dispose()
+
+
+def build_container(
+    settings: Settings,
+    *,
+    clock: Clock | None = None,
+    wake_worker: Callable[[], Awaitable[None]] = _no_wake,
+    pooled: bool = True,
+) -> Container:
+    clock = clock or SystemClock()
+    engine = create_engine(settings, pooled=pooled)
+    session_factory = create_session_factory(engine)
+    session_redis = create_redis(settings, SESSION_DB)
+    limiter_redis = create_redis(settings, LIMITER_DB)
+    cipher = Cipher(settings.master_keys())
+    hasher = TokenHasher(settings.token_hash_secret.get_secret_value())
+    emails = EmailQueue(cipher, wake_worker)
+    lockout = LoginLockout(session_redis)
+    limiter = RateLimiter(limiter_redis)
+    accounts = Accounts(
+        hasher=hasher,
+        emails=emails,
+        lockout=lockout,
+        clock=clock,
+        public_base_url=settings.public_base_url,
+    )
+    views = AccountViews(accounts, clock)
+    return Container(
+        settings=settings,
+        engine=engine,
+        session_factory=session_factory,
+        session_redis=session_redis,
+        limiter_redis=limiter_redis,
+        cipher=cipher,
+        clock=clock,
+        rate_limiter=limiter,
+        accounts=accounts,
+        auth=AuthService(
+            session_factory=session_factory,
+            sessions=SessionStore(session_redis),
+            lockout=lockout,
+            limiter=limiter,
+            passwords=Passwords(),
+            hasher=hasher,
+            emails=emails,
+            clock=clock,
+            public_base_url=settings.public_base_url,
+        ),
+        organization=OrganizationService(accounts),
+        views=views,
+        workforce=WorkforceService(accounts, views, clock),
+        handovers=HandoverService(accounts),
+        imports=ImportService(accounts, cipher, clock),
+    )
