@@ -1,6 +1,6 @@
 # 02. Quy trình Nghiệp vụ & Luồng Hệ thống (Business Processes & Workflows)
 
-> **Mã tài liệu:** `WW-WF-02` | **Phiên bản:** `1.2` *(đồng bộ D1–D22)* | **Liên kết:** [← 01. BRD Tổng quan](./01_BRD_Tong_Quan_Du_An.md) · [Mục lục](./README.md) · [03. SRS Phân hệ Chính →](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)
+> **Mã tài liệu:** `WW-WF-02` | **Phiên bản:** `1.3` *(đồng bộ D1–D28)* | **Liên kết:** [← 01. BRD Tổng quan](./01_BRD_Tong_Quan_Du_An.md) · [Mục lục](./README.md) · [03. SRS Phân hệ Chính →](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)
 
 Tài liệu này mô tả chi tiết **8 luồng nghiệp vụ End-to-End** của hệ thống **WorkWell**, đóng vai trò cầu nối giữa yêu cầu nghiệp vụ (BRD) và đặc tả chức năng (SRS) / thiết kế kỹ thuật.
 
@@ -111,7 +111,7 @@ flowchart TD
 
 ### 2.3. Leo thang Ca SOS (TLV chính -> TLV dự phòng -> Quản trị không nội dung)
 
-- Đồng hồ **tính theo giờ làm việc** (`working_hours` cấu hình được); **X = 30 phút** làm việc (cấu hình được; *mặc định do BA chọn, cần Stakeholder xác nhận*). Ngoài giờ làm việc: email SOS vẫn gửi ngay nhưng đồng hồ chỉ chạy từ đầu ca kế tiếp; khối SOS nói rõ thời điểm phản hồi.
+- Đồng hồ **tính theo giờ làm việc** (`working_hours` mặc định **Thứ 2 – Thứ 6, `08:00–12:00` & `13:30–17:30` giờ VN `UTC+7`**, cấu hình được); **X = 30 phút** làm việc (cấu hình được, **đã chốt `D23`**). Ngoài giờ làm việc: email SOS vẫn gửi ngay nhưng đồng hồ chỉ chạy từ đầu ca kế tiếp; khối SOS nói rõ thời điểm phản hồi.
 - TLV dự phòng chỉ thấy đúng phiên SOS được định tuyến; chỉ có quyền đầy đủ khi Quản trị đánh dấu TLV chính vắng/chuyển giao (ghi Audit Log).
 - Quản trị chỉ nhận thông báo "có ca khẩn chưa xử lý" — không tên, không nội dung, không mã phiên suy ra được danh tính.
 - **Rủi ro đã chấp nhận:** ngoài giờ làm việc có thể không ai mở ca tới đầu ca kế tiếp.
@@ -265,7 +265,7 @@ sequenceDiagram
 2. Khi một nhân viên khác hái hoa và thấy nội dung không phù hợp (lách luật từ cấm), nhân viên có thể bấm **"Báo cáo (Report)"**:
    - Hệ thống kiểm tra nhân viên này chưa từng báo cáo mục này trước đó (giới hạn **1 lượt báo cáo/nhân viên/mục**).
    - Tăng bộ đếm `report_count`. Ngay khi `report_count >= 3` (từ 3 nhân viên khác nhau), hệ thống **tự động ẩn vĩnh viễn** bông hoa/lời đáp khỏi khu vườn chung (không cần hàng đợi duyệt thủ công, không có khiếu nại — D12 rủi ro đã chấp nhận). **Tác giả vẫn thấy bài của mình ở trạng thái "Đã bị ẩn"** trong *Lịch sử hoa đã trồng* (không nêu ai báo cáo).
-3. **Chống lạm dụng báo cáo (D15):** Nếu một tài khoản có mẫu báo cáo bất thường (ví dụ nhiều lượt báo cáo liên tiếp vào các mục của cùng một tác giả trong cửa sổ thời gian ngắn — ngưỡng cấu hình được), hệ thống **tự động tạm khóa quyền Báo cáo của tài khoản đó 7 ngày** (cấu hình được), hiển thị *"Tính năng báo cáo tạm thời không khả dụng"*; **không** gửi cờ cho bất kỳ vai trò nào, không tiết lộ tác giả bài.
+3. **Chống lạm dụng báo cáo (D15, D24):** Nếu một tài khoản chạm một trong hai ngưỡng mặc định (cấu hình được): **(a) gửi $\ge 3$ lượt báo cáo nhắm vào các mục của cùng một tác giả trong 24 giờ**, HOẶC **(b) gửi tổng $\ge 5$ lượt báo cáo bất kỳ trong 1 giờ**, hệ thống **tự động tạm khóa quyền Báo cáo của tài khoản đó 7 ngày** (cấu hình được), hiển thị *"Tính năng báo cáo tạm thời không khả dụng"*; các báo cáo hợp lệ trước khi khóa vẫn được tính; **không** gửi cờ cho bất kỳ vai trò nào, không tiết lộ tác giả bài.
 
 ```mermaid
 flowchart TD
@@ -296,8 +296,8 @@ flowchart TD
 ### 8.1. Mô tả nghiệp vụ
 1. Người đã nghỉ việc (tài khoản `DEACTIVATED`, hồ sơ `FROZEN_OFFBOARDED`) gửi **yêu cầu xóa dữ liệu** qua kênh được công bố (email trung tính tới đầu mối dữ liệu/HR).
 2. **Quản trị** tiếp nhận, tạo `ERASURE_REQUEST` (`RECEIVED`) — **không xem nội dung hồ sơ** — và chuyển cho Tâm lý viên phụ trách (nếu TLV vắng: TLV dự phòng sau khi Quản trị chuyển giao quyền).
-3. **Tâm lý viên** xóa/ẩn danh **toàn bộ dữ liệu định danh** (chat, bài đánh giá, ghi chú chuyên môn, phiếu đánh giá, lịch hẹn, kế hoạch, kể cả ca SOS), rồi đóng yêu cầu (`COMPLETED`); `ANONYMIZED_STAT_EVENT` giữ nguyên.
-4. **Ngoại lệ:** Chỉ khi pháp chế xác nhận loại dữ liệu phải giữ theo luật thì ghi `PARTIALLY_RETAINED` và giữ đúng phần đó; tham số `erasure_legal_retention_months` mặc định **0**.
+3. **Tâm lý viên** xóa/ẩn danh **toàn bộ dữ liệu định danh tâm lý** (chat, bài đánh giá, ghi chú chuyên môn, lời khuyên, phiếu đánh giá, lịch hẹn, kế hoạch), đồng thời bảo toàn `ANONYMIZED_STAT_EVENT`.
+4. **Ngoại lệ giữ lại bắt buộc cho ca SOS (`D25`, `erasure_legal_retention_months = 24`):** Nếu hồ sơ có phát sinh ca SOS (`SOS_ESCALATION`), hệ thống **xóa sạch nội dung chat** nhưng **bắt buộc giữ lại tối thiểu metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION` + `review_outcome` + mốc thời gian xử lý/liên hệ)** trong **24 tháng** để bảo vệ trách nhiệm pháp lý của Tâm lý viên và công ty -> đóng yêu cầu với trạng thái `PARTIALLY_RETAINED` (nếu không có ca SOS -> xóa sạch 100% và đóng `COMPLETED`).
 5. Mọi bước ghi Audit Log (không ghi nội dung). Người yêu cầu nhận email xác nhận trung tính khi hoàn tất.
 
 ```mermaid

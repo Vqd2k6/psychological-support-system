@@ -1,6 +1,6 @@
 # 03. Đặc tả Yêu cầu Chức năng (SRS) — Các Phân hệ Chính
 
-> **Mã tài liệu:** `WW-SRS-03` | **Phiên bản:** `1.2` *(đồng bộ D1–D22: 4 vai trò, TLV chính + dự phòng, SOS xác nhận AI + phân loại TLV, hồ sơ độc lập từng đợt, lời khuyên TLV, SĐT liên hệ ca nặng, công thức biên Dashboard)* | **Liên kết:** [← 02. Quy trình Nghiệp vụ](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) · [Mục lục](./README.md) · [04. SRS Trợ lý AI & An toàn →](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)
+> **Mã tài liệu:** `WW-SRS-03` | **Phiên bản:** `1.3` *(đồng bộ D1–D28 — Đã khóa tham số SOS, ngưỡng khóa báo cáo, retention 24 tháng cho metadata SOS & stack Next.js/FastAPI)* | **Liên kết:** [← 02. Quy trình Nghiệp vụ](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) · [Mục lục](./README.md) · [04. SRS Trợ lý AI & An toàn →](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)
 
 Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân hệ lõi: **Xác thực (`FR-AUTH`)**, **Hỗ trợ khẩn cấp (`FR-SOS`)**, **Cổng Nhân viên (`FR-EMP`)**, **Cổng Tâm lý viên (`FR-PSY`)**, **Cổng Quản lý — Dashboard (`FR-MGR`)**, **Cổng Quản trị (`FR-ADM`)** và **Hệ thống Thông báo (`FR-NOTIF`)**.
 
@@ -73,7 +73,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
   2. **Bộ phân loại AI** đánh giá ngữ cảnh (toàn bộ phiên chat) và trả mức: `HIGH_RISK` / `LOW_RISK` / `UNCERTAIN`.
   3. `HIGH_RISK` -> `SOS_ESCALATED`, gửi toàn bộ phiên + In-app + Email khẩn (chỉ link, D14) tới TLV chính; bắt đầu đồng hồ leo thang (`FR-SOS-03`).
   4. `LOW_RISK` -> phiên trả về `PRIVATE`, **không gửi** cho TLV; ghi sự kiện ẩn danh `SOS_KEYWORD_DISMISSED` (không nội dung) để cải tiến bộ lọc; nhân viên vẫn thấy khối SOS và có thể tiếp tục chat.
-  5. `UNCERTAIN` hoặc AI lỗi/quá hạn: áp dụng `sos_ai_confirm_timeout_action` (**mặc định `SEND_TO_PSYCHOLOGIST`** — ưu tiên an toàn; *mặc định do BA chọn, cần Stakeholder xác nhận*).
+  5. `UNCERTAIN` hoặc AI lỗi/quá hạn: áp dụng `sos_ai_confirm_timeout_action` (**đã chốt mặc định `SEND_TO_PSYCHOLOGIST`** — ưu tiên an toàn tính mạng, `D23`).
 - **Quy tắc:** Khối SOS cho nhân viên **luôn** hiện ngay khi khớp từ khóa, không phụ thuộc kết quả AI. Mọi quyết định của AI (mức rủi ro, thời điểm) ghi Audit Log, **không ghi lại nội dung chat vào log**.
 - **Tiêu chí nghiệm thu:**
   - [ ] Từ khóa + ngữ cảnh lành tính -> không có bản ghi `SOS_ESCALATED`, không có email gửi TLV.
@@ -81,7 +81,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
   - [ ] AI lỗi -> áp dụng đúng `sos_ai_confirm_timeout_action`.
 
 ### `FR-SOS-03`: Leo thang Ca SOS không được Mở (D3, D5)
-- **Đồng hồ leo thang tính theo giờ làm việc:** `working_hours` cấu hình được (mặc định theo ca sáng/chiều của công ty); **X = 30 phút** làm việc (cấu hình được).
+- **Đồng hồ leo thang tính theo giờ làm việc (`D23`):** `working_hours` mặc định **Thứ 2 – Thứ 6 (`08:00–12:00` & `13:30–17:30` giờ VN `UTC+7`)**, cấu hình được; **X = 30 phút** làm việc (cấu hình được).
 - **Bước 1 — TLV chính:** nhận ngay In-app + Email khẩn (Email gửi ngay cả ngoài giờ; **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi phiên SOS**, các tin nhắn tiếp theo trong cùng phiên chỉ cập nhật real-time vào hồ sơ + In-app — D19).
 - **Bước 2 — TLV dự phòng:** nếu TLV chính chưa mở sau X phút làm việc (hoặc TLV chính `is_absent = true`) -> gửi cho TLV dự phòng (tối đa 01 Email khẩn), `SOS_ESCALATION.state = PRIMARY_ESCALATED`. TLV dự phòng **chỉ** thấy đúng phiên SOS này và thông tin liên hệ khẩn (SĐT/Email) của nhân viên đó (`FR-PSY-01`, D17).
 - **Bước 3 — Quản trị (không nội dung):** nếu TLV dự phòng cũng chưa mở sau thêm X phút làm việc -> `ADMIN_NOTIFIED`: thông báo không nội dung cho Quản trị (`FR-ADM-01`).
@@ -252,10 +252,10 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
   - Trong trang chi tiết của một hồ sơ đợt mới, Tâm lý viên có mục **"Tiền sử các hồ sơ đợt trước"** để mở xem lại (chỉ đọc) các hồ sơ đã lưu trữ trước đó của cùng nhân viên.
 - **Hồ sơ đóng băng Offboarding (`FROZEN_OFFBOARDED`):** Hiển thị nhãn *"Nhân viên đã nghỉ việc — Hồ sơ đóng băng (tự động ẩn danh/xóa dữ liệu định danh ngày DD/MM/YYYY)"*; Tâm lý viên chỉ được xem tham khảo trong thời hạn giữ dữ liệu (mặc định 12 tháng), không thể tạo lịch hẹn hay gửi lời mời.
 
-### `FR-PSY-09`: Thực hiện Yêu cầu Xóa sớm của Người nghỉ việc (D13)
-- Nhận từ Quản trị các `ERASURE_REQUEST` thuộc hồ sơ mình phụ trách. TLV thực hiện **xóa/ẩn danh toàn bộ dữ liệu định danh** (tin nhắn chat, bài tự đánh giá, ghi chú chuyên môn, lịch hẹn, kế hoạch, phiếu đánh giá, kể cả ca SOS) và bấm **"Xác nhận hoàn tất"** để đóng yêu cầu (`COMPLETED`).
-- Dữ liệu thống kê ẩn danh (`ANONYMIZED_STAT_EVENT`) được giữ nguyên. Ngoại lệ giữ lại theo luật chỉ khi pháp chế xác nhận (`PARTIALLY_RETAINED`, kèm ghi chú loại dữ liệu — không ghi nội dung cá nhân).
-- Ghi Audit Log đầy đủ (người thực hiện, thời điểm, loại dữ liệu đã xóa).
+### `FR-PSY-09`: Thực hiện Yêu cầu Xóa sớm của Người nghỉ việc (D13, D25)
+- Nhận từ Quản trị các `ERASURE_REQUEST` thuộc hồ sơ mình phụ trách. TLV thực hiện **xóa/ẩn danh toàn bộ dữ liệu định danh tâm lý** (tin nhắn chat, bài tự đánh giá, ghi chú chuyên môn, lời khuyên, lịch hẹn, kế hoạch, phiếu đánh giá).
+- **Ngoại lệ giữ lại bắt buộc cho ca SOS (`D25`, `erasure_legal_retention_months = 24`):** Nếu hồ sơ có `SOS_ESCALATION`, xóa sạch nội dung chat nhưng **bắt buộc giữ lại tối thiểu metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION` + kết quả `CONFIRMED_RISK`/`FALSE_POSITIVE` + các mốc thời gian liên hệ)** trong **24 tháng** để bảo vệ trách nhiệm pháp lý -> đóng yêu cầu trạng thái `PARTIALLY_RETAINED` (nếu không có ca SOS -> đóng `COMPLETED`).
+- Dữ liệu thống kê ẩn danh (`ANONYMIZED_STAT_EVENT`) được giữ nguyên. Ghi Audit Log đầy đủ (người thực hiện, thời điểm, loại dữ liệu đã xóa/giữ).
 - Nếu TLV phụ trách đã nghỉ/vắng, Quản trị chuyển giao yêu cầu cho TLV dự phòng (nâng quyền theo `FR-ADM-01`).
 
 ---
@@ -308,8 +308,8 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 ### `FR-ADM-02`: Tiếp nhận & Theo dõi Yêu cầu Xóa sớm của Người nghỉ việc (D13)
 - Người đã nghỉ việc (tài khoản `DEACTIVATED`, hồ sơ `FROZEN_OFFBOARDED`) gửi yêu cầu xóa dữ liệu qua kênh được cấp (email trung tính tới địa chỉ hỗ trợ dữ liệu/HR); Quản trị tạo `ERASURE_REQUEST` (`RECEIVED`) — **không xem nội dung hồ sơ**.
-- Quản trị chuyển yêu cầu cho TLV thực hiện; theo dõi trạng thái `RECEIVED -> IN_PROGRESS -> COMPLETED` (hoặc `PARTIALLY_RETAINED` nếu pháp chế xác nhận ngoại lệ giữ lại theo luật) và hạn xử lý cấu hình được.
-- **Mặc định:** xóa/ẩn danh toàn bộ dữ liệu định danh (kể cả ca SOS, ghi chú chuyên môn, phiếu đánh giá); chỉ giữ thống kê ẩn danh; `erasure_legal_retention_months = 0` cho tới khi pháp chế xác nhận khác.
+- Quản trị chuyển yêu cầu cho TLV thực hiện; theo dõi trạng thái `RECEIVED -> IN_PROGRESS -> COMPLETED` / `PARTIALLY_RETAINED` và hạn xử lý cấu hình được.
+- **Chính sách mặc định (`D25`):** Xóa/ẩn danh toàn bộ dữ liệu định danh tâm lý; **giữ lại tối thiểu metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION`, không nội dung chat) trong `erasure_legal_retention_months = 24` tháng** (`PARTIALLY_RETAINED`), các dữ liệu tâm lý khác xóa sạch; luôn giữ nguyên `ANONYMIZED_STAT_EVENT`.
 
 ### `FR-ADM-03`: Quản trị Tài khoản Nhân sự & Gán cứng Tâm lý viên Phụ trách
 - **Tạo tài khoản lẻ:**
@@ -347,10 +347,10 @@ Quản trị có giao diện cấu hình động (mọi thay đổi ghi Audit Lo
    - **Hạn mức tạo ảnh AI *Dear Little Me*** (mặc định **3 lượt/ngày/nhân viên**).
    - **Thời hạn lưu trữ đóng băng Offboarding** (mặc định **12 tháng**).
    - **Ngưỡng ẩn danh *k-anonymity*** (mặc định **5**, áp cho từng ô số liệu, không cho đặt thấp hơn 5).
-   - **Thời gian leo thang SOS X** (mặc định **30 phút làm việc**), **khung giờ làm việc** (`working_hours`) và `sos_ai_confirm_timeout_action` (mặc định `SEND_TO_PSYCHOLOGIST`).
-   - **Quy tắc khóa quyền Báo cáo & chống spam Khu vườn bí mật (D15, D21):** ngưỡng số báo cáo bất thường và thời hạn khóa (mặc định **7 ngày**); giới hạn tối đa **3 bông hoa/ngày** và **10 lời đáp/ngày** / nhân viên.
+   - **Thời gian leo thang SOS X (`D23`):** mặc định **30 phút làm việc**, **khung giờ làm việc (`working_hours`)** mặc định **T2–T6 `08:00–12:00` & `13:30–17:30`**, và `sos_ai_confirm_timeout_action` mặc định `SEND_TO_PSYCHOLOGIST`.
+   - **Quy tắc khóa quyền Báo cáo & chống spam Khu vườn bí mật (D15, D21, D24):** khóa **7 ngày** khi gửi $\ge 3$ báo cáo cùng tác giả trong 24h hoặc $\ge 5$ báo cáo bất kỳ trong 1h; giới hạn tối đa **3 bông hoa/ngày** và **10 lời đáp/ngày** / nhân viên.
    - **Giới hạn lượt nhắn Chat AI (D17):** mặc định **50 lượt nhắn/phiên** (cấu hình được).
-   - **Thời hạn xử lý yêu cầu xóa sớm** và `erasure_legal_retention_months` (mặc định **0**, chỉ đổi khi pháp chế xác nhận).
+   - **Thời hạn xử lý yêu cầu xóa sớm & giữ metadata SOS (`D25`):** `erasure_legal_retention_months` mặc định **24 tháng** (chỉ giữ metadata & biên bản xác nhận `SOS_ESCALATION`, xóa sạch nội dung chat & dữ liệu tâm lý khác).
 
 ---
 

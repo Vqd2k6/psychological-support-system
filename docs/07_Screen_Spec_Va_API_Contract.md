@@ -1,6 +1,6 @@
 # 07. Đặc tả Màn hình & Hợp đồng API (Screen Spec & API Contract)
 
-> **Mã tài liệu:** `WW-SPEC-07` | **Phiên bản:** `1.2` *(Build-Ready Baseline — Single-Tenant · 4 vai trò · D1–D22)* | **Liên kết:** [← 06. Mô hình Dữ liệu, Phân quyền & NFR](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) · [Mục lục](./README.md)
+> **Mã tài liệu:** `WW-SPEC-07` | **Phiên bản:** `1.3` *(Design-Locked Baseline — Single-Tenant · Nginx Same-Origin + Next.js + FastAPI · D1–D28)* | **Liên kết:** [← 06. Mô hình Dữ liệu, Phân quyền & NFR](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) · [Mục lục](./README.md) · [08. Thiết kế Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
 
 Tài liệu này là đầu vào trực tiếp cho đội ngũ **UI/UX, Frontend, Backend, AI Engineer và QA** nhằm thống nhất danh mục màn hình (`SCR-*`), các trạng thái giao diện bắt buộc, hợp đồng REST/SSE API (`/api/v1/...`) và mã lỗi nghiệp vụ (`ERR-*`).
 
@@ -93,14 +93,14 @@ flowchart TD
 | `SCR-ADM-02` | `/admin/users` | Bảng quản trị nhân sự; nút **Tạo tài khoản lẻ**; nút **Import CSV/Excel** (tải file mẫu -> upload -> bảng xem trước kiểm lỗi từng dòng -> xác nhận); nút **Chuyển giao TLV chính/dự phòng** (lẻ hoặc hàng loạt); nút **Đánh dấu TLV vắng mặt (`is_absent`)**; nút **Khóa tài khoản (Offboarding)**; nút **Cấp lại mã mời**. | Chặn chọn trùng TLV chính & dự phòng; chặn gán `ADMIN` + `PSYCHOLOGIST`; chặn khóa TLV khi còn nhân sự phụ trách (chính hoặc dự phòng). |
 | `SCR-ADM-03` | `/admin/departments` | Quản lý **Phòng ban** & **Khối (`DEPARTMENT_GROUP`)**; gán/chỉnh sửa **`MANAGER_SCOPE`** cho các tài khoản `MANAGER`. | Chặn xóa phòng ban đang có nhân sự Active; một phòng ban thuộc tối đa 1 Khối. |
 | `SCR-ADM-04` | `/admin/erasure-requests` | Tạo mới `ERASURE_REQUEST` khi nhận email yêu cầu từ người nghỉ việc, gán sang TLV thực hiện và theo dõi tiến độ (`RECEIVED` → `IN_PROGRESS` → `COMPLETED`/`PARTIALLY_RETAINED`). | Không có nút hay liên kết mở xem nội dung hồ sơ nhân viên. |
-| `SCR-ADM-05` | `/admin/config` & `/admin/audit-logs` | 5 tab cấu hình động: (1) Danh sách từ cấm 5 nhóm (cảnh báo 2 bước nếu xóa Nhóm 1), (2) Câu hỏi gợi ý AI, (3) 46 Câu luận quẻ, (4) Đường dây nóng SOS, (5) Thông số vận hành (`working_hours`, lịch gửi Email 08:00/13:30, hạn mức AI *Dear Little Me* 3/ngày, chống spam *Khu vườn bí mật* 3 hoa/10 lời đáp, khóa báo cáo 7 ngày, thời gian leo thang SOS X=30p, `sos_ai_confirm_timeout_action`, ngưỡng `k >= 5`, Offboarding 12 tháng, giới hạn 50 lượt chat AI); trang tra cứu Audit Log (chỉ đọc, không chứa nội dung chat). | Validate `k >= 5`; mọi thay đổi cấu hình tự động ghi Audit Log. |
+| `SCR-ADM-05` | `/admin/config` & `/admin/audit-logs` | 5 tab cấu hình động: (1) Danh sách từ cấm 5 nhóm (cảnh báo 2 bước nếu xóa Nhóm 1), (2) Câu hỏi gợi ý AI, (3) 46 Câu luận quẻ, (4) Đường dây nóng SOS, (5) Thông số vận hành (`working_hours` T2–T6 08:00–12:00 & 13:30–17:30, lịch gửi Email 08:00/13:30, hạn mức AI *Dear Little Me* 3/ngày, chống spam *Khu vườn bí mật* 3 hoa/10 lời đáp, khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h, thời gian leo thang SOS X=30p, `sos_ai_confirm_timeout_action=SEND_TO_PSYCHOLOGIST`, ngưỡng `k >= 5`, Offboarding 12 tháng, giữ metadata SOS `erasure_legal_retention_months=24`, giới hạn 50 lượt chat AI); trang tra cứu Audit Log (chỉ đọc, không chứa nội dung chat). | Validate `k >= 5`; mọi thay đổi cấu hình tự động ghi Audit Log. |
 
 ---
 
 ## 3. Hợp đồng API Chuẩn hóa (`/api/v1`)
 
 ### 3.1. Quy ước Kỹ thuật Chung
-- **Giao thức & Xác thực:** HTTPS/TLS 1.3; phiên xác thực bằng `HttpOnly; Secure; SameSite=Lax` Cookie + `X-CSRF-Token` header cho mọi request thay đổi dữ liệu (`POST`/`PUT`/`PATCH`/`DELETE`).
+- **Giao thức & Xác thực (`D27`):** Giao tiếp **Same-Origin** qua **Nginx Reverse Proxy** (`/` → Next.js App Router, `/api/v1/*` → FastAPI Python, không mở CORS public); phiên xác thực bằng `HttpOnly; Secure; SameSite=Lax` Cookie + `X-CSRF-Token` header cho mọi request thay đổi dữ liệu (`POST`/`PUT`/`PATCH`/`DELETE`). Tài liệu chuẩn OpenAPI 3.1 xem tại [openapi.yaml](./openapi.yaml) và [09_OpenAPI_Va_Seed_Data.md](./09_OpenAPI_Va_Seed_Data.md).
 - **Múi giờ:** Mọi timestamp lưu `UTC` và trả chuẩn ISO-8601 (`2026-12-12T08:00:00+07:00` hoặc `Z`); mọi tính toán ngày/ca/quota theo `Asia/Ho_Chi_Minh (UTC+7)`.
 - **Cấu trúc phản hồi thống nhất:**
   - Thành công: `{ "data": { ... }, "meta": { "page": 1, "limit": 20, "total": 100 } }`

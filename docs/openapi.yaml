@@ -1,0 +1,828 @@
+openapi: 3.1.0
+info:
+  title: WorkWell Psychological Support System API
+  version: 1.3.0
+  description: |
+    Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Next.js + FastAPI).
+    Xác thực qua Cookie HttpOnly (`ww_session`) + Header `X-CSRF-Token` cho các thao tác ghi.
+servers:
+  - url: /api/v1
+    description: Same-Origin Nginx Reverse Proxy
+tags:
+  - name: Public
+  - name: Auth
+  - name: Notifications
+  - name: Employee
+  - name: Psychologist
+  - name: Manager
+  - name: Admin
+  - name: Games
+
+components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: ww_session
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: ERR-AUTH-001
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+    UserRole:
+      type: string
+      enum: [EMPLOYEE, PSYCHOLOGIST, ADMIN, MANAGER]
+    SeverityLevel:
+      type: string
+      enum: [L1_STABLE, L2_MILD, L3_MODERATE, L4_HIGH, L5_CRITICAL]
+    ProgressStatus:
+      type: string
+      enum: [NEW, IN_PROGRESS, IMPROVING, STABILIZED, NEEDS_FOLLOWUP]
+    IssueCategoryCode:
+      type: string
+      enum:
+        - WORKLOAD
+        - MOTIVATION
+        - ROLE_AUTONOMY
+        - RECOGNITION_FAIRNESS
+        - RELATIONSHIP_ENV
+        - FATIGUE_HEALTH
+        - PERSONAL_EXTERNAL
+        - SAFETY_RISK
+        - STABLE_OTHER
+    SosOutcome:
+      type: string
+      enum: [CONFIRMED_RISK, FALSE_POSITIVE]
+    ChatVisibility:
+      type: string
+      enum: [PRIVATE, SUBMITTED, SOS_PENDING_CONFIRM, SOS_ESCALATED]
+
+security:
+  - SessionCookie: []
+    CsrfHeader: []
+
+paths:
+  /public/sos-hotlines:
+    get:
+      tags: [Public]
+      security: []
+      summary: Lấy danh sách đường dây nóng SOS & thông điệp khung giờ làm việc
+      responses:
+        "200":
+          description: Danh sách hotline SOS
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Đăng nhập theo vai trò (Email công ty + Mật khẩu + Portal Role)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, portalRole]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1 }
+                portalRole: { $ref: "#/components/schemas/UserRole" }
+      responses:
+        "200": { description: Đăng nhập thành công (set ww_session + ww_csrf cookies) }
+        "401": { description: ERR-AUTH-001 Sai thông tin hoặc sai vai trò }
+        "423": { description: ERR-AUTH-002 Khóa tạm 15 phút do sai 5 lần }
+  /auth/activate:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Kích hoạt tài khoản bằng mã mời 1 lần (72h), đặt mật khẩu >= 12 ký tự & đồng thuận
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, inviteCode, password, consentAccepted, consentVersion]
+              properties:
+                email: { type: string, format: email }
+                inviteCode: { type: string }
+                password: { type: string, minLength: 12, maxLength: 128 }
+                consentAccepted: { type: boolean, const: true }
+                consentVersion: { type: string }
+      responses:
+        "200": { description: Kích hoạt thành công & tự động đăng nhập }
+        "400": { description: ERR-AUTH-003 Mã mời không hợp lệ hoặc hết hạn }
+        "422": { description: ERR-AUTH-004 Chưa đồng thuận hoặc mật khẩu < 12 ký tự }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Yêu cầu gửi link đặt lại mật khẩu (30 phút)
+      responses:
+        "200": { description: Luôn trả thông điệp trung tính }
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Đặt lại mật khẩu bằng token 1 lần
+      responses:
+        "200": { description: Đặt lại thành công }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Đăng xuất & hủy session Redis
+      responses:
+        "204": { description: Đã đăng xuất }
+  /me:
+    get:
+      tags: [Auth]
+      summary: Thông tin tài khoản hiện tại & thông tin TLV chính/dự phòng
+      responses:
+        "200": { description: Hồ sơ người dùng hiện tại }
+  /me/contact:
+    patch:
+      tags: [Employee]
+      summary: Nhân viên cập nhật SĐT và Email liên hệ riêng cho ca nặng/SOS (D17)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phoneNumber: { type: string, maxLength: 30 }
+                personalEmail: { type: string, format: email }
+      responses:
+        "200": { description: Cập nhật thành công }
+  /me/change-password:
+    post:
+      tags: [Auth]
+      summary: Đổi mật khẩu & hủy mọi phiên trên thiết bị khác
+      responses:
+        "200": { description: Đổi mật khẩu thành công }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Lấy danh sách thông báo In-app & số chưa đọc
+      responses:
+        "200": { description: Danh sách thông báo }
+  /notifications/stream:
+    get:
+      tags: [Notifications]
+      summary: SSE stream đẩy thông báo In-app real-time
+      responses:
+        "200":
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+  /notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Đánh dấu đã đọc 1 thông báo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã cập nhật }
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Đánh dấu đã đọc tất cả thông báo
+      responses:
+        "200": { description: Đã cập nhật }
+
+  /chat/quick-prompts:
+    get:
+      tags: [Employee]
+      summary: Danh sách câu hỏi gợi mở nhanh cho khung Chat AI
+      responses:
+        "200": { description: Danh sách câu hỏi gợi ý }
+  /chat/sessions:
+    get:
+      tags: [Employee]
+      summary: Danh sách phiên chat AI của nhân viên hiện tại
+      parameters:
+        - name: visibility
+          in: query
+          schema: { $ref: "#/components/schemas/ChatVisibility" }
+      responses:
+        "200": { description: Danh sách phiên chat }
+    post:
+      tags: [Employee]
+      summary: Tạo phiên chat AI PRIVATE mới (độc lập ngữ cảnh)
+      responses:
+        "201": { description: Phiên chat mới được tạo }
+  /chat/sessions/{id}:
+    get:
+      tags: [Employee]
+      summary: Xem chi tiết tin nhắn của phiên chat thuộc sở hữu
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Chi tiết phiên chat }
+        "403": { description: Anti-IDOR Forbidden }
+    patch:
+      tags: [Employee]
+      summary: Đổi tiêu đề phiên chat PRIVATE
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã cập nhật tiêu đề }
+    delete:
+      tags: [Employee]
+      summary: Xóa vĩnh viễn (Hard Delete) phiên chat PRIVATE (giữ thống kê ẩn danh)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Đã xóa vĩnh viễn }
+        "409": { description: ERR-CHAT-003 Không thể xóa phiên đã gửi TLV }
+  /chat/sessions/{id}/messages:
+    post:
+      tags: [Employee]
+      summary: Gửi tin nhắn -> Pre-filter 5 nhóm -> Stream SSE phản hồi AI hoặc SOS 2 bước
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        "200":
+          description: SSE Stream (message_delta | sos_triggered | sos_confirmation_result)
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "422": { description: ERR-CHAT-001 (Nhóm 2-5) hoặc ERR-CHAT-002 (Vượt 50 lượt) }
+  /chat/sessions/{id}/submit:
+    post:
+      tags: [Employee]
+      summary: Gửi phiên chat cho Tâm lý viên chính (kèm xác nhận đồng thuận)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [consentConfirmed]
+              properties:
+                consentConfirmed: { type: boolean, const: true }
+      responses:
+        "200": { description: Đã gửi lên hồ sơ độc lập đang mở (hoặc tạo hồ sơ đợt mới) }
+  /chat/sessions/{id}/retract:
+    post:
+      tags: [Employee]
+      summary: Thu hồi phiên SUBMITTED trước khi Tâm lý viên mở đọc (trừ SOS)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã thu hồi về PRIVATE }
+        "409": { description: ERR-CHAT-004 Đã được TLV đọc hoặc là ca SOS }
+
+  /assessments:
+    post:
+      tags: [Employee]
+      summary: Nộp bài Tự đánh giá cấu trúc (2 câu mở + 12 câu trắc nghiệm)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [openAnswers, quizChoices]
+              properties:
+                openAnswers:
+                  type: array
+                  minItems: 2
+                  maxItems: 2
+                  items: { type: [string, "null"], maxLength: 2000 }
+                quizChoices:
+                  type: array
+                  minItems: 12
+                  maxItems: 12
+                  items: { type: integer, minimum: 0, maximum: 6 }
+      responses:
+        "201": { description: Đã nộp bài vào hồ sơ TLV chính }
+  /employee/progress:
+    get:
+      tags: [Employee]
+      summary: Xem hồ sơ đợt hiện tại (trạng thái gửi, Lời khuyên TLV, Lịch hẹn, Kế hoạch, Check-in) & tiền sử đợt cũ chỉ đọc
+      responses:
+        "200": { description: Tiến trình hỗ trợ (không bao gồm private_notes hay phiếu phân loại) }
+  /employee/plans/{planId}/checkins:
+    post:
+      tags: [Employee]
+      summary: Gửi cập nhật tiến trình (Check-in) cho kế hoạch đang mở
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [progressNote]
+              properties:
+                progressNote: { type: string, minLength: 1, maxLength: 2000 }
+                barriersNote: { type: string, maxLength: 2000 }
+      responses:
+        "201": { description: Đã ghi nhận Check-in }
+
+  /psychologist/dashboard:
+    get:
+      tags: [Psychologist]
+      summary: Bảng điều khiển TLV (KPI 4 thẻ, banner SOS, danh sách hồ sơ TLV chính & ca SOS định tuyến dự phòng)
+      responses:
+        "200": { description: Dữ liệu bảng điều khiển }
+  /psychologist/cases:
+    get:
+      tags: [Psychologist]
+      summary: Danh sách hồ sơ phụ trách (chỉ vai trò TLV chính)
+      responses:
+        "200": { description: Danh sách hồ sơ }
+  /psychologist/cases/{caseId}:
+    get:
+      tags: [Psychologist]
+      summary: Chi tiết hồ sơ độc lập + thông tin SĐT/Email liên hệ + tiền sử đợt cũ chỉ đọc
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Chi tiết hồ sơ }
+        "403": { description: Không phải TLV chính phụ trách }
+  /psychologist/sos/{escalationId}:
+    get:
+      tags: [Psychologist]
+      summary: Xem duy nhất phiên SOS định tuyến (TLV chính hoặc TLV dự phòng) + SĐT/Email khẩn
+      parameters:
+        - name: escalationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Chi tiết phiên SOS }
+  /psychologist/sos/{escalationId}/acknowledge:
+    post:
+      tags: [Psychologist]
+      summary: Xác nhận kiểm tra SOS (CONFIRMED_RISK hoặc FALSE_POSITIVE)
+      parameters:
+        - name: escalationId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome]
+              properties:
+                outcome: { $ref: "#/components/schemas/SosOutcome" }
+      responses:
+        "200": { description: Đã xác nhận & cập nhật số liệu Dashboard }
+  /psychologist/cases/{caseId}/submissions/{subId}/read:
+    post:
+      tags: [Psychologist]
+      summary: Đánh dấu đã đọc phiên chat hoặc bài tự đánh giá
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: subId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã đánh dấu đọc & khóa quyền thu hồi }
+  /psychologist/cases/{caseId}/advice:
+    post:
+      tags: [Psychologist]
+      summary: Gửi Lời khuyên & Nhắn nhủ một chiều cho nhân viên (D17)
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, minLength: 1, maxLength: 3000 }
+      responses:
+        "201": { description: Đã gửi lời khuyên }
+  /psychologist/cases/{caseId}/evaluations:
+    post:
+      tags: [Psychologist]
+      summary: Lưu Phiếu Đánh giá chuẩn hóa (100% định lượng, đồng bộ ẩn danh)
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [issueCategoryCodes, severityLevel, progressStatus]
+              properties:
+                issueCategoryCodes:
+                  type: array
+                  minItems: 1
+                  items: { $ref: "#/components/schemas/IssueCategoryCode" }
+                severityLevel: { $ref: "#/components/schemas/SeverityLevel" }
+                progressStatus: { $ref: "#/components/schemas/ProgressStatus" }
+                sources:
+                  type: array
+                  items: { type: string }
+      responses:
+        "201": { description: Đã lưu phiếu đánh giá }
+  /psychologist/cases/{caseId}/appointment:
+    put:
+      tags: [Psychologist]
+      summary: Đặt hoặc cập nhật lịch trao đổi trực tiếp (giờ VN tương lai)
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã lưu lịch hẹn }
+  /psychologist/cases/{caseId}/plan:
+    put:
+      tags: [Psychologist]
+      summary: Lập hoặc cập nhật Kế hoạch hỗ trợ hai chiều
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã lưu kế hoạch hỗ trợ }
+  /psychologist/cases/{caseId}/notes:
+    put:
+      tags: [Psychologist]
+      summary: Lưu Ghi chú chuyên môn bảo mật (AES-256)
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã lưu ghi chú }
+  /psychologist/cases/{caseId}/archive:
+    post:
+      tags: [Psychologist]
+      summary: Lưu trữ đóng cứng vĩnh viễn hồ sơ (yêu cầu >= 1 Phiếu đánh giá, D18)
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã lưu trữ đóng cứng chỉ đọc }
+        "422": { description: ERR-CASE-001 Chưa có Phiếu Đánh giá chuẩn hóa }
+  /psychologist/employees/{empId}/invite-assessment:
+    post:
+      tags: [Psychologist]
+      summary: Gửi lời mời làm bài Tự đánh giá cho nhân viên
+      parameters:
+        - name: empId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã gửi lời mời }
+  /psychologist/employees/{empId}/reissue-invite:
+    post:
+      tags: [Psychologist]
+      summary: Cấp lại mã mời kích hoạt 72h cho nhân viên PENDING
+      parameters:
+        - name: empId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã cấp mã mới }
+  /psychologist/erasure-requests/{reqId}/execute:
+    post:
+      tags: [Psychologist]
+      summary: Thực thi Yêu cầu Xóa sớm (xóa dữ liệu tâm lý, giữ metadata SOS 24 tháng nếu có, D25)
+      parameters:
+        - name: reqId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã hoàn tất (COMPLETED hoặc PARTIALLY_RETAINED) }
+
+  /manager/scopes:
+    get:
+      tags: [Manager]
+      summary: Danh sách Phòng ban / Khối được gán cho Quản lý
+      responses:
+        "200": { description: Phạm vi MANAGER_SCOPE }
+  /manager/dashboard/overview:
+    get:
+      tags: [Manager]
+      summary: Dashboard Thống kê Định lượng Ẩn danh (k-anonymity từng ô + ẩn bù, Zero Free-text)
+      parameters:
+        - name: periodType
+          in: query
+          required: true
+          schema: { type: string, enum: [WEEK, MONTH, QUARTER, CUSTOM] }
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: scopeType
+          in: query
+          required: true
+          schema: { type: string, enum: [COMPANY, GROUP, DEPARTMENT] }
+        - name: scopeId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Số liệu định lượng đã áp dụng k-anonymity & ẩn bù }
+        "422": { description: ERR-MGR-001 Lọc WEEK/CUSTOM ở cấp Phòng ban/Khối }
+  /manager/dashboard/export:
+    post:
+      tags: [Manager]
+      summary: Xuất báo cáo PDF hoặc CSV ẩn danh
+      responses:
+        "200": { description: File PDF hoặc CSV ẩn danh }
+
+  /admin/sos-monitor:
+    get:
+      tags: [Admin]
+      summary: Giám sát ca SOS quá hạn leo thang (KHÔNG nội dung, KHÔNG danh tính)
+      responses:
+        "200": { description: Danh sách trạng thái chờ leo thang }
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Danh sách nhân sự hệ thống
+      responses:
+        "200": { description: Danh sách tài khoản }
+    post:
+      tags: [Admin]
+      summary: Tạo nhân sự lẻ & gán TLV chính + dự phòng
+      responses:
+        "201": { description: Đã tạo tài khoản & gửi mã mời 72h }
+        "422": { description: ERR-AUTH-005 Vi phạm tách vai trò hoặc trùng TLV }
+  /admin/users/{id}:
+    patch:
+      tags: [Admin]
+      summary: Cập nhật thông tin nhân sự, phòng ban, trạng thái vắng mặt TLV
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã cập nhật }
+  /admin/users/import/preview:
+    post:
+      tags: [Admin]
+      summary: Kiểm thử (Dry-run) file CSV/Excel Import nhân sự hàng loạt
+      responses:
+        "200": { description: Kết quả kiểm lỗi từng dòng }
+  /admin/users/import/commit:
+    post:
+      tags: [Admin]
+      summary: Xác nhận Import nhân sự hàng loạt & gửi mã mời 72h
+      responses:
+        "201": { description: Đã tạo hàng loạt }
+  /admin/users/handover:
+    post:
+      tags: [Admin]
+      summary: Chuyển giao / nâng quyền TLV chính & dự phòng
+      responses:
+        "200": { description: Đã chuyển giao & ghi Audit Log }
+  /admin/users/{id}/deactivate:
+    post:
+      tags: [Admin]
+      summary: Khóa tài khoản nhân viên nghỉ việc (Offboarding 12 tháng)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Đã khóa & đóng băng hồ sơ }
+        "409": { description: ERR-AUTH-006 Còn nhân sự phụ trách chưa chuyển giao }
+  /admin/departments:
+    get:
+      tags: [Admin]
+      summary: Danh sách phòng ban
+      responses: { "200": { description: Danh sách phòng ban } }
+    post:
+      tags: [Admin]
+      summary: Tạo phòng ban
+      responses: { "201": { description: Đã tạo } }
+  /admin/department-groups:
+    get:
+      tags: [Admin]
+      summary: Danh sách Khối phòng ban (D16)
+      responses: { "200": { description: Danh sách Khối } }
+    post:
+      tags: [Admin]
+      summary: Tạo Khối phòng ban
+      responses: { "201": { description: Đã tạo } }
+  /admin/erasure-requests:
+    get:
+      tags: [Admin]
+      summary: Danh sách Yêu cầu Xóa sớm (không nội dung hồ sơ)
+      responses: { "200": { description: Danh sách yêu cầu } }
+    post:
+      tags: [Admin]
+      summary: Tiếp nhận Yêu cầu Xóa sớm mới & gán TLV thực hiện
+      responses: { "201": { description: Đã tạo ERASURE_REQUEST } }
+  /admin/config/{section}:
+    get:
+      tags: [Admin]
+      summary: Đọc cấu hình động (banned-keywords | quick-prompts | fortune-quotes | sos-hotlines | system-params)
+      parameters:
+        - name: section
+          in: path
+          required: true
+          schema: { type: string }
+      responses: { "200": { description: Giá trị cấu hình } }
+    put:
+      tags: [Admin]
+      summary: Cập nhật cấu hình động
+      parameters:
+        - name: section
+          in: path
+          required: true
+          schema: { type: string }
+      responses: { "200": { description: Đã cập nhật & ghi Audit Log } }
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Tra cứu nhật ký kiểm toán hệ thống (chỉ đọc, không chứa nội dung chat)
+      responses: { "200": { description: Danh sách bản ghi audit } }
+
+  /relax/certificates:
+    get:
+      tags: [Games]
+      summary: Danh sách chứng chỉ thư giãn 1 phút cá nhân
+      responses: { "200": { description: Danh sách chứng chỉ } }
+    post:
+      tags: [Games]
+      summary: Ghi nhận hoàn thành bài thư giãn 1 phút
+      responses: { "201": { description: Đã cấp chứng chỉ } }
+    delete:
+      tags: [Games]
+      summary: Xóa lịch sử chứng chỉ cá nhân
+      responses: { "204": { description: Đã xóa } }
+  /games/dear-little-me/consent:
+    post:
+      tags: [Games]
+      summary: Ghi nhận đồng thuận riêng xử lý ảnh sinh trắc học qua Gemini (D7)
+      responses: { "200": { description: Đã lưu đồng thuận } }
+  /games/dear-little-me/quota:
+    get:
+      tags: [Games]
+      summary: Số lượt tạo ảnh AI còn lại hôm nay (mặc định 3 lượt/ngày)
+      responses: { "200": { description: Thông tin quota } }
+  /games/dear-little-me/generate:
+    post:
+      tags: [Games]
+      summary: Tạo ảnh lúc nhỏ bằng Gemini AI (lưu MinIO TTL <= 15p; lỗi AI không trừ quota)
+      responses:
+        "200": { description: Signed URL ảnh kết quả (hết hạn <= 15 phút) }
+        "403": { description: ERR-GAME-001 Chưa đồng thuận riêng D7 }
+        "429": { description: ERR-GAME-002 Hết 3 lượt/ngày }
+        "503": { description: ERR-GAME-003 Lỗi AI (đã hoàn quota) }
+  /games/fortune/bank:
+    get:
+      tags: [Games]
+      summary: Lấy ngân hàng 46 câu luận quẻ theo 4 nhóm
+      responses: { "200": { description: 46 câu luận quẻ } }
+  /games/secret-garden/stats:
+    get:
+      tags: [Games]
+      summary: Đếm số hoa đang nở real-time & hạn mức trồng/đáp còn lại trong ngày
+      responses: { "200": { description: Thống kê khu vườn } }
+  /games/secret-garden/flowers:
+    post:
+      tags: [Games]
+      summary: Trồng bông hoa mới ẩn danh (tối đa 3 hoa/ngày; lọc 5 nhóm + regex liên hệ)
+      responses:
+        "201": { description: Đã gieo xuống vườn }
+        "429": { description: ERR-GAME-004 Đạt giới hạn 3 hoa/ngày }
+  /games/secret-garden/flowers/random:
+    get:
+      tags: [Games]
+      summary: Hái ngẫu nhiên 1 bông hoa VISIBLE (tuyệt đối không trả author_id)
+      responses: { "200": { description: Thông điệp ẩn danh } }
+  /games/secret-garden/my-flowers:
+    get:
+      tags: [Games]
+      summary: Lịch sử hoa của chính nhân viên (gồm trạng thái AUTO_HIDDEN nếu bị ẩn)
+      responses: { "200": { description: Danh sách hoa đã trồng } }
+  /games/secret-garden/my-inbox:
+    get:
+      tags: [Games]
+      summary: Hộp thư lời đáp ẩn danh cho hoa của mình & lời đáp đã gửi
+      responses: { "200": { description: Hộp thư lời đáp } }
+  /games/secret-garden/flowers/{id}:
+    delete:
+      tags: [Games]
+      summary: Tác giả tự xóa bông hoa của chính mình (D21)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses: { "204": { description: Đã xóa bông hoa } }
+  /games/secret-garden/flowers/{id}/heart:
+    post:
+      tags: [Games]
+      summary: Toggle thả tim (tối đa 1 tim/người/hoa)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses: { "200": { description: Đã cập nhật lượt tim } }
+  /games/secret-garden/flowers/{id}/replies:
+    post:
+      tags: [Games]
+      summary: Gửi lời đáp ẩn danh (tối đa 1 lời đáp/hoa, 10 lời đáp/ngày, lọc 5 nhóm + regex)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Đã gửi lời đáp }
+        "429": { description: ERR-GAME-004 Vượt giới hạn }
+  /games/secret-garden/reports:
+    post:
+      tags: [Games]
+      summary: Báo cáo hoa/lời đáp (tự ẩn khi >= 3 lượt; tự khóa 7 ngày nếu vi phạm ngưỡng D24)
+      responses:
+        "200": { description: Đã ghi nhận báo cáo }
+        "403": { description: ERR-GAME-005 Đang bị tạm khóa quyền báo cáo 7 ngày }

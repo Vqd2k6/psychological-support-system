@@ -1,6 +1,6 @@
 # 01. Tài liệu Yêu cầu Nghiệp vụ (BRD) — Tổng quan Dự án WorkWell
 
-> **Mã tài liệu:** `WW-BRD-01` | **Phiên bản:** `1.2` *(đồng bộ D1–D22 từ 2 vòng vấn đáp BA)* | **Liên kết:** [Mục lục](./README.md) · [Tiếp theo: Quy trình Nghiệp vụ →](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)
+> **Mã tài liệu:** `WW-BRD-01` | **Phiên bản:** `1.3` *(đồng bộ D1–D28 — Đã khóa toàn bộ giả định & câu hỏi mở)* | **Liên kết:** [Mục lục](./README.md) · [Tiếp theo: Quy trình Nghiệp vụ →](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)
 
 ---
 
@@ -194,18 +194,21 @@ Toàn bộ thiết kế sản phẩm, thuật toán AI và phân quyền kỹ th
 | `RK-02` | Ngoài giờ làm việc có thể không ai mở ca SOS tới đầu ca kế tiếp (đồng hồ leo thang tính theo giờ làm việc) | Email SOS vẫn gửi ngay; khối SOS nêu thời điểm phản hồi và hotline 115/Ngày Mai; không cam kết 24/7 (D3) |
 | `RK-03` | Ảnh khuôn mặt (dữ liệu sinh trắc học) và nội dung chat được xử lý bởi nhà cung cấp AI bên ngoài | Zero-retention, đồng thuận riêng, không gửi định danh, đánh giá tác động dữ liệu cá nhân, lộ trình chuyển sang mô hình local (D7, D8) |
 | `RK-04` | Khu vườn bí mật: 3 tài khoản phối hợp báo cáo có thể ẩn bài của người khác; không khiếu nại; công ty không truy được tác giả quấy rối qua kênh này | Khóa báo cáo bất thường 7 ngày; tác giả thấy bài bị ẩn; chỉ xóa/ẩn bài (D9, D12, D15) |
-| `RK-05` | Xóa sớm theo yêu cầu làm mất bằng chứng nếu sau này có tranh chấp về cách xử lý ca SOS | Ngoại lệ giữ lại theo luật do pháp chế xác nhận (D13) |
+| `RK-05` | Xóa sớm theo yêu cầu có nguy cơ làm mất chứng cứ pháp lý liên quan xử lý ca SOS | **Đã giải quyết (`D25`):** Bắt buộc giữ lại metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION`, xóa nội dung chat) trong **24 tháng** (`PARTIALLY_RETAINED`), các dữ liệu tâm lý khác xóa sạch (D13, D25) |
 | `RK-06` | Tâm lý viên nội bộ làm giảm niềm tin của nhân viên | Quy tắc chống xung đột lợi ích (`BR-07`), minh bạch phạm vi xem, không dùng dữ liệu cho nhân sự (D1) |
 
-### 8.2. Giả định do BA đặt (cần Stakeholder xác nhận)
-- X = 30 phút làm việc cho mỗi bước leo thang SOS; `working_hours` theo ca sáng/chiều của công ty.
-- `sos_ai_confirm_timeout_action` mặc định `SEND_TO_PSYCHOLOGIST` khi AI không chắc/lỗi.
-- Ngưỡng phát hiện "báo cáo bất thường" và thời hạn khóa 7 ngày (cấu hình được).
-- Dashboard Quản lý không hiển thị "thời gian phản hồi trung bình của Tâm lý viên" để tránh suy ra khối lượng theo từng TLV.
-- Chỉ số quy mô mục tiêu 100–500 nhân viên (đang dùng giả định để dựng `NFR-PERF`).
+### 8.2. Các Tham số & Quyết định Đã Chốt (Trước đây là Giả định / Câu hỏi mở — Đã khóa ở `v1.3`)
 
-### 8.3. Câu hỏi còn mở
-- Nhà cung cấp chính thức của mô hình ảnh và mô hình ngôn ngữ, cùng hợp đồng zero-retention — cần quyết định kỹ thuật + pháp lý trước khi triển khai.
-- Danh mục dữ liệu phải giữ theo luật khi xóa sớm (ghi chú chuyên môn, ca SOS) — cần pháp chế xác nhận; mặc định 0 cho tới khi có xác nhận.
-- Cơ chế phát hiện báo cáo bất thường (ngưỡng số lần, cửa sổ thời gian) — chọn giá trị mặc định khi triển khai, cấu hình được.
+| Mã | Hạng mục | Quyết định đã chốt với Stakeholder |
+|---|---|---|
+| **`D23`** | **Giờ làm việc, SLA leo thang SOS & Dự phòng AI** | `working_hours` = **Thứ 2 – Thứ 6 (`08:00–12:00` & `13:30–17:30` giờ Việt Nam `UTC+7`)**; mỗi bước leo thang SOS **`X = 30 phút làm việc`**; `sos_ai_confirm_timeout_action` mặc định **`SEND_TO_PSYCHOLOGIST`** (ưu tiên an toàn tính mạng khi `UNCERTAIN` hoặc AI lỗi/timeout). |
+| **`D24`** | **Ngưỡng phát hiện lạm dụng báo cáo *Khu vườn bí mật*** | Tự động khóa quyền Báo cáo **7 ngày** (cấu hình được) khi đạt một trong hai ngưỡng: **(a) $\ge 3$ lượt báo cáo nhắm vào các mục của cùng một tác giả trong 24 giờ**, HOẶC **(b) tổng $\ge 5$ lượt báo cáo bất kỳ trong 1 giờ** (vẫn tính các báo cáo hợp lệ trước khi khóa). |
+| **`D25`** | **Chính sách giữ lại theo luật khi Yêu cầu Xóa sớm** | `erasure_legal_retention_months = 24`: Xóa sạch toàn bộ nội dung chat, bài tự đánh giá, ghi chú chuyên môn, lời khuyên, lịch hẹn, kế hoạch, phiếu đánh giá. Riêng **metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION` + kết quả `CONFIRMED_RISK`/`FALSE_POSITIVE` + mốc thời gian liên hệ, không giữ nội dung chat)** bắt buộc giữ lại **24 tháng** (`PARTIALLY_RETAINED` nếu có ca SOS; `COMPLETED` nếu không có ca SOS). |
+| **`D26`** | **Nhà cung cấp AI chính thức & Cam kết Zero-Retention** | Chốt sử dụng **Google Gemini API (gói trả phí / Vertex AI Enterprise bật cam kết Zero Data Retention & No Model Training)** làm nhà cung cấp mặc định cho cả 3 năng lực (Chat AI, SOS Classifier, Image Generation *Dear Little Me*), bọc qua 2 Adapter `LLMProvider` và `ImageGenerationProvider`. *(Lưu ý triển khai: khóa cứng cấu hình cấm dùng API key free-tier trên môi trường Production để bảo đảm điều khoản không huấn luyện).* |
+| **`D27`** | **Kiến trúc & Tech Stack Chính thức** | Giao tiếp Same-Origin qua **Nginx Reverse Proxy**; Frontend **Next.js (App Router, TypeScript, Tailwind CSS)**; Backend **Python FastAPI (Async) + SQLAlchemy 2.0 (Async) + Alembic**; **PostgreSQL + Redis + Celery Worker/Beat**; **MinIO** (bucket lifecycle TTL 15 phút); **SMTP** (+ Mailpit dev). |
+| **`D6` / `NFR`** | **Quy mô mục tiêu & Giao diện Dashboard** | Quy mô thiết kế 100–500 nhân viên (sẵn sàng mở rộng); Dashboard Quản lý **không** hiển thị "thời gian phản hồi trung bình của từng Tâm lý viên" để tránh suy ra khối lượng ca theo cá nhân TLV. |
+
+### 8.3. Đầu việc Pháp chế / Vận hành Trước ngày Go-Live (Pre-Launch Checklist)
+- Ký xác nhận gói trả phí / Vertex AI Enterprise với Google Cloud để kích hoạt điều khoản Data Processing & Zero Data Retention trước khi nạp dữ liệu nhân viên thật (`BR-09`, `D26`).
+- Hoàn tất hồ sơ Đánh giá Tác động Xử lý Dữ liệu Cá nhân (DPIA / Nghị định 13/2023/NĐ-CP) cho tính năng xử lý ảnh sinh trắc học *Dear Little Me* và chuyển dữ liệu xử lý qua AI API (`NFR-SEC-05`).
 

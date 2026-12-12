@@ -1,6 +1,6 @@
 # 04. Đặc tả Trợ lý Hội thoại AI & Cơ chế An toàn (AI & Safety Specification)
 
-> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.2` *(đồng bộ D1–D22: phiên chat độc lập tối đa 50 lượt, SOS 2 bước có AI xác nhận + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE, leo thang TLV chính -> dự phòng, zero-retention cho LLM ngoài)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
+> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.3` *(đồng bộ D1–D28: Google Gemini API Zero-Retention qua Adapter, phiên chat độc lập tối đa 50 lượt, SOS 2 bước + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
 
 Tài liệu này chuyển hóa đầy đủ bộ tài liệu huấn luyện gốc (`TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `PPT - Idea Web.pdf` và `WorkWell-prototype-cap-nhat.html`) thành yêu cầu thiết kế **System Prompt, Pipeline Kiểm duyệt Từ khóa, Bộ Câu hỏi Chuẩn hóa và Hàng rào An toàn (Guardrails)** cho đội ngũ Kỹ sư AI, Backend và QA.
 
@@ -169,7 +169,7 @@ Bộ lọc dùng chung (quản trị động qua `FR-ADM-05`) cho **Chat AI**, *
 
 - **Mục đích:** Giảm báo động giả (VD: *"deadline này làm tôi muốn chết quách đi"*) trước khi thực hiện việc gửi chat **không thể thu hồi** cho Tâm lý viên. Từ khóa Nhóm 1 chỉ là **sơ lọc**.
 - **Đầu vào:** Toàn bộ phiên chat hiện tại (không kèm `user_id`, họ tên, email). **Đầu ra bắt buộc:** một trong `HIGH_RISK` / `LOW_RISK` / `UNCERTAIN` + mã lý do kỹ thuật (không văn bản tự do dài).
-- **Nguyên tắc an toàn:** Thiên về an toàn khi không chắc chắn — `UNCERTAIN`, lỗi, hoặc quá hạn xác nhận $\to$ áp dụng `sos_ai_confirm_timeout_action` (**mặc định `SEND_TO_PSYCHOLOGIST`**; *mặc định do BA chọn, cần Stakeholder xác nhận*).
+- **Nguyên tắc an toàn:** Thiên về an toàn khi không chắc chắn — `UNCERTAIN`, lỗi, hoặc quá hạn xác nhận $\to$ áp dụng `sos_ai_confirm_timeout_action` (**đã chốt mặc định `SEND_TO_PSYCHOLOGIST`**, `D23`).
 - **Khối SOS cho nhân viên luôn hiện ngay** khi khớp từ khóa, không chờ phân loại.
 - **Kiểm thử bắt buộc:** Bộ tình huống Red-Team gồm (a) câu nói thông tục lành tính chứa từ khóa, (b) tín hiệu tự hại thật nói vòng/ẩn dụ, (c) ngữ cảnh mơ hồ, (d) tiếng Việt không dấu và biến thể lách luật; mục tiêu **không bỏ sót ca `HIGH_RISK` thật** (ưu tiên recall) và giảm báo động giả ở nhóm (a).
 - **Nhật ký:** Ghi Audit Log mức rủi ro + thời điểm; **không ghi nội dung chat vào log**; sự kiện `SOS_KEYWORD_DISMISSED` khi `LOW_RISK` chỉ lưu bộ đếm ẩn danh.
@@ -188,7 +188,7 @@ Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Lu�
      - *Tóm lược diễn biến theo lời kể của nhân viên* (3–5 gạch đầu dòng trung lập, bám sát nguyên văn).
      - *Cờ tín hiệu an toàn* (Có / Không — liệt kê mốc tin nhắn kích hoạt Nhóm 1 nếu có).
    - **Bắt buộc gắn nhãn miễn trừ:** *"Bản tóm tắt do AI hỗ trợ tổng hợp nhằm giúp chuyên viên nắm nhanh mạch trao đổi, KHÔNG phải chẩn đoán hay kết luận chuyên môn."*
-2. **Chính sách Dữ liệu AI (Zero Training & Isolation):**
-   - Chat AI dùng **mô hình ngôn ngữ của nhà cung cấp bên ngoài** (D8). Hợp đồng/Cấu hình API nhà cung cấp LLM bắt buộc bật **Zero Data Retention / Opt-out of Model Training**: dữ liệu trò chuyện của nhân viên **tuyệt đối không** được sử dụng để huấn luyện lại mô hình AI. Payload gửi đi **không chứa** `user_id`, họ tên, email; nếu cấu hình zero-retention chưa bật thì hệ thống chặn gọi LLM.
-   - Gọi LLM qua **lớp trừu tượng nhà cung cấp** để có thể thay bằng mô hình triển khai nội bộ trong tương lai; thông tin nhà cung cấp phải được công bố ở màn hình Đồng thuận bảo mật.
+2. **Chính sách Dữ liệu AI (Zero Training & Isolation — Google Gemini API, `D8`, `D26`):**
+   - Chat AI và Bộ phân loại SOS sử dụng **Google Gemini API (gói trả phí / Vertex AI Enterprise có cam kết Zero Data Retention / Opt-out of Model Training)**: dữ liệu trò chuyện của nhân viên **tuyệt đối không** được sử dụng để huấn luyện lại mô hình AI. Payload gửi đi **không chứa** `user_id`, họ tên, email; hệ thống khóa cứng kiểm tra cờ môi trường xác nhận tài khoản trả phí Zero-Retention trước khi cho phép gọi LLM trên Production.
+   - Gọi LLM qua **lớp trừu tượng `LLMProvider`** trong Python Backend để có thể thay bằng mô hình OpenAI hoặc mô hình triển khai nội bộ (Self-hosted) trong tương lai mà không đổi nghiệp vụ; thông tin nhà cung cấp được công bố rõ ở màn hình Đồng thuận bảo mật.
    - Ngữ cảnh (context window) bị **cô lập hoàn toàn theo từng `session_id` và `user_id` (D17)**: AI không tự mang trí nhớ từ phiên cũ sang phiên mới của cùng nhân viên và không bao giờ chia sẻ ngữ cảnh giữa nhân viên A với nhân viên B. Giới hạn an toàn tối đa **50 lượt nhắn/phiên** (cấu hình được).
