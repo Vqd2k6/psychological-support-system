@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Push mới lên cùng một PR thì bỏ lượt chạy cũ.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, kiểu, kiến trúc, test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.12.10 # cùng phiên bản với backend/Dockerfile
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy app
+      - run: uv run lint-imports
+      # Test tự mở PostgreSQL và Redis bằng Docker có sẵn trên máy chạy.
+      - run: uv run pytest
+
+  openapi:
+    name: Tài liệu OpenAPI hợp lệ
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npx --yes @redocly/cli@2.91.0 lint docs/openapi.yaml
+
+  stack:
+    name: Chạy thử bằng Docker Compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cp infra/.env.example infra/.env
+      - run: docker compose --project-directory infra up -d --build
+      - run: infra/smoke-test.sh
+      - name: Log của các dịch vụ
+        if: failure()
+        run: docker compose --project-directory infra logs --no-color --tail 200

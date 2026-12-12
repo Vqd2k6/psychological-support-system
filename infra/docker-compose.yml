@@ -1,0 +1,132 @@
+# Môi trường chạy trên một máy. Cách dùng: xem backend/README.md
+name: workwell
+
+x-backend: &backend
+  build: ../backend
+  image: workwell-backend
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:?Hãy tạo infra/.env từ infra/.env.example}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+asyncpg://ww_app:${WW_APP_PASSWORD:?}@postgres:5432/workwell
+  REDIS_URL: redis://redis:6379
+  APP_MASTER_KEYS: ${APP_MASTER_KEYS:?}
+  TOKEN_HASH_SECRET: ${TOKEN_HASH_SECRET:?}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  SMTP_HOST: ${SMTP_HOST:?}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  SMTP_FROM: ${SMTP_FROM:?}
+  SMTP_USERNAME:
+  SMTP_PASSWORD:
+
+x-ready: &ready
+  migrate: { condition: service_completed_successfully }
+  redis: { condition: service_healthy }
+
+services:
+  nginx:
+    image: nginx:stable-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849
+    restart: unless-stopped
+    ports: ["127.0.0.1:${HTTP_PORT:-8080}:8080"]
+    volumes: ["./nginx/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    networks: [edge]
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    environment: *app-env
+    networks: [edge, internal]
+    depends_on: *ready
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *backend
+    command: [celery, -A, "app.workers.celery_app:celery_app", worker, --loglevel, info, --concurrency, "2", --without-gossip, --without-mingle]
+    environment:
+      <<: *app-env
+      # Chỉ worker được quản lý phân vùng nhật ký.
+      DATABASE_RETENTION_URL: postgresql+asyncpg://ww_retention:${WW_RETENTION_PASSWORD:?}@postgres:5432/workwell
+    networks: [edge, internal]
+    depends_on: *ready
+
+  beat:
+    <<: *backend
+    command: [celery, -A, "app.workers.celery_app:celery_app", beat, --loglevel, info, --schedule, /tmp/celerybeat-schedule]
+    environment: *app-env
+    networks: [internal]
+    depends_on: *ready
+
+  # Chạy một lần mỗi khi khởi động: nâng cấp cơ sở dữ liệu rồi nạp cấu hình mặc định còn thiếu.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: [sh, -c, "alembic upgrade head && python -m app.cli seed"]
+    environment:
+      <<: *app-env
+      DATABASE_MIGRATOR_URL: postgresql+asyncpg://ww_migrator:${WW_MIGRATOR_PASSWORD:?}@postgres:5432/workwell
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: workwell
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      WW_MIGRATOR_PASSWORD: ${WW_MIGRATOR_PASSWORD:?}
+      WW_APP_PASSWORD: ${WW_APP_PASSWORD:?}
+      WW_RETENTION_PASSWORD: ${WW_RETENTION_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      # Kiểm tra qua TCP: máy chủ tạm trong lúc khởi tạo chỉ nghe qua socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "workwell"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Redis giữ phiên đăng nhập và hàng đợi: ghi xuống đĩa, và báo lỗi khi đầy thay vì tự xóa khóa.
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    restart: unless-stopped
+    command: [redis-server, --appendonly, "yes", --maxmemory, 256mb, --maxmemory-policy, noeviction]
+    volumes: ["redis-data:/data"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Hộp thư giả khi phát triển. Ở production: bỏ dịch vụ này và đặt SMTP_* về máy chủ thật.
+  mailpit:
+    image: axllent/mailpit@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MAILPIT_PORT:-8025}:8025"]
+    networks: [edge]
+
+networks:
+  edge:
+  # Cơ sở dữ liệu và Redis không có đường ra ngoài.
+  internal:
+    internal: true
+
+volumes:
+  postgres-data:
+  redis-data:

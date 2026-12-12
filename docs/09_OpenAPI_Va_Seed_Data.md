@@ -1,6 +1,6 @@
 # 09. Hợp đồng OpenAPI & Đặc tả Dữ liệu Khởi tạo (OpenAPI & Seed Data Specification)
 
-> **Mã tài liệu:** `WW-DATA-09` | **Phiên bản:** `1.4` *(Design-Locked Baseline · D1–D30)* | **Liên kết:** [← 08. Kiến trúc & CSDL](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [Hợp đồng OpenAPI YAML](./openapi.yaml) · [Mục lục](./README.md)
+> **Mã tài liệu:** `WW-DATA-09` | **Phiên bản:** `1.5` *(Design-Locked Baseline · D1–D38)* | **Liên kết:** [← 08. Kiến trúc & CSDL](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [Hợp đồng OpenAPI YAML](./openapi.yaml) · [Mục lục](./README.md)
 
 Tài liệu này cung cấp hướng dẫn sử dụng **hợp đồng OpenAPI 3.1** và **toàn bộ bộ dữ liệu khởi tạo (Seed Data)** được trích xuất đầy đủ từ kho tài liệu Google Drive gốc để nạp trực tiếp vào PostgreSQL khi khởi chạy hệ thống.
 
@@ -14,21 +14,24 @@ Tài liệu này cung cấp hướng dẫn sử dụng **hợp đồng OpenAPI 3
   - **Frontend (`Next.js TypeScript`):** Sinh TypeScript types tự động qua `openapi-typescript docs/openapi.yaml -o frontend/src/lib/api-types.ts`. Các response dùng `GenericObjectResponse`/`GenericListResponse` sẽ có kiểu rộng (`Record<string, unknown>`); chi tiết hóa schema trước khi Frontend phụ thuộc vào các trường cụ thể.
   - **Quy ước SSE Stream:** Hai endpoint `POST /api/v1/chat/sessions/{id}/messages` và `GET /api/v1/notifications/stream` trả `text/event-stream` qua Nginx Same-Origin với `X-Accel-Buffering: no`. Vì endpoint chat là `POST`, Frontend đọc stream bằng `fetch` + `ReadableStream` (không dùng `EventSource`). Payload từng sự kiện: `SseMessageDelta`, `SseMessageDone`, `SseSosTriggered`, `SseSosConfirmationResult` trong `components/schemas`.
   - **CSRF:** `security` toàn cục chỉ yêu cầu cookie `ww_session`; mọi operation `POST/PUT/PATCH/DELETE` (trừ nhóm công khai) khai báo thêm `X-CSRF-Token`.
+  - **Phiên bản 1.5 (`D38`):** đổi đường dẫn theo 8 nguyên tắc ([10 §2](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md)); thêm `Idempotency-Key`, phân trang, mã lỗi chung; phần Milestone 1 có schema đầy đủ, không còn schema chung.
   - **Phiên bản 1.4:** bổ sung schema request/response cốt lõi cho Auth, Chat, Assessment, Case, Dashboard, Games; bổ sung `PATCH /admin/departments` và `/admin/department-groups`; ảnh *Dear Little Me* trả URL ký HMAC (Redis TTL 900s, `D29`) thay cho Signed URL MinIO.
 
 ---
 
 ## 2. Đặc tả Dữ liệu Khởi tạo Bắt buộc (`Seed Data`)
 
-### 2.1. Seed 1 — Bảng Cấu hình Hệ thống (`system_configs`, D1–D28)
+### 2.1. Seed 1 — Bảng Cấu hình Hệ thống (`system_configs`)
+
+Giá trị mặc định và giới hạn của từng tham số nằm ở `backend/app/modules/configuration/registry.py`. Lệnh `python -m app.cli seed` chỉ nạp dòng còn thiếu, không ghi đè giá trị Quản trị đã sửa.
 
 | `config_key` | `config_value` (JSON mặc định) | Tham chiếu quyết định |
 |---|---|---|
 | `working_hours` | `{"timezone": "Asia/Ho_Chi_Minh", "days": [1,2,3,4,5], "shifts": [["08:00","12:00"],["13:30","17:30"]], "holidays": ["2026-01-01","2026-04-30","2026-05-01","2026-09-02","2027-01-01","2027-04-30","2027-05-01","2027-09-02"]}` — chỉ nạp ngày lễ cố định dương lịch; Tết Nguyên đán, Giỗ Tổ và ngày nghỉ bù do Quản trị nhập theo thông báo chính thức (08 §4.2) | `D23` |
-| `ai_backend` | `"vertex"` (Production) / `"gemini_api"` (chỉ dev/staging) | `D30` |
-| `llm_chat_model`, `llm_sos_classifier_model`, `image_gen_model` | *(ID model + phiên bản pin do Tech Lead chọn khi triển khai; đổi phải qua Red-Team AI Test)* | `D30` |
+| `ai_backend` | `"vertex"` (Production) / `"gemini_api"` (chỉ dev/staging). Quản trị không sửa được qua API (`ERR-ADM-009`) | `D30` |
+| `llm_chat_model`, `llm_sos_classifier_model`, `image_gen_model` | *(Nạp từ M2. ID model + phiên bản pin do Tech Lead chọn khi triển khai; đổi phải qua Red-Team AI Test)* | `D30` |
 | `sos_escalation_step_minutes` | `30` | `D3`, `D23` |
-| `sos_ai_confirm_timeout_action` | `"SEND_TO_PSYCHOLOGIST"` | `D2`, `D23` |
+| `sos_ai_confirm_timeout_action` | `"SEND_TO_PSYCHOLOGIST"`. Quản trị không sửa được qua API | `D2`, `D23` |
 | `email_digest_times` | `["08:00", "13:30"]` | Nhánh 3 |
 | `k_anonymity_threshold` | `5` | `D6` (tối thiểu `>= 5`) |
 | `offboarding_retention_months` | `12` | Nhánh 4 |
@@ -130,10 +133,11 @@ Trích nguyên văn 100% từ tài liệu gốc `NGÂN HÀNG CÂU LUẬN QUẺ.p
   1. `DAISY`: *"Hôm nay, nếu mọi thứ hơi nhiều, bạn có thể làm từng việc một."* (Lời đáp mẫu: *"Cảm ơn bạn đã ghé vườn 🌿"*)
   2. `TULIP`: *"Một khoảng nghỉ ngắn cũng có chỗ trong lịch của bạn."* (Lời đáp mẫu: *"Chúc bạn có một khoảng nghỉ dễ chịu."*)
   3. `SUNFLOWER`: *"Mình vừa nhớ ra là đã lâu chưa đi bộ chỉ để ngắm cây."* (Lời đáp mẫu: *"Cảm ơn bạn đã để lại một lời nhắn."*)
-- **Danh sách Từ cấm 5 nhóm (`banned_keywords`):** Nạp đầy đủ toàn bộ từ khóa Nhóm 1–5 tại [04_SRS_Tro_Ly_AI_Va_An_Toan.md (Mục 6.2)](./04_SRS_Tro_Ly_AI_Va_An_Toan.md#62-bảng-5-nhóm-từ-cấm-nạp-mặc-định-từ-danh-sách-từ-cấmpdf).
+- **Danh sách Từ cấm 5 nhóm (`banned_keywords`):** Giữ nguyên dấu; Nhóm 1 gán kênh `AI_CHAT`, `ASSESSMENT`, `SECRET_GARDEN`, Nhóm 2–5 chỉ gán `SECRET_GARDEN`; cột `match_undiacritized` theo [08 §4.3](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md). Nạp đầy đủ toàn bộ từ khóa Nhóm 1–5 tại [04_SRS_Tro_Ly_AI_Va_An_Toan.md (Mục 6.2)](./04_SRS_Tro_Ly_AI_Va_An_Toan.md#62-bảng-5-nhóm-từ-cấm-nạp-mặc-định-từ-danh-sách-từ-cấmpdf).
 - **Mẫu CSV Import Nhân sự (`users_import_template.csv`):**
   ```csv
   full_name,email,phone_number,personal_email,department_code,role,primary_psychologist_email,backup_psychologist_email,manager_scope_codes
   Nguyễn Văn An,an.nv@company.vn,0901234567,an.private@gmail.com,TECH-FE,EMPLOYEE,tamly1@company.vn,tamly2@company.vn,
-  Trần Thị Bình,binh.tt@company.vn,0907654321,,TECH-BE,EMPLOYEE;MANAGER,tamly1@company.vn,tamly2@company.vn,GRP-TECH
+  Trần Thị Bình,binh.tt@company.vn,0907654321,,,MANAGER,,,GRP-TECH;HR
+  Lê Minh Châu,chau.lm@company.vn,,,,MANAGER,,,COMPANY
   ```

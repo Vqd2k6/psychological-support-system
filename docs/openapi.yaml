@@ -1,12 +1,17 @@
 openapi: 3.1.0
 info:
   title: WorkWell Psychological Support System API
-  version: 1.4.0
+  version: 1.5.0
   description: |
     Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Next.js + FastAPI).
-    Xác thực qua Cookie HttpOnly (`ww_session`); các thao tác ghi (POST/PUT/PATCH/DELETE) bắt buộc thêm Header `X-CSRF-Token`.
-    Mọi phản hồi thành công có dạng `{ "data": ... }`; lỗi nghiệp vụ có dạng `ErrorResponse` (mã `ERR-*` xem docs/07 mục 4).
-    Phiên bản 1.4: bổ sung schema request/response cốt lõi; các endpoint quản trị/danh sách còn lại dùng schema chung (`GenericObjectResponse`/`GenericListResponse`) và sẽ được chi tiết hóa khi triển khai.
+    Quy ước thiết kế (8 nguyên tắc, `D38`) xem docs/10 mục 3. Tóm tắt:
+    - Xác thực bằng cookie HttpOnly `ww_session`; thao tác ghi sau đăng nhập bắt buộc header `X-CSRF-Token`.
+    - Thành công: `{ "data": ..., "meta": ... }`. Lỗi: `ErrorResponse` (mã `ERR-*` xem docs/07 mục 4).
+    - POST tạo mới sau đăng nhập bắt buộc header `Idempotency-Key`.
+    - Danh sách dùng `page`, `limit`, `sort`, `q` và bộ lọc theo tên trường; tham số lạ trả 422.
+    - Thao tác ghi có header `Origin` khác địa chỉ của hệ thống trả 403 (`ERR-COMMON-403`), kể cả `/auth/*`.
+    - Mọi endpoint có thể trả 500 (`ERR-COMMON-500`) và 503 (`ERR-COMMON-503`); chỉ ghi rõ 503 ở nơi client cần xử lý riêng.
+    Phần Milestone 1 (Public, Auth, Me, Admin, cấp lại mã mời) đã có schema đầy đủ. Các endpoint của mốc sau còn dùng `GenericObjectResponse`/`GenericListResponse` và sẽ được chi tiết hóa khi lập kế hoạch mốc đó.
 servers:
   - url: /api/v1
     description: Same-Origin Nginx Reverse Proxy
@@ -30,6 +35,78 @@ components:
       type: apiKey
       in: header
       name: X-CSRF-Token
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: "UUID do client sinh cho mỗi thao tác tạo mới. Gửi lại cùng key + cùng nội dung trong 24 giờ thì nhận lại kết quả cũ; cùng key + khác nội dung thì 409."
+      schema: { type: string, format: uuid }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    Search: { name: q, in: query, description: "Tìm không phân biệt hoa thường", schema: { type: string, minLength: 1, maxLength: 100 } }
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  headers:
+    Location: { description: "Đường dẫn của tài nguyên vừa tạo", schema: { type: string } }
+    RetryAfter: { description: "Số giây cần chờ trước khi thử lại", schema: { type: integer, minimum: 1 } }
+  responses:
+    BadRequest:
+      description: ERR-COMMON-400 JSON hỏng hoặc thiếu Idempotency-Key
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Unauthorized:
+      description: ERR-COMMON-401 Chưa đăng nhập hoặc hết phiên
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Forbidden:
+      description: ERR-COMMON-403 Sai vai trò, sai CSRF hoặc ngoài phạm vi phụ trách
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    NotFound:
+      description: ERR-COMMON-404 Không tồn tại
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Conflict:
+      description: ERR-COMMON-409 Xung đột trạng thái hoặc trùng dữ liệu
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    PayloadTooLarge:
+      description: ERR-COMMON-413 Tệp quá lớn
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    UnsupportedMediaType:
+      description: ERR-COMMON-415 Sai định dạng tệp
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ValidationError:
+      description: ERR-COMMON-422 Dữ liệu không hợp lệ; `details` ghi từng trường
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Locked:
+      description: ERR-AUTH-002 Khóa đăng nhập tạm 15 phút
+      headers: { Retry-After: { $ref: "#/components/headers/RetryAfter" } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    TooManyRequests:
+      description: ERR-COMMON-429 Quá tần suất cho phép
+      headers: { Retry-After: { $ref: "#/components/headers/RetryAfter" } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ServiceUnavailable:
+      description: ERR-COMMON-503 Dịch vụ phụ thuộc mất kết nối
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
   schemas:
     ErrorResponse:
       type: object
@@ -46,8 +123,23 @@ components:
               type: string
             details:
               type: array
-              items:
-                type: object
+              items: { $ref: "#/components/schemas/ErrorDetail" }
+    ErrorDetail:
+      type: object
+      required: [message]
+      properties:
+        field: { type: string, description: "Trường lỗi, dạng camelCase", examples: [primaryPsychologistId] }
+        row: { type: integer, minimum: 1, description: "Số dòng trong tệp import, tính cả dòng tiêu đề" }
+        id: { type: string, format: uuid, description: "Mục lỗi trong thao tác theo lô" }
+        code: { type: string, examples: [NOT_ACTIVE] }
+        message: { type: string }
+    PageMeta:
+      type: object
+      required: [page, limit, total]
+      properties:
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
     UserRole:
       type: string
       enum: [EMPLOYEE, PSYCHOLOGIST, ADMIN, MANAGER]
@@ -82,18 +174,25 @@ components:
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         fullName: { type: string }
+    DepartmentRef:
+      type: object
+      required: [id, code, name]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        code: { type: string }
+        name: { type: string }
     UserProfile:
       type: object
-      required: [id, email, fullName, roles]
+      required: [id, email, fullName, role, idleTimeoutSeconds, phoneNumber, personalEmail, department, primaryPsychologist, backupPsychologist]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         email: { type: string, format: email }
         fullName: { type: string }
-        roles: { type: array, items: { $ref: "#/components/schemas/UserRole" } }
-        activePortalRole: { $ref: "#/components/schemas/UserRole" }
+        role: { $ref: "#/components/schemas/UserRole" }
+        idleTimeoutSeconds: { type: integer, enum: [1800, 3600], description: "Để giao diện cảnh báo trước khi hết phiên 2 phút" }
         phoneNumber: { type: [string, "null"] }
         personalEmail: { type: [string, "null"], format: email }
-        departmentId: { type: [string, "null"], format: uuid }
+        department: { oneOf: [ { $ref: "#/components/schemas/DepartmentRef" }, { type: "null" } ] }
         primaryPsychologist: { oneOf: [ { $ref: "#/components/schemas/PsychologistRef" }, { type: "null" } ] }
         backupPsychologist: { oneOf: [ { $ref: "#/components/schemas/PsychologistRef" }, { type: "null" } ] }
     UserProfileResponse:
@@ -113,7 +212,7 @@ components:
         data:
           type: array
           items: { type: object, additionalProperties: true }
-        nextCursor: { type: [string, "null"] }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     Notification:
       type: object
       required: [id, neutralTitle, priority, isRead, createdAt]
@@ -134,6 +233,7 @@ components:
           properties:
             items: { type: array, items: { $ref: "#/components/schemas/Notification" } }
             unreadCount: { type: integer, minimum: 0 }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     ChatSession:
       type: object
       required: [id, title, visibility, messageCount, createdAt]
@@ -163,6 +263,7 @@ components:
       required: [data]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/ChatSession" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     ChatSessionDetailResponse:
       type: object
       required: [data]
@@ -217,18 +318,18 @@ components:
       type: object
       required: [email]
       properties:
-        email: { type: string, format: email }
+        email: { type: string, format: email, maxLength: 255 }
     ResetPasswordRequest:
       type: object
       required: [token, newPassword]
       properties:
-        token: { type: string }
+        token: { type: string, minLength: 1, maxLength: 200 }
         newPassword: { type: string, minLength: 12, maxLength: 128 }
     ChangePasswordRequest:
       type: object
       required: [currentPassword, newPassword]
       properties:
-        currentPassword: { type: string }
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
         newPassword: { type: string, minLength: 12, maxLength: 128 }
     AssessmentCreatedResponse:
       type: object
@@ -259,6 +360,7 @@ components:
       required: [data]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/CaseSummary" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     AdviceRequest:
       type: object
       required: [content]
@@ -269,7 +371,7 @@ components:
       required: [scheduledAt, details]
       properties:
         scheduledAt: { type: string, format: date-time, description: "Phải lớn hơn thời điểm hiện tại (giờ VN)" }
-        details: { type: string, minLength: 1, maxLength: 1000 }
+        details: { type: string, minLength: 1, maxLength: 2000 }
     PlanRequest:
       type: object
       required: [goal, employeeActions, specialistSupport, reviewDate]
@@ -294,12 +396,14 @@ components:
         id: { $ref: "#/components/schemas/Uuid" }
         state:
           type: string
-          enum: [PENDING_AI_CONFIRM, DISMISSED, SENT_PRIMARY, PRIMARY_ESCALATED, ADMIN_NOTIFIED, ACKNOWLEDGED]
+          enum: [PENDING_AI_CONFIRM, DISMISSED, SENT_PRIMARY, PRIMARY_ESCALATED, ADMIN_NOTIFIED, ACCEPTED, ACKNOWLEDGED]
         aiRiskLevel: { type: [string, "null"], enum: [HIGH_RISK, LOW_RISK, UNCERTAIN, TIMEOUT_FALLBACK, null] }
         reviewOutcome: { oneOf: [ { $ref: "#/components/schemas/SosOutcome" }, { type: "null" } ] }
         workingMinutesElapsed: { type: integer, minimum: 0 }
         sentAt: { type: [string, "null"], format: date-time }
         escalatedAt: { type: [string, "null"], format: date-time }
+        acceptedAt: { type: [string, "null"], format: date-time, description: "Thời điểm bấm Tiếp nhận; dừng đồng hồ leo thang (D32)" }
+        acknowledgedAt: { type: [string, "null"], format: date-time, description: "Thời điểm có kết luận; tắt banner đỏ" }
     DashboardCell:
       type: object
       required: [level, count, suppressed]
@@ -346,63 +450,393 @@ components:
         to: { type: string, format: date }
         scopeType: { type: string, enum: [COMPANY, GROUP, DEPARTMENT] }
         scopeId: { type: string, format: uuid }
-    CreateUserRequest:
+    MessageResponse:
       type: object
-      required: [fullName, email, roles]
+      required: [data]
       properties:
-        fullName: { type: string, maxLength: 150 }
+        data:
+          type: object
+          required: [message]
+          properties:
+            message: { type: string }
+    SosHotlinePublic:
+      type: object
+      required: [label, phone, hoursNote, infoUrl]
+      properties:
+        label: { type: string }
+        phone: { type: string }
+        hoursNote: { type: [string, "null"] }
+        infoUrl: { type: [string, "null"], format: uri }
+    PublicHotlinesResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [hotlines, workingHoursNotice]
+          properties:
+            hotlines: { type: array, minItems: 1, items: { $ref: "#/components/schemas/SosHotlinePublic" } }
+            workingHoursNotice: { type: string, description: "Sinh từ cấu hình working_hours" }
+    LoginRequest:
+      type: object
+      required: [email, password, portalRole]
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        password: { type: string, minLength: 1, maxLength: 128 }
+        portalRole: { $ref: "#/components/schemas/UserRole" }
+    ActivateRequest:
+      type: object
+      required: [email, inviteCode, password, consentAccepted, consentVersion]
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        inviteCode: { type: string, minLength: 1, maxLength: 40, examples: [WW-7K3M9QX2TB], description: "Không phân biệt hoa thường" }
+        password: { type: string, minLength: 12, maxLength: 128 }
+        consentAccepted: { type: boolean, const: true }
+        consentVersion: { type: string, minLength: 1, maxLength: 32 }
+    UpdateContactRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        phoneNumber: { type: [string, "null"], maxLength: 30 }
+        personalEmail: { type: [string, "null"], format: email, maxLength: 255 }
+    UserStatus:
+      type: string
+      enum: [PENDING, ACTIVE, DEACTIVATED]
+    ManagerScopeInput:
+      description: "COMPANY không kèm id; GROUP bắt buộc groupId; DEPARTMENT bắt buộc departmentId (D34)"
+      oneOf:
+        - type: object
+          required: [scopeType]
+          additionalProperties: false
+          properties:
+            scopeType: { type: string, const: COMPANY }
+        - type: object
+          required: [scopeType, groupId]
+          additionalProperties: false
+          properties:
+            scopeType: { type: string, const: GROUP }
+            groupId: { $ref: "#/components/schemas/Uuid" }
+        - type: object
+          required: [scopeType, departmentId]
+          additionalProperties: false
+          properties:
+            scopeType: { type: string, const: DEPARTMENT }
+            departmentId: { $ref: "#/components/schemas/Uuid" }
+    ManagerScope:
+      type: object
+      required: [scopeType, target]
+      properties:
+        scopeType: { type: string, enum: [COMPANY, GROUP, DEPARTMENT] }
+        target: { oneOf: [ { $ref: "#/components/schemas/DepartmentRef" }, { type: "null" } ], description: "null khi scopeType là COMPANY" }
+    ReplaceManagerScopesRequest:
+      type: object
+      required: [scopes]
+      additionalProperties: false
+      properties:
+        scopes: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/ManagerScopeInput" } }
+    AdminUser:
+      type: object
+      required: [id, email, fullName, role, status, phoneNumber, personalEmail, department, primaryPsychologist, backupPsychologist, managerScopes, isAbsent, lockedUntil, inviteExpiresAt, deactivatedAt, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
         email: { type: string, format: email }
-        phoneNumber: { type: string, maxLength: 30 }
-        personalEmail: { type: string, format: email }
-        roles: { type: array, minItems: 1, items: { $ref: "#/components/schemas/UserRole" } }
-        departmentId: { type: string, format: uuid }
-        primaryPsychologistId: { type: string, format: uuid }
-        backupPsychologistId: { type: string, format: uuid }
-        managerScopes:
-          type: array
-          items:
-            type: object
-            properties:
-              departmentId: { type: string, format: uuid }
-              groupId: { type: string, format: uuid }
-    UpdateUserRequest:
+        fullName: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        status: { $ref: "#/components/schemas/UserStatus" }
+        phoneNumber: { type: [string, "null"] }
+        personalEmail: { type: [string, "null"], format: email }
+        department: { oneOf: [ { $ref: "#/components/schemas/DepartmentRef" }, { type: "null" } ] }
+        primaryPsychologist: { oneOf: [ { $ref: "#/components/schemas/PsychologistRef" }, { type: "null" } ] }
+        backupPsychologist: { oneOf: [ { $ref: "#/components/schemas/PsychologistRef" }, { type: "null" } ] }
+        managerScopes: { type: array, items: { $ref: "#/components/schemas/ManagerScope" } }
+        isAbsent: { type: boolean, description: "Chỉ có nghĩa với PSYCHOLOGIST" }
+        lockedUntil: { type: [string, "null"], format: date-time }
+        inviteExpiresAt: { type: [string, "null"], format: date-time, description: "Hạn của mã mời còn hiệu lực" }
+        deactivatedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateUserRequest:
+      description: "Mỗi tài khoản đúng một vai trò (D33). EMPLOYEE bắt buộc departmentId, primaryPsychologistId, backupPsychologistId (hai người khác nhau, đang ACTIVE). MANAGER bắt buộc managerScopes. Trường không thuộc vai trò thì trả 422."
       type: object
+      required: [fullName, email, role]
+      additionalProperties: false
       properties:
-        fullName: { type: string, maxLength: 150 }
-        phoneNumber: { type: string, maxLength: 30 }
-        personalEmail: { type: string, format: email }
-        departmentId: { type: string, format: uuid }
-        isAbsent: { type: boolean }
+        fullName: { type: string, minLength: 1, maxLength: 150 }
+        email: { type: string, format: email, maxLength: 255 }
+        role: { $ref: "#/components/schemas/UserRole" }
+        phoneNumber: { type: [string, "null"], maxLength: 30 }
+        personalEmail: { type: [string, "null"], format: email, maxLength: 255 }
+        departmentId: { type: [string, "null"], format: uuid }
+        primaryPsychologistId: { type: [string, "null"], format: uuid }
+        backupPsychologistId: { type: [string, "null"], format: uuid }
+        managerScopes: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/ManagerScopeInput" } }
+    UpdateUserRequest:
+      description: "Trường vắng mặt giữ nguyên; null là xóa. role và hai trường Tâm lý viên chỉ đổi được khi tài khoản còn PENDING; sau đó đổi Tâm lý viên qua POST /admin/handovers."
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        fullName: { type: string, minLength: 1, maxLength: 150 }
+        phoneNumber: { type: [string, "null"], maxLength: 30 }
+        personalEmail: { type: [string, "null"], format: email, maxLength: 255 }
+        departmentId: { type: [string, "null"], format: uuid }
+        role: { $ref: "#/components/schemas/UserRole" }
+        primaryPsychologistId: { type: [string, "null"], format: uuid }
+        backupPsychologistId: { type: [string, "null"], format: uuid }
+        managerScopes: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/ManagerScopeInput" }, description: "Chỉ dùng khi đổi role sang MANAGER; các trường hợp khác dùng PUT .../manager-scopes" }
+        isAbsent: { type: boolean, description: "Chỉ dùng cho PSYCHOLOGIST" }
+    ReactivateUserRequest:
+      description: "Giữ nguyên vai trò cũ (D35). EMPLOYEE bắt buộc phòng ban và hai Tâm lý viên. MANAGER bắt buộc managerScopes."
+      type: object
+      additionalProperties: false
+      properties:
+        departmentId: { type: [string, "null"], format: uuid }
+        primaryPsychologistId: { type: [string, "null"], format: uuid }
+        backupPsychologistId: { type: [string, "null"], format: uuid }
+        managerScopes: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/ManagerScopeInput" } }
+    Invitation:
+      description: "Không bao giờ trả mã mời; mã chỉ gửi qua email công ty."
+      type: object
+      required: [id, userId, expiresAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        userId: { $ref: "#/components/schemas/Uuid" }
+        expiresAt: { type: string, format: date-time }
     ImportRequest:
       type: object
       required: [file]
       properties:
-        file: { type: string, format: binary, description: "CSV hoặc XLSX, tối đa 10 MB" }
+        file: { type: string, format: binary, description: "CSV (UTF-8) hoặc XLSX, tối đa 10 MB và 500 dòng dữ liệu" }
+    UserImport:
+      type: object
+      required: [id, status, fileName, totalRows, validRows, errors, expiresAt, committedAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        status: { type: string, enum: [INVALID, READY, COMMITTED, EXPIRED] }
+        fileName: { type: string }
+        totalRows: { type: integer, minimum: 0 }
+        validRows: { type: integer, minimum: 0 }
+        errors: { type: array, items: { $ref: "#/components/schemas/ErrorDetail" } }
+        expiresAt: { type: string, format: date-time, description: "30 phút sau khi tải lên" }
+        committedAt: { type: [string, "null"], format: date-time }
     HandoverRequest:
       type: object
-      required: [fromUserId, toUserId]
+      required: [fromPsychologistId, toPsychologistId, assignment]
+      additionalProperties: false
       properties:
-        fromUserId: { type: string, format: uuid }
-        toUserId: { type: string, format: uuid }
-        scope: { type: string, enum: [PRIMARY, BACKUP, BOTH] }
-        employeeIds: { type: array, items: { type: string, format: uuid } }
-    NamedEntityRequest:
+        fromPsychologistId: { $ref: "#/components/schemas/Uuid" }
+        toPsychologistId: { $ref: "#/components/schemas/Uuid" }
+        assignment: { type: string, enum: [PRIMARY, BACKUP, BOTH], description: "Vai trò của người chuyển đi cần bàn giao" }
+        employeeIds: { type: array, minItems: 1, maxItems: 500, uniqueItems: true, items: { $ref: "#/components/schemas/Uuid" }, description: "Vắng mặt: chuyển toàn bộ, gồm cả nhân viên đã nghỉ" }
+        fallbackPsychologistId: { type: [string, "null"], format: uuid, description: "Bắt buộc khi người nhận đang giữ vai còn lại của cùng nhân viên. Khi đó người nhận thành Tâm lý viên chính, người này thành dự phòng." }
+    HandoverResult:
       type: object
-      required: [name]
+      required: [employeeCount, primaryCount, backupCount]
       properties:
-        code: { type: string, maxLength: 40 }
-        name: { type: string, maxLength: 120 }
-        groupId: { type: string, format: uuid }
+        employeeCount: { type: integer, minimum: 0 }
+        primaryCount: { type: integer, minimum: 0 }
+        backupCount: { type: integer, minimum: 0 }
+    EntityCode:
+      type: string
+      pattern: "^[A-Z0-9][A-Z0-9-]{0,39}$"
+      description: "Duy nhất trên cả phòng ban lẫn Khối; không được là COMPANY"
+    Department:
+      type: object
+      required: [id, code, name, group, isActive, activeUserCount, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        code: { $ref: "#/components/schemas/EntityCode" }
+        name: { type: string }
+        group: { oneOf: [ { $ref: "#/components/schemas/DepartmentRef" }, { type: "null" } ] }
+        isActive: { type: boolean }
+        activeUserCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateDepartmentRequest:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code: { $ref: "#/components/schemas/EntityCode" }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        groupId: { type: [string, "null"], format: uuid }
+    UpdateDepartmentRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        code: { $ref: "#/components/schemas/EntityCode" }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        groupId: { type: [string, "null"], format: uuid }
+        isActive: { type: boolean }
+    DepartmentGroup:
+      type: object
+      required: [id, code, name, isActive, departmentCount, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        code: { $ref: "#/components/schemas/EntityCode" }
+        name: { type: string }
+        isActive: { type: boolean }
+        departmentCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CreateDepartmentGroupRequest:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code: { $ref: "#/components/schemas/EntityCode" }
+        name: { type: string, minLength: 1, maxLength: 120 }
+    UpdateDepartmentGroupRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        code: { $ref: "#/components/schemas/EntityCode" }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        isActive: { type: boolean }
+    SystemConfig:
+      type: object
+      required: [key, value, editable, updatedAt]
+      properties:
+        key: { type: string, examples: [k_anonymity_threshold] }
+        value: { description: "Kiểu JSON tùy theo key, xem docs/09 mục 2.1" }
+        editable: { type: boolean, description: "false với cấu hình chỉ đổi khi triển khai, ví dụ model AI" }
+        updatedAt: { type: string, format: date-time }
+    ReplaceSystemConfigRequest:
+      type: object
+      required: [value]
+      additionalProperties: false
+      properties:
+        value: { description: "Được kiểm tra theo schema riêng của từng key; ví dụ k_anonymity_threshold >= 5" }
+    SosHotline:
+      allOf:
+        - { $ref: "#/components/schemas/SosHotlinePublic" }
+        - type: object
+          required: [id, sortOrder, isActive]
+          properties:
+            id: { $ref: "#/components/schemas/Uuid" }
+            sortOrder: { type: integer, minimum: 0 }
+            isActive: { type: boolean }
+    CreateSosHotlineRequest:
+      type: object
+      required: [label, phone]
+      additionalProperties: false
+      properties:
+        label: { type: string, minLength: 1, maxLength: 120 }
+        phone: { type: string, minLength: 1, maxLength: 40 }
+        hoursNote: { type: [string, "null"], maxLength: 200 }
+        infoUrl: { type: [string, "null"], format: uri, maxLength: 255 }
+        sortOrder: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+    UpdateSosHotlineRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        label: { type: string, minLength: 1, maxLength: 120 }
+        phone: { type: string, minLength: 1, maxLength: 40 }
+        hoursNote: { type: [string, "null"], maxLength: 200 }
+        infoUrl: { type: [string, "null"], format: uri, maxLength: 255 }
+        sortOrder: { type: integer, minimum: 0, maximum: 10000 }
+        isActive: { type: boolean }
+    AuditLog:
+      type: object
+      required: [id, category, actionCode, actor, metadata, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        category: { type: string, enum: [SECURITY, ADMINISTRATION] }
+        actionCode: { type: string, examples: [USER_DEACTIVATED] }
+        actor: { oneOf: [ { $ref: "#/components/schemas/PsychologistRef" }, { type: "null" } ], description: "null khi do hệ thống thực hiện" }
+        metadata: { type: object, additionalProperties: true, description: "Chỉ gồm các khóa được phép; không có nội dung tâm lý" }
+        createdAt: { type: string, format: date-time }
+    AdminUserResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/AdminUser" }
+    AdminUserListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AdminUser" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    ManagerScopesResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ManagerScope" } }
+    InvitationResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/Invitation" }
+    UserImportResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/UserImport" }
+    HandoverResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/HandoverResult" }
+    DepartmentResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/Department" }
+    DepartmentListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Department" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    DepartmentGroupResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/DepartmentGroup" }
+    DepartmentGroupListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/DepartmentGroup" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    SystemConfigResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/SystemConfig" }
+    SystemConfigListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SystemConfig" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    SosHotlineResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/SosHotline" }
+    SosHotlineListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SosHotline" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    AuditLogListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AuditLog" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     ErasureRequestCreate:
       type: object
       required: [userId, assignedPsychologistId]
       properties:
         userId: { type: string, format: uuid }
         assignedPsychologistId: { type: string, format: uuid }
-    ConfigUpdateRequest:
-      description: "Nội dung tùy theo {section}; system-params phải thỏa k_anonymity_threshold >= 5"
-      type: object
-      additionalProperties: true
     RelaxCertificateRequest:
       type: object
       required: [activityType]
@@ -412,7 +846,7 @@ components:
       type: object
       required: [image]
       properties:
-        image: { type: string, format: binary, description: "PNG/JPEG, tối đa 10 MB; chỉ xử lý trong RAM, không lưu" }
+        image: { type: string, format: binary, description: "PNG/JPEG/WebP, tối đa 10 MB; chỉ xử lý trong RAM, không lưu" }
     DearLittleMeResult:
       type: object
       required: [data]
@@ -450,149 +884,209 @@ security:
 paths:
   /public/sos-hotlines:
     get:
+      operationId: getPublicSosHotlines
       tags: [Public]
       security: []
-      summary: Lấy danh sách đường dây nóng SOS & thông điệp khung giờ làm việc
+      summary: Đường dây nóng SOS & thông điệp khung giờ làm việc
       responses:
         "200":
-          description: Danh sách hotline SOS
+          description: Danh sách đường dây nóng
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/PublicHotlinesResponse" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /auth/login:
     post:
+      operationId: login
       tags: [Auth]
       security: []
-      summary: Đăng nhập theo vai trò (Email công ty + Mật khẩu + Portal Role)
+      summary: Đăng nhập theo khu vực vai trò
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [email, password, portalRole]
-              properties:
-                email: { type: string, format: email }
-                password: { type: string, minLength: 1 }
-                portalRole: { $ref: "#/components/schemas/UserRole" }
+            schema: { $ref: "#/components/schemas/LoginRequest" }
       responses:
-        "200": { description: Đăng nhập thành công (set ww_session + ww_csrf cookies) }
-        "401": { description: ERR-AUTH-001 Sai thông tin hoặc sai vai trò }
-        "423": { description: ERR-AUTH-002 Khóa tạm 15 phút do sai 5 lần }
+        "200":
+          description: Đăng nhập thành công; đặt cookie ww_session và ww_csrf
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfileResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: "ERR-AUTH-001 Sai email, mật khẩu hoặc khu vực vai trò"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "423": { $ref: "#/components/responses/Locked" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /auth/activate:
     post:
+      operationId: activateAccount
       tags: [Auth]
       security: []
-      summary: Kích hoạt tài khoản bằng mã mời 1 lần (72h), đặt mật khẩu >= 12 ký tự & đồng thuận
+      summary: Kích hoạt tài khoản bằng mã mời, đặt mật khẩu & đồng thuận
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [email, inviteCode, password, consentAccepted, consentVersion]
-              properties:
-                email: { type: string, format: email }
-                inviteCode: { type: string }
-                password: { type: string, minLength: 12, maxLength: 128 }
-                consentAccepted: { type: boolean, const: true }
-                consentVersion: { type: string }
+            schema: { $ref: "#/components/schemas/ActivateRequest" }
       responses:
-        "200": { description: Kích hoạt thành công & tự động đăng nhập }
-        "400": { description: ERR-AUTH-003 Mã mời không hợp lệ hoặc hết hạn }
-        "422": { description: ERR-AUTH-004 Chưa đồng thuận hoặc mật khẩu < 12 ký tự }
+        "200":
+          description: Kích hoạt thành công & tự động đăng nhập
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserProfileResponse" }
+        "400":
+          description: "ERR-AUTH-003 Mã mời sai, đã dùng hoặc hết hạn"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          description: "ERR-AUTH-004 Chưa đồng thuận hoặc mật khẩu không đạt"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /auth/forgot-password:
     post:
+      operationId: requestPasswordReset
       tags: [Auth]
       security: []
-      summary: Yêu cầu gửi link đặt lại mật khẩu (30 phút)
+      summary: Yêu cầu email đặt lại mật khẩu (token 30 phút)
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ForgotPasswordRequest" }
       responses:
-        "200": { description: Luôn trả thông điệp trung tính }
+        "200":
+          description: Luôn trả thông điệp trung tính, không cho biết email có tồn tại hay không
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /auth/reset-password:
     post:
+      operationId: resetPassword
       tags: [Auth]
       security: []
-      summary: Đặt lại mật khẩu bằng token 1 lần
+      summary: Đặt lại mật khẩu bằng token 1 lần; hủy mọi phiên cũ
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ResetPasswordRequest" }
       responses:
-        "200": { description: Đặt lại thành công }
+        "200":
+          description: Đặt lại thành công
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageResponse" }
+        "400":
+          description: "ERR-AUTH-007 Token sai, đã dùng hoặc hết hạn"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /auth/logout:
     post:
+      operationId: logout
       tags: [Auth]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Đăng xuất & hủy session Redis
+      summary: Đăng xuất & hủy phiên phía server
       responses:
         "204": { description: Đã đăng xuất }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /me:
     get:
+      operationId: getMe
       tags: [Auth]
-      summary: Thông tin tài khoản hiện tại & thông tin TLV chính/dự phòng
+      summary: Tài khoản hiện tại, kèm Tâm lý viên chính/dự phòng nếu là nhân viên
       responses:
         "200":
           description: Hồ sơ người dùng hiện tại
           content:
             application/json:
               schema: { $ref: "#/components/schemas/UserProfileResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /me/contact:
     patch:
+      operationId: updateMyContact
       tags: [Employee]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Nhân viên cập nhật SĐT và Email liên hệ riêng cho ca nặng/SOS (D17)
+      summary: Nhân viên cập nhật SĐT và email liên hệ riêng (D17)
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                phoneNumber: { type: string, maxLength: 30 }
-                personalEmail: { type: string, format: email }
+            schema: { $ref: "#/components/schemas/UpdateContactRequest" }
       responses:
         "200":
-          description: Cập nhật thành công
+          description: Đã cập nhật
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /me/change-password:
-    post:
+              schema: { $ref: "#/components/schemas/UserProfileResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /me/password:
+    put:
+      operationId: changeMyPassword
       tags: [Auth]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Đổi mật khẩu & hủy mọi phiên trên thiết bị khác
+      summary: Đổi mật khẩu & hủy phiên trên các thiết bị khác
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
       responses:
-        "200": { description: Đổi mật khẩu thành công }
-
+        "204": { description: Đã đổi; phiên hiện tại được cấp lại cookie }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: "ERR-AUTH-008 Mật khẩu hiện tại chưa đúng, hoặc ERR-COMMON-422 mật khẩu mới không đạt"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "423": { $ref: "#/components/responses/Locked" }
   /notifications:
     get:
+      operationId: getNotifications
       tags: [Notifications]
       summary: Lấy danh sách thông báo In-app & số chưa đọc
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
       responses:
         "200":
           description: Danh sách thông báo
           content:
             application/json:
               schema: { $ref: "#/components/schemas/NotificationListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /notifications/stream:
     get:
+      operationId: getNotificationsStream
       tags: [Notifications]
       summary: SSE stream đẩy thông báo In-app real-time
       responses:
@@ -601,8 +1095,11 @@ paths:
           content:
             text/event-stream:
               schema: { type: string }
-  /notifications/{id}/read:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /notifications/{id}:
     patch:
+      operationId: patchNotificationsById
       tags: [Notifications]
       security:
         - SessionCookie: []
@@ -613,33 +1110,70 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isRead]
+              additionalProperties: false
+              properties:
+                isRead: { type: boolean }
       responses:
         "200": { description: Đã cập nhật }
-  /notifications/read-all:
-    post:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /notifications/batch:
+    patch:
+      operationId: patchNotificationsBatch
       tags: [Notifications]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Đánh dấu đã đọc tất cả thông báo
+      summary: Đánh dấu đã đọc nhiều thông báo; bỏ trống ids là tất cả
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isRead]
+              additionalProperties: false
+              properties:
+                isRead: { type: boolean, const: true }
+                ids: { type: array, minItems: 1, maxItems: 500, items: { type: string, format: uuid } }
       responses:
         "200": { description: Đã cập nhật }
-
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /chat/quick-prompts:
     get:
+      operationId: getChatQuickPrompts
       tags: [Employee]
       summary: Danh sách câu hỏi gợi mở nhanh cho khung Chat AI
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
       responses:
         "200":
           description: Danh sách câu hỏi gợi ý
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /chat/sessions:
     get:
+      operationId: getChatSessions
       tags: [Employee]
       summary: Danh sách phiên chat AI của nhân viên hiện tại
       parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
         - name: visibility
           in: query
           schema: { $ref: "#/components/schemas/ChatVisibility" }
@@ -649,20 +1183,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     post:
+      operationId: postChatSessions
       tags: [Employee]
       security:
         - SessionCookie: []
           CsrfHeader: []
       summary: Tạo phiên chat AI PRIVATE mới (độc lập ngữ cảnh)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "201":
           description: Phiên chat mới được tạo
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /chat/sessions/{id}:
     get:
+      operationId: getChatSessionsById
       tags: [Employee]
       summary: Xem chi tiết tin nhắn của phiên chat thuộc sở hữu
       parameters:
@@ -677,7 +1223,10 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionDetailResponse" }
         "403": { description: Anti-IDOR Forbidden }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     patch:
+      operationId: patchChatSessionsById
       tags: [Employee]
       security:
         - SessionCookie: []
@@ -688,13 +1237,27 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              additionalProperties: false
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
       responses:
         "200":
           description: Đã cập nhật tiêu đề
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     delete:
+      operationId: deleteChatSessionsById
       tags: [Employee]
       security:
         - SessionCookie: []
@@ -708,14 +1271,19 @@ paths:
       responses:
         "204": { description: Đã xóa vĩnh viễn }
         "409": { description: ERR-CHAT-003 Không thể xóa phiên đã gửi TLV }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /chat/sessions/{id}/messages:
     post:
+      operationId: postChatSessionsByIdMessages
       tags: [Employee]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Gửi tin nhắn -> Pre-filter 5 nhóm -> Stream SSE phản hồi AI hoặc SOS 2 bước
+      summary: Gửi tin nhắn -> Lọc Nhóm 1 (D31) -> Stream SSE phản hồi AI hoặc SOS 2 bước
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
         - name: id
           in: path
           required: true
@@ -736,9 +1304,14 @@ paths:
           content:
             text/event-stream:
               schema: { type: string }
-        "422": { description: ERR-CHAT-001 (Nhóm 2-5) hoặc ERR-CHAT-002 (Vượt 50 lượt) }
+        "422": { description: ERR-CHAT-002 Vượt 50 lượt }
+        "409": { description: ERR-CHAT-005 Phiên không còn PRIVATE }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /chat/sessions/{id}/submit:
     post:
+      operationId: postChatSessionsByIdSubmit
       tags: [Employee]
       security:
         - SessionCookie: []
@@ -764,8 +1337,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /chat/sessions/{id}/retract:
     post:
+      operationId: postChatSessionsByIdRetract
       tags: [Employee]
       security:
         - SessionCookie: []
@@ -783,9 +1360,12 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionResponse" }
         "409": { description: ERR-CHAT-004 Đã được TLV đọc hoặc là ca SOS }
-
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /assessments:
     post:
+      operationId: postAssessments
       tags: [Employee]
       security:
         - SessionCookie: []
@@ -809,14 +1389,22 @@ paths:
                   minItems: 12
                   maxItems: 12
                   items: { type: integer, minimum: 0, maximum: 6 }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "201":
           description: Đã nộp bài vào hồ sơ TLV chính
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AssessmentCreatedResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /employee/progress:
     get:
+      operationId: getEmployeeProgress
       tags: [Employee]
       summary: Xem hồ sơ đợt hiện tại (trạng thái gửi, Lời khuyên TLV, Lịch hẹn, Kế hoạch, Check-in) & tiền sử đợt cũ chỉ đọc
       responses:
@@ -825,14 +1413,18 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /employee/plans/{planId}/checkins:
     post:
+      operationId: postEmployeePlansByPlanIdCheckins
       tags: [Employee]
       security:
         - SessionCookie: []
           CsrfHeader: []
       summary: Gửi cập nhật tiến trình (Check-in) cho kế hoạch đang mở
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
         - name: planId
           in: path
           required: true
@@ -853,9 +1445,14 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/dashboard:
     get:
+      operationId: getPsychologistDashboard
       tags: [Psychologist]
       summary: Bảng điều khiển TLV (KPI 4 thẻ, banner SOS, danh sách hồ sơ TLV chính & ca SOS định tuyến dự phòng)
       responses:
@@ -864,18 +1461,28 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /psychologist/cases:
     get:
+      operationId: getPsychologistCases
       tags: [Psychologist]
       summary: Danh sách hồ sơ phụ trách (chỉ vai trò TLV chính)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
       responses:
         "200":
           description: Danh sách hồ sơ
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CaseListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}:
     get:
+      operationId: getPsychologistCasesByCaseId
       tags: [Psychologist]
       summary: Chi tiết hồ sơ độc lập + thông tin SĐT/Email liên hệ + tiền sử đợt cũ chỉ đọc
       parameters:
@@ -890,12 +1497,15 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
         "403": { description: Không phải TLV chính phụ trách }
-  /psychologist/sos/{escalationId}:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /psychologist/sos-escalations/{id}:
     get:
+      operationId: getPsychologistSosEscalationsById
       tags: [Psychologist]
       summary: Xem duy nhất phiên SOS định tuyến (TLV chính hoặc TLV dự phòng) + SĐT/Email khẩn
       parameters:
-        - name: escalationId
+        - name: id
           in: path
           required: true
           schema: { type: string, format: uuid }
@@ -905,15 +1515,38 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /psychologist/sos/{escalationId}/acknowledge:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /psychologist/sos-escalations/{id}/accept:
     post:
+      operationId: postPsychologistSosEscalationsByIdAccept
       tags: [Psychologist]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Xác nhận kiểm tra SOS (CONFIRMED_RISK hoặc FALSE_POSITIVE)
+      summary: Tiếp nhận ca SOS; dừng đồng hồ leo thang, banner đỏ vẫn giữ tới khi có kết luận (D32)
       parameters:
-        - name: escalationId
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Ca ở trạng thái ACCEPTED; gọi lại an toàn
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /psychologist/sos-escalations/{id}/outcome:
+    put:
+      operationId: putPsychologistSosEscalationsByIdOutcome
+      tags: [Psychologist]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Kết luận ca SOS (CONFIRMED_RISK hoặc FALSE_POSITIVE); tắt banner đỏ (D19)
+      parameters:
+        - name: id
           in: path
           required: true
           schema: { type: string, format: uuid }
@@ -932,8 +1565,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}/submissions/{subId}/read:
     post:
+      operationId: postPsychologistCasesByCaseIdSubmissionsBySubIdRead
       tags: [Psychologist]
       security:
         - SessionCookie: []
@@ -950,14 +1587,19 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         "200": { description: Đã đánh dấu đọc & khóa quyền thu hồi }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}/advice:
     post:
+      operationId: postPsychologistCasesByCaseIdAdvice
       tags: [Psychologist]
       security:
         - SessionCookie: []
           CsrfHeader: []
       summary: Gửi Lời khuyên & Nhắn nhủ một chiều cho nhân viên (D17)
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
         - name: caseId
           in: path
           required: true
@@ -966,25 +1608,28 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [content]
-              properties:
-                content: { type: string, minLength: 1, maxLength: 3000 }
+            schema: { $ref: "#/components/schemas/AdviceRequest" }
       responses:
         "201":
           description: Đã gửi lời khuyên
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}/evaluations:
     post:
+      operationId: postPsychologistCasesByCaseIdEvaluations
       tags: [Psychologist]
       security:
         - SessionCookie: []
           CsrfHeader: []
       summary: Lưu Phiếu Đánh giá chuẩn hóa (100% định lượng, đồng bộ ẩn danh)
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
         - name: caseId
           in: path
           required: true
@@ -1012,8 +1657,14 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}/appointment:
     put:
+      operationId: putPsychologistCasesByCaseIdAppointment
       tags: [Psychologist]
       security:
         - SessionCookie: []
@@ -1035,8 +1686,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}/plan:
     put:
+      operationId: putPsychologistCasesByCaseIdPlan
       tags: [Psychologist]
       security:
         - SessionCookie: []
@@ -1058,8 +1713,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}/notes:
     put:
+      operationId: putPsychologistCasesByCaseIdNotes
       tags: [Psychologist]
       security:
         - SessionCookie: []
@@ -1081,8 +1740,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}/archive:
     post:
+      operationId: postPsychologistCasesByCaseIdArchive
       tags: [Psychologist]
       security:
         - SessionCookie: []
@@ -1100,8 +1763,11 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
         "422": { description: ERR-CASE-001 Chưa có Phiếu Đánh giá chuẩn hóa }
-  /psychologist/employees/{empId}/invite-assessment:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /psychologist/employees/{id}/assessment-invitations:
     post:
+      operationId: postPsychologistEmployeesByIdAssessmentInvitations
       tags: [Psychologist]
       security:
         - SessionCookie: []
@@ -1113,28 +1779,68 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/InviteAssessmentRequest" }
       parameters:
-        - name: empId
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: id
           in: path
           required: true
           schema: { type: string, format: uuid }
       responses:
-        "200": { description: Đã gửi lời mời }
-  /psychologist/employees/{empId}/reissue-invite:
+        "201": { description: Đã gửi lời mời }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /psychologist/employees/{id}/invitations:
     post:
+      operationId: createEmployeeInvitation
       tags: [Psychologist]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Cấp lại mã mời kích hoạt 72h cho nhân viên PENDING
+      summary: Tâm lý viên chính cấp mã mời mới 72 giờ cho nhân viên PENDING mình phụ trách
       parameters:
-        - name: empId
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
-        "200": { description: Đã cấp mã mới }
+        "201":
+          description: Đã gửi mã mới qua email
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvitationResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "ERR-COMMON-403 Không phụ trách nhân viên này; trả giống hệt khi nhân viên không tồn tại"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "409":
+          description: "ERR-ADM-004 Tài khoản không còn PENDING"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /psychologist/erasure-requests:
+    get:
+      operationId: getPsychologistErasureRequests
+      tags: [Psychologist]
+      summary: Yêu cầu xóa sớm được giao cho mình (M3)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Danh sách yêu cầu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/erasure-requests/{reqId}/execute:
     post:
+      operationId: postPsychologistErasureRequestsByReqIdExecute
       tags: [Psychologist]
       security:
         - SessionCookie: []
@@ -1151,9 +1857,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /manager/scopes:
     get:
+      operationId: getManagerScopes
       tags: [Manager]
       summary: Danh sách Phòng ban / Khối được gán cho Quản lý
       responses:
@@ -1162,8 +1871,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /manager/dashboard/overview:
     get:
+      operationId: getManagerDashboardOverview
       tags: [Manager]
       summary: Dashboard Thống kê Định lượng Ẩn danh (k-anonymity từng ô + ẩn bù, Zero Free-text)
       parameters:
@@ -1193,8 +1905,11 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DashboardOverviewResponse" }
         "422": { description: ERR-MGR-001 Lọc WEEK/CUSTOM ở cấp Phòng ban/Khối }
-  /manager/dashboard/export:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /manager/dashboard-exports:
     post:
+      operationId: postManagerDashboardExports
       tags: [Manager]
       security:
         - SessionCookie: []
@@ -1207,33 +1922,41 @@ paths:
             schema: { $ref: "#/components/schemas/ExportRequest" }
       responses:
         "200": { description: File PDF hoặc CSV ẩn danh }
-
-  /admin/sos-monitor:
-    get:
-      tags: [Admin]
-      summary: Giám sát ca SOS quá hạn leo thang (KHÔNG nội dung, KHÔNG danh tính)
-      responses:
-        "200":
-          description: Danh sách trạng thái chờ leo thang
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /admin/users:
     get:
+      operationId: listUsers
       tags: [Admin]
-      summary: Danh sách nhân sự hệ thống
+      summary: Danh sách tài khoản
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Search"
+        - { name: sort, in: query, description: "Danh sách phân cách bằng dấu phẩy, tiền tố - là giảm dần. Cho phép: fullName, email, createdAt", schema: { type: string, default: "fullName" } }
+        - { name: role, in: query, schema: { $ref: "#/components/schemas/UserRole" } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/UserStatus" } }
+        - { name: departmentId, in: query, schema: { $ref: "#/components/schemas/Uuid" } }
+        - { name: psychologistId, in: query, description: "Nhân viên có Tâm lý viên này ở vai chính hoặc dự phòng", schema: { $ref: "#/components/schemas/Uuid" } }
       responses:
         "200":
           description: Danh sách tài khoản
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/AdminUserListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     post:
+      operationId: createUser
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Tạo nhân sự lẻ & gán TLV chính + dự phòng
+      summary: Tạo một tài khoản & gửi mã mời 72 giờ
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -1241,59 +1964,223 @@ paths:
             schema: { $ref: "#/components/schemas/CreateUserRequest" }
       responses:
         "201":
-          description: Đã tạo tài khoản & gửi mã mời 72h
+          description: Đã tạo tài khoản PENDING
+          headers: { Location: { $ref: "#/components/headers/Location" } }
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-        "422": { description: ERR-AUTH-005 Vi phạm tách vai trò hoặc trùng TLV }
+              schema: { $ref: "#/components/schemas/AdminUserResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "ERR-ADM-001 Email đã tồn tại, hoặc Idempotency-Key dùng lại với nội dung khác"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          description: "ERR-AUTH-005 Vai trò hoặc phân công không hợp lệ, hoặc ERR-COMMON-422"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /admin/users/{id}:
+    get:
+      operationId: getUser
+      tags: [Admin]
+      summary: Chi tiết tài khoản
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Chi tiết tài khoản
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUserResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     patch:
+      operationId: updateUser
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Cập nhật thông tin nhân sự, phòng ban, trạng thái vắng mặt TLV
+      summary: Cập nhật thông tin, phòng ban, trạng thái vắng mặt của Tâm lý viên
+      parameters:
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/UpdateUserRequest" }
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
       responses:
         "200":
           description: Đã cập nhật
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /admin/users/import/preview:
+              schema: { $ref: "#/components/schemas/AdminUserResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-002 Tài khoản đã kích hoạt nên không đổi được vai trò hoặc Tâm lý viên tại đây"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          description: "ERR-AUTH-005 hoặc ERR-COMMON-422"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /admin/users/{id}/deactivate:
     post:
+      operationId: deactivateUser
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Kiểm thử (Dry-run) file CSV/Excel Import nhân sự hàng loạt
+      summary: Khóa tài khoản nghỉ việc; gọi lại an toàn
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Tài khoản ở trạng thái DEACTIVATED. Không cho biết người đó có hồ sơ tâm lý hay không
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUserResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-AUTH-006 Tâm lý viên còn người phụ trách, hoặc ERR-ADM-003 tự khóa mình / khóa Quản trị cuối cùng"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/users/{id}/reactivate:
+    post:
+      operationId: reactivateUser
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Mở lại tài khoản của người quay lại làm việc (D35); gọi lại an toàn
+      parameters:
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
-          multipart/form-data:
-            schema: { $ref: "#/components/schemas/ImportRequest" }
+          application/json:
+            schema: { $ref: "#/components/schemas/ReactivateUserRequest" }
       responses:
         "200":
-          description: Kết quả kiểm lỗi từng dòng
+          description: Tài khoản về PENDING & đã gửi mã mời mới. Hồ sơ cũ vẫn đóng băng
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /admin/users/import/commit:
+              schema: { $ref: "#/components/schemas/AdminUserResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-002 Tài khoản đang ACTIVE"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          description: "ERR-AUTH-005 hoặc ERR-COMMON-422"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /admin/users/{id}/unlock:
     post:
+      operationId: unlockUser
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Xác nhận Import nhân sự hàng loạt & gửi mã mời 72h
+      summary: Gỡ khóa đăng nhập tạm 15 phút; gọi lại an toàn
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Không còn khóa tạm
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUserResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/users/{id}/invitations:
+    post:
+      operationId: createUserInvitation
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Cấp mã mời mới 72 giờ & hủy mã cũ
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Đã gửi mã mới qua email
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvitationResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-004 Tài khoản không còn PENDING"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/users/{id}/manager-scopes:
+    put:
+      operationId: replaceManagerScopes
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Thay toàn bộ phạm vi xem Dashboard của Quản lý (D34)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplaceManagerScopesRequest" }
+      responses:
+        "200":
+          description: Phạm vi hiện tại
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagerScopesResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-002 Tài khoản không phải MANAGER"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/user-imports:
+    post:
+      operationId: createUserImport
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Tải tệp CSV/XLSX lên & kiểm lỗi từng dòng, chưa tạo tài khoản
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -1301,148 +2188,637 @@ paths:
             schema: { $ref: "#/components/schemas/ImportRequest" }
       responses:
         "201":
-          description: Đã tạo hàng loạt
+          description: Đã kiểm tra; status là READY hoặc INVALID
+          headers: { Location: { $ref: "#/components/headers/Location" } }
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /admin/users/handover:
+              schema: { $ref: "#/components/schemas/UserImportResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/user-imports/{id}:
+    get:
+      operationId: getUserImport
+      tags: [Admin]
+      summary: Xem kết quả kiểm tra tệp import
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Trạng thái lượt import
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserImportResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/user-imports/{id}/commit:
     post:
+      operationId: commitUserImport
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Chuyển giao / nâng quyền TLV chính & dự phòng
+      summary: Tạo toàn bộ tài khoản trong tệp & gửi mã mời; một dòng lỗi thì không tạo ai; gọi lại an toàn
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Đã tạo toàn bộ tài khoản
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserImportResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-005 Lượt import còn lỗi, đã hết hạn, hoặc dữ liệu đã thay đổi từ lúc kiểm tra"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/handovers:
+    post:
+      operationId: createHandover
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Chuyển giao Tâm lý viên chính/dự phòng, lẻ hoặc hàng loạt; được hết hoặc không gì cả
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/HandoverRequest" }
       responses:
-        "200":
+        "201":
           description: Đã chuyển giao & ghi Audit Log
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /admin/users/{id}/deactivate:
-    post:
-      tags: [Admin]
-      security:
-        - SessionCookie: []
-          CsrfHeader: []
-      summary: Khóa tài khoản nhân viên nghỉ việc (Offboarding 12 tháng)
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
-      responses:
-        "200":
-          description: Đã khóa & đóng băng hồ sơ
+              schema: { $ref: "#/components/schemas/HandoverResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "ERR-ADM-006 Người nhận đang giữ vai còn lại của một số nhân viên; details liệt kê từng người"
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-        "409": { description: ERR-AUTH-006 Còn nhân sự phụ trách chưa chuyển giao }
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          description: "ERR-AUTH-005 Người nhận không phải Tâm lý viên đang ACTIVE, hoặc ERR-COMMON-422"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /admin/departments:
     get:
+      operationId: listDepartments
       tags: [Admin]
       summary: Danh sách phòng ban
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Search"
+        - { name: sort, in: query, description: "Danh sách phân cách bằng dấu phẩy, tiền tố - là giảm dần. Cho phép: code, name, createdAt", schema: { type: string, default: "name" } }
+        - { name: groupId, in: query, schema: { $ref: "#/components/schemas/Uuid" } }
+        - { name: isActive, in: query, schema: { type: boolean } }
       responses:
         "200":
           description: Danh sách phòng ban
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/DepartmentListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     post:
+      operationId: createDepartment
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
       summary: Tạo phòng ban
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/NamedEntityRequest" }
+            schema: { $ref: "#/components/schemas/CreateDepartmentRequest" }
       responses:
         "201":
           description: Đã tạo
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "ERR-ADM-007 Mã đã được dùng cho phòng ban hoặc Khối"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/departments/{id}:
     patch:
+      operationId: updateDepartment
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Cập nhật / vô hiệu hóa phòng ban
+      summary: Cập nhật hoặc vô hiệu hóa phòng ban
+      parameters:
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [id]
-              properties:
-                id: { type: string, format: uuid }
-                name: { type: string, maxLength: 120 }
-                isActive: { type: boolean }
-      responses: { "200": { description: Đã cập nhật } }
+            schema: { $ref: "#/components/schemas/UpdateDepartmentRequest" }
+      responses:
+        "200":
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-007 Trùng mã, hoặc ERR-ADM-008 còn nhân sự chưa nghỉ"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /admin/department-groups:
     get:
+      operationId: listDepartmentGroups
       tags: [Admin]
-      summary: Danh sách Khối phòng ban (D16)
+      summary: Danh sách Khối (D16)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Search"
+        - { name: sort, in: query, description: "Danh sách phân cách bằng dấu phẩy, tiền tố - là giảm dần. Cho phép: code, name, createdAt", schema: { type: string, default: "name" } }
+        - { name: isActive, in: query, schema: { type: boolean } }
       responses:
         "200":
           description: Danh sách Khối
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/DepartmentGroupListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     post:
+      operationId: createDepartmentGroup
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Tạo Khối phòng ban
+      summary: Tạo Khối
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/NamedEntityRequest" }
+            schema: { $ref: "#/components/schemas/CreateDepartmentGroupRequest" }
       responses:
         "201":
           description: Đã tạo
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/DepartmentGroupResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "ERR-ADM-007 Mã đã được dùng cho phòng ban hoặc Khối"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/department-groups/{id}:
     patch:
+      operationId: updateDepartmentGroup
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Cập nhật / vô hiệu hóa Khối phòng ban
+      summary: Cập nhật hoặc vô hiệu hóa Khối
+      parameters:
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [id]
-              properties:
-                id: { type: string, format: uuid }
-                name: { type: string, maxLength: 120 }
-                isActive: { type: boolean }
-      responses: { "200": { description: Đã cập nhật } }
+            schema: { $ref: "#/components/schemas/UpdateDepartmentGroupRequest" }
+      responses:
+        "200":
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DepartmentGroupResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-007 Trùng mã, hoặc ERR-ADM-008 còn phòng ban đang hoạt động"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/system-configs:
+    get:
+      operationId: listSystemConfigs
+      tags: [Admin]
+      summary: Danh sách tham số vận hành
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - { name: sort, in: query, description: "Danh sách phân cách bằng dấu phẩy, tiền tố - là giảm dần. Cho phép: key, updatedAt", schema: { type: string, default: "key" } }
+      responses:
+        "200":
+          description: Danh sách tham số
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SystemConfigListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/system-configs/{key}:
+    put:
+      operationId: replaceSystemConfig
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Thay giá trị một tham số vận hành
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, pattern: "^[a-z0-9_]+$" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReplaceSystemConfigRequest" }
+      responses:
+        "200":
+          description: Đã cập nhật & ghi Audit Log
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SystemConfigResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-009 Tham số chỉ đổi được khi triển khai"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/sos-hotlines:
+    get:
+      operationId: listSosHotlines
+      tags: [Admin]
+      summary: Danh sách đường dây nóng, gồm cả mục đang tắt
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - { name: sort, in: query, description: "Danh sách phân cách bằng dấu phẩy, tiền tố - là giảm dần. Cho phép: sortOrder, label", schema: { type: string, default: "sortOrder" } }
+        - { name: isActive, in: query, schema: { type: boolean } }
+      responses:
+        "200":
+          description: Danh sách đường dây nóng
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SosHotlineListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      operationId: createSosHotline
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Thêm đường dây nóng
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSosHotlineRequest" }
+      responses:
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SosHotlineResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/sos-hotlines/{id}:
+    patch:
+      operationId: updateSosHotline
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Sửa hoặc tắt đường dây nóng
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateSosHotlineRequest" }
+      responses:
+        "200":
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SosHotlineResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-010 Phải còn ít nhất một đường dây nóng đang bật"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [Admin]
+      summary: Nhật ký bảo mật & quản trị (chỉ đọc)
+      description: "Không trả các sự kiện tâm lý (có hồ sơ, gửi phiên chat, SOS), vì chỉ riêng việc ai có sự kiện đó đã lộ người đang được hỗ trợ."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - { name: sort, in: query, description: "Danh sách phân cách bằng dấu phẩy, tiền tố - là giảm dần. Cho phép: createdAt", schema: { type: string, default: "-createdAt" } }
+        - { name: category, in: query, schema: { type: string, enum: [SECURITY, ADMINISTRATION] } }
+        - { name: actionCode, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: actorId, in: query, schema: { $ref: "#/components/schemas/Uuid" } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: Danh sách nhật ký
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditLogListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/banned-keywords:
+    get:
+      operationId: getAdminBannedKeywords
+      tags: [Admin]
+      summary: Danh sách từ cấm (M2)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Từ cấm
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      operationId: postAdminBannedKeywords
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Thêm từ cấm (M2)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Từ cấm
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/banned-keywords/{id}:
+    patch:
+      operationId: patchAdminBannedKeywordsById
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Sửa hoặc tắt từ cấm (M2)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: Từ cấm
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/quick-prompts:
+    get:
+      operationId: getAdminQuickPrompts
+      tags: [Admin]
+      summary: Danh sách câu hỏi mẫu (M2)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Câu hỏi mẫu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      operationId: postAdminQuickPrompts
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Thêm câu hỏi mẫu (M2)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Câu hỏi mẫu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/quick-prompts/{id}:
+    patch:
+      operationId: patchAdminQuickPromptsById
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Sửa hoặc tắt câu hỏi mẫu (M2)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: Câu hỏi mẫu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/fortune-quotes:
+    get:
+      operationId: getAdminFortuneQuotes
+      tags: [Admin]
+      summary: Danh sách câu luận quẻ (M4)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Câu luận quẻ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      operationId: postAdminFortuneQuotes
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Thêm câu luận quẻ (M4)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Câu luận quẻ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/fortune-quotes/{id}:
+    patch:
+      operationId: patchAdminFortuneQuotesById
+      tags: [Admin]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Sửa hoặc tắt câu luận quẻ (M4)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: Câu luận quẻ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/sos-escalations:
+    get:
+      operationId: getAdminSosEscalations
+      tags: [Admin]
+      summary: Giám sát ca SOS quá hạn leo thang (KHÔNG nội dung, KHÔNG danh tính)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Danh sách trạng thái chờ leo thang
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /admin/erasure-requests:
     get:
+      operationId: getAdminErasureRequests
       tags: [Admin]
       summary: Danh sách Yêu cầu Xóa sớm (không nội dung hồ sơ)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
       responses:
         "200":
           description: Danh sách yêu cầu
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     post:
+      operationId: postAdminErasureRequests
       tags: [Admin]
       security:
         - SessionCookie: []
@@ -1453,71 +2829,66 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ErasureRequestCreate" }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "201":
           description: Đã tạo ERASURE_REQUEST
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /admin/config/{section}:
-    get:
-      tags: [Admin]
-      summary: Đọc cấu hình động (banned-keywords | quick-prompts | fortune-quotes | sos-hotlines | system-params)
-      parameters:
-        - name: section
-          in: path
-          required: true
-          schema: { type: string }
-      responses:
-        "200":
-          description: Giá trị cấu hình
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-    put:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /admin/erasure-requests/{id}:
+    patch:
+      operationId: patchAdminErasureRequestsById
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Cập nhật cấu hình động
+      summary: Đổi Tâm lý viên thực hiện yêu cầu xóa sớm (M3)
+      parameters:
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ConfigUpdateRequest" }
-      parameters:
-        - name: section
-          in: path
-          required: true
-          schema: { type: string }
+            schema:
+              type: object
+              required: [assignedPsychologistId]
+              properties:
+                assignedPsychologistId: { type: string, format: uuid }
       responses:
         "200":
-          description: Đã cập nhật & ghi Audit Log
+          description: Đã cập nhật
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /admin/audit-logs:
-    get:
-      tags: [Admin]
-      summary: Tra cứu nhật ký kiểm toán hệ thống (chỉ đọc, không chứa nội dung chat)
-      responses:
-        "200":
-          description: Danh sách bản ghi audit
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
-
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /relax/certificates:
     get:
+      operationId: getRelaxCertificates
       tags: [Games]
       summary: Danh sách chứng chỉ thư giãn 1 phút cá nhân
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
       responses:
         "200":
           description: Danh sách chứng chỉ
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     post:
+      operationId: postRelaxCertificates
       tags: [Games]
       security:
         - SessionCookie: []
@@ -1528,21 +2899,33 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/RelaxCertificateRequest" }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "201":
           description: Đã cấp chứng chỉ
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
     delete:
+      operationId: deleteRelaxCertificates
       tags: [Games]
       security:
         - SessionCookie: []
           CsrfHeader: []
       summary: Xóa lịch sử chứng chỉ cá nhân
-      responses: { "204": { description: Đã xóa } }
+      responses:
+        "204": { description: Đã xóa }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /games/dear-little-me/consent:
-    post:
+    put:
+      operationId: putGamesDearLittleMeConsent
       tags: [Games]
       security:
         - SessionCookie: []
@@ -1554,8 +2937,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /games/dear-little-me/quota:
     get:
+      operationId: getGamesDearLittleMeQuota
       tags: [Games]
       summary: Số lượt tạo ảnh AI còn lại hôm nay (mặc định 3 lượt/ngày)
       responses:
@@ -1564,8 +2950,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-  /games/dear-little-me/generate:
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /games/dear-little-me/images:
     post:
+      operationId: postGamesDearLittleMeImages
       tags: [Games]
       security:
         - SessionCookie: []
@@ -1576,8 +2965,10 @@ paths:
         content:
           multipart/form-data:
             schema: { $ref: "#/components/schemas/DearLittleMeGenerateRequest" }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
-        "200":
+        "201":
           description: Signed URL ảnh kết quả (hết hạn <= 15 phút)
           content:
             application/json:
@@ -1585,18 +2976,48 @@ paths:
         "403": { description: ERR-GAME-001 Chưa đồng thuận riêng D7 }
         "429": { description: ERR-GAME-002 Hết 3 lượt/ngày }
         "503": { description: ERR-GAME-003 Lỗi AI (đã hoàn quota) }
-  /games/fortune/bank:
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /games/dear-little-me/images/{id}:
     get:
+      operationId: getGamesDearLittleMeImagesById
+      tags: [Games]
+      summary: Tải ảnh kết quả bằng URL đã ký, chỉ chính chủ, tối đa 15 phút (D29)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - { name: exp, in: query, required: true, schema: { type: integer } }
+        - { name: sig, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Ảnh kết quả
+          content:
+            image/png: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /games/fortune/quotes:
+    get:
+      operationId: getGamesFortuneQuotes
       tags: [Games]
       summary: Lấy ngân hàng 46 câu luận quẻ theo 4 nhóm
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
       responses:
         "200":
           description: 46 câu luận quẻ
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/stats:
     get:
+      operationId: getGamesSecretGardenStats
       tags: [Games]
       summary: Đếm số hoa đang nở real-time & hạn mức trồng/đáp còn lại trong ngày
       responses:
@@ -1605,8 +3026,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /games/secret-garden/flowers:
     post:
+      operationId: postGamesSecretGardenFlowers
       tags: [Games]
       security:
         - SessionCookie: []
@@ -1617,6 +3041,8 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/FlowerCreateRequest" }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "201":
           description: Đã gieo xuống vườn
@@ -1624,8 +3050,14 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
         "429": { description: ERR-GAME-004 Đạt giới hạn 3 hoa/ngày }
+        "422": { description: ERR-GAME-006 Dính từ cấm Nhóm 2-5 hoặc thông tin liên hệ; ERR-GAME-007 dính Nhóm 1 (mở khối SOS) }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /games/secret-garden/flowers/random:
     get:
+      operationId: getGamesSecretGardenFlowersRandom
       tags: [Games]
       summary: Hái ngẫu nhiên 1 bông hoa VISIBLE (tuyệt đối không trả author_id)
       responses:
@@ -1634,28 +3066,45 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /games/secret-garden/my-flowers:
     get:
+      operationId: getGamesSecretGardenMyFlowers
       tags: [Games]
       summary: Lịch sử hoa của chính nhân viên (gồm trạng thái AUTO_HIDDEN nếu bị ẩn)
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
       responses:
         "200":
           description: Danh sách hoa đã trồng
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/my-inbox:
     get:
+      operationId: getGamesSecretGardenMyInbox
       tags: [Games]
       summary: Hộp thư lời đáp ẩn danh cho hoa của mình & lời đáp đã gửi
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
       responses:
         "200":
           description: Hộp thư lời đáp
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/flowers/{id}:
     delete:
+      operationId: deleteGamesSecretGardenFlowersById
       tags: [Games]
       security:
         - SessionCookie: []
@@ -1666,14 +3115,19 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
-      responses: { "204": { description: Đã xóa bông hoa } }
+      responses:
+        "204": { description: Đã xóa bông hoa }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/flowers/{id}/heart:
-    post:
+    put:
+      operationId: putGamesSecretGardenFlowersByIdHeart
       tags: [Games]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Toggle thả tim (tối đa 1 tim/người/hoa)
+      summary: Thả tim; gọi lại vẫn là 1 tim
       parameters:
         - name: id
           in: path
@@ -1685,8 +3139,33 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      operationId: deleteGamesSecretGardenFlowersByIdHeart
+      tags: [Games]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Bỏ tim; gọi lại vẫn là không có tim
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Đã cập nhật lượt tim
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/flowers/{id}/replies:
     post:
+      operationId: postGamesSecretGardenFlowersByIdReplies
       tags: [Games]
       security:
         - SessionCookie: []
@@ -1698,6 +3177,7 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/ReplyCreateRequest" }
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
         - name: id
           in: path
           required: true
@@ -1709,8 +3189,14 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
         "429": { description: ERR-GAME-004 Vượt giới hạn }
+        "422": { description: ERR-GAME-006 Dính từ cấm Nhóm 2-5 hoặc thông tin liên hệ; ERR-GAME-007 dính Nhóm 1 (mở khối SOS) }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /games/secret-garden/reports:
     post:
+      operationId: postGamesSecretGardenReports
       tags: [Games]
       security:
         - SessionCookie: []
@@ -1721,10 +3207,16 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ReportCreateRequest" }
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
-        "200":
+        "201":
           description: Đã ghi nhận báo cáo
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GenericObjectResponse" }
         "403": { description: ERR-GAME-005 Đang bị tạm khóa quyền báo cáo 7 ngày }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }

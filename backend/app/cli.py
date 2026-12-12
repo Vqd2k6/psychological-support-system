@@ -1,0 +1,73 @@
+"""Lệnh vận hành: python -m app.cli seed | create-admin."""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from typing import Annotated
+
+import typer
+from pydantic import TypeAdapter, ValidationError
+
+from app.container import Container, build_container
+from app.core.config import get_settings
+from app.core.schemas import Email
+from app.modules.configuration.public import seed_defaults
+from app.modules.workforce.public import AdminExistsError, bootstrap_admin
+
+cli = typer.Typer(no_args_is_help=True, add_completion=False)
+
+
+def _run[T](job: Callable[[Container], Awaitable[T]]) -> T:
+    async def main() -> T:
+        container = build_container(get_settings(), pooled=False)
+        try:
+            return await job(container)
+        finally:
+            await container.close()
+
+    return asyncio.run(main())
+
+
+@cli.command()
+def seed() -> None:
+    """Nạp tham số vận hành và đường dây nóng mặc định còn thiếu. Chạy lại nhiều lần được."""
+
+    async def job(container: Container) -> None:
+        async with container.session_factory() as db:
+            await seed_defaults(db)
+
+    _run(job)
+    typer.echo("Đã nạp dữ liệu khởi tạo.")
+
+
+@cli.command("create-admin")
+def create_admin(
+    email: Annotated[str, typer.Option(help="Email công ty của Quản trị")],
+    full_name: Annotated[str, typer.Option(help="Họ tên")],
+) -> None:
+    """Tạo Quản trị chờ kích hoạt và in mã mời ra màn hình."""
+    try:
+        address = TypeAdapter(Email).validate_python(email)
+    except ValidationError:
+        typer.echo("Email không đúng định dạng.", err=True)
+        raise typer.Exit(2) from None
+    name = full_name.strip()
+    if not 1 <= len(name) <= 150:
+        typer.echo("Họ tên phải có từ 1 đến 150 ký tự.", err=True)
+        raise typer.Exit(2)
+
+    async def job(container: Container) -> str:
+        async with container.session_factory() as db:
+            issued = await bootstrap_admin(db, container.accounts, email=address, full_name=name)
+            return issued.code
+
+    try:
+        code = _run(job)
+    except AdminExistsError:
+        typer.echo("Email này đã thuộc một tài khoản khác hoặc đã kích hoạt.", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(f"Mã mời: {code}")
+    typer.echo(f"Kích hoạt trong 72 giờ tại: {get_settings().public_base_url}/activate")
+
+
+if __name__ == "__main__":
+    cli()

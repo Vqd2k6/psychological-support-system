@@ -1,0 +1,126 @@
+[project]
+name = "workwell-backend"
+version = "1.0.0"
+description = "WorkWell backend (modular monolith, FastAPI + Celery)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "aiosmtplib>=5.1.3",
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "asyncpg>=0.32.0",
+    "celery>=5.4,<6",
+    "cryptography>=51.0.1",
+    "fastapi>=0.168.0",
+    "openpyxl>=3.1.5",
+    # kombu dùng gói này cho Redis nhưng không khai báo.
+    "packaging>=26.4",
+    "pydantic-settings>=2.16.4",
+    "pydantic[email]>=2.14.4",
+    "python-multipart>=0.0.34",
+    "redis>=8.2.0",
+    "sqlalchemy[asyncio]>=2.0,<2.1",
+    "typer>=0.29.3",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "celery-types>=0.26.0",
+    "httpx>=0.29.0",
+    "import-linter>=2.17",
+    "jsonschema>=4.26.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "rfc3339-validator>=0.1.4",
+    "ruamel-yaml>=0.19.1",
+    "ruff>=0.17.7",
+    "testcontainers[postgres,redis]>=4.15.0",
+    "types-jsonschema>=4.26.0.20261006",
+    "types-openpyxl>=3.1.5.20261204",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "SIM", "RUF", "PT", "DTZ"]
+# RUF001-003: chuỗi và chú thích tiếng Việt dùng ký tự ngoài ASCII là chủ ý.
+# B008: Depends()/Query() trong chữ ký hàm là cách dùng chuẩn của FastAPI.
+ignore = ["RUF001", "RUF002", "RUF003", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"alembic/versions/**" = ["E501"]
+"tests/**" = ["S101", "S105", "S106", "S107", "S603", "S607", "S608"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+packages = ["app"]
+
+[[tool.mypy.overrides]]
+module = ["testcontainers.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning:testcontainers.*"]
+
+# Ranh giới kiến trúc ở docs/10 mục 2: vi phạm thì CI báo lỗi.
+[tool.importlinter]
+root_packages = ["app"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Module tầng trên chỉ gọi tầng dưới"
+type = "layers"
+layers = [
+    "app.asgi | app.cli | app.workers.tasks",
+    "app.main",
+    "app.container",
+    "app.modules.workforce",
+    "app.modules.organization | app.modules.cases",
+    "app.modules.identity",
+    "app.modules.configuration | app.modules.notifications",
+    "app.modules.audit",
+    "app.core",
+]
+
+[[tool.importlinter.contracts]]
+name = "Các lớp trong một module"
+type = "layers"
+containers = [
+    "app.modules.audit",
+    "app.modules.configuration",
+    "app.modules.notifications",
+    "app.modules.identity",
+    "app.modules.organization",
+    "app.modules.cases",
+    "app.modules.workforce",
+]
+layers = [
+    "(router)",
+    "(public)",
+    "(handover) | (imports)",
+    "(service)",
+    "(accounts) | (views)",
+    "(repository)",
+    "(models)",
+]
+
+# Luật "module khác chỉ được vào qua public.py" nằm ở tests/test_architecture.py.
+[[tool.importlinter.contracts]]
+name = "Router không truy vấn cơ sở dữ liệu"
+type = "forbidden"
+source_modules = ["app.modules.*.router"]
+forbidden_modules = ["sqlalchemy", "app.modules.*.repository", "app.modules.*.models"]
+allow_indirect_imports = true

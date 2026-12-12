@@ -1,6 +1,6 @@
 # 02. Quy trình Nghiệp vụ & Luồng Hệ thống (Business Processes & Workflows)
 
-> **Mã tài liệu:** `WW-WF-02` | **Phiên bản:** `1.4` *(đồng bộ D1–D30)* | **Liên kết:** [← 01. BRD Tổng quan](./01_BRD_Tong_Quan_Du_An.md) · [Mục lục](./README.md) · [03. SRS Phân hệ Chính →](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)
+> **Mã tài liệu:** `WW-WF-02` | **Phiên bản:** `1.5` *(đồng bộ D1–D38)* | **Liên kết:** [← 01. BRD Tổng quan](./01_BRD_Tong_Quan_Du_An.md) · [Mục lục](./README.md) · [03. SRS Phân hệ Chính →](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)
 
 Tài liệu này mô tả chi tiết **8 luồng nghiệp vụ End-to-End** của hệ thống **WorkWell**, đóng vai trò cầu nối giữa yêu cầu nghiệp vụ (BRD) và đặc tả chức năng (SRS) / thiết kế kỹ thuật.
 
@@ -9,12 +9,13 @@ Tài liệu này mô tả chi tiết **8 luồng nghiệp vụ End-to-End** củ
 ## 1. Luồng 1: Khởi tạo Nhân sự, Gán Tâm lý viên & Kích hoạt Tài khoản (Onboarding)
 
 ### 1.1. Mô tả nghiệp vụ
-1. **Quản trị** tạo tài khoản nhân viên mới (tạo lẻ hoặc Import hàng loạt từ file CSV/Excel) với các thông tin bắt buộc: Họ tên, Email công ty, Phòng ban, **Số điện thoại & Email liên hệ riêng** (tùy chọn — phục vụ liên lạc khẩn ca nặng, D17), và **gán cứng Tâm lý viên chính + Tâm lý viên dự phòng** (hai người khác nhau, đều là nhân sự nội bộ đang `ACTIVE`). Nếu người đó đồng thời là trưởng phòng/quản lý, Quản trị gán thêm vai trò `MANAGER` và phạm vi phòng ban/Khối được xem Dashboard.
+1. **Quản trị** tạo tài khoản nhân viên mới (tạo lẻ hoặc Import hàng loạt từ file CSV/Excel) với các thông tin bắt buộc: Họ tên, Email công ty, Phòng ban, **Số điện thoại & Email liên hệ riêng** (tùy chọn — phục vụ liên lạc khẩn ca nặng, D17), và **gán cứng Tâm lý viên chính + Tâm lý viên dự phòng** (hai người khác nhau, đều là nhân sự nội bộ đang `ACTIVE`). Mỗi tài khoản đúng **một vai trò** (`D33`); trưởng phòng/ban lãnh đạo cần xem Dashboard được cấp tài khoản `MANAGER` riêng với phạm vi phòng ban, Khối hoặc toàn công ty (`D34`).
 2. Hệ thống tự động tạo **Mã mời kích hoạt dùng 1 lần** (`WW-XXXXXXXXXX`) có hiệu lực **72 giờ** gắn duy nhất với địa chỉ email đó, đồng thời gửi email kích hoạt ngay lập tức tới nhân viên.
 3. Nhân viên truy cập Trang chủ WorkWell, chọn **"Tôi có mã mời"**, nhập Email công ty + Mã mời + Đặt mật khẩu mới ($\ge 12$ ký tự).
 4. Nhân viên bắt buộc đọc và tích xác nhận **Điều khoản Bảo mật & Cách xử lý thông tin** (trong đó nêu rõ quyền riêng tư phiên chat nội bộ, phạm vi gửi Tâm lý viên, vai trò của Tâm lý viên dự phòng, nguyên tắc không dùng dữ liệu để kỷ luật, **Ngoại lệ an toàn SOS Nhóm 1 (có bước AI xác nhận, không thu hồi, không theo dõi 24/7)**, việc Trợ lý AI dùng mô hình ngôn ngữ bên ngoài không lưu/không huấn luyện, và việc **Khu vườn bí mật không có chức năng tra ngược tác giả**).
 5. Khi kích hoạt thành công: mã mời được vô hiệu hóa (`used = true`), tài khoản chuyển trạng thái `ACTIVE`, hệ thống ghi Audit Log thời điểm đồng thuận (`consent_at`) và tự động tạo phiên đăng nhập vào Cổng Nhân viên.
-6. Trường hợp mã mời hết hạn (sau 72 giờ) mà nhân viên chưa kích hoạt, Quản trị hoặc Tâm lý viên phụ trách có thể bấm **"Tạo mã mời mới"** (vô hiệu hóa mã cũ và cấp mã 72 giờ mới).
+6. **Nhân viên quay lại làm việc (`D35`):** Quản trị bấm **"Mở lại tài khoản"** trên tài khoản `DEACTIVATED`, chọn phòng ban và hai Tâm lý viên. Tài khoản về `PENDING`, mật khẩu và đồng thuận cũ bị xóa, hệ thống gửi mã mời mới và nhân viên kích hoạt lại từ bước 3. Hồ sơ cũ vẫn đóng băng, không tự mở ra cho ai.
+7. Trường hợp mã mời hết hạn (sau 72 giờ) mà nhân viên chưa kích hoạt, Quản trị hoặc Tâm lý viên phụ trách có thể bấm **"Tạo mã mời mới"** (vô hiệu hóa mã cũ và cấp mã 72 giờ mới).
 
 ### 1.2. Sơ đồ tuần tự (Sequence Diagram)
 
@@ -27,7 +28,7 @@ sequenceDiagram
     actor EMP as "Nhân viên"
 
     ADM->>SYS: "Tạo tài khoản / Import CSV (Email, Phòng ban, TLV chính + TLV dự phòng, phạm vi Quản lý nếu có)"
-    SYS->>SYS: "Kiểm tra trùng email, phòng ban, TLV chính != dự phòng, cấm ADMIN+PSYCHOLOGIST"
+    SYS->>SYS: "Kiểm tra trùng email, phòng ban, TLV chính != dự phòng, đúng một vai trò"
     SYS->>SYS: "Tạo User (PENDING) + Mã mời 1 lần (hạn 72h)"
     SYS->>MAIL: "Gửi Email kích hoạt tức thì (nội dung trung tính)"
     MAIL-->>EMP: "Nhận Email chứa đường dẫn & Mã mời"
@@ -49,19 +50,18 @@ sequenceDiagram
 
 ### 2.1. Mô tả nghiệp vụ
 1. Nhân viên mở phân hệ **Trò chuyện với AI**, chọn tạo phiên chat mới (hoặc tiếp tục một phiên đang ở trạng thái **Lưu nội bộ**). **Mỗi phiên chat độc lập hoàn toàn về ngữ cảnh** (AI không tự lấy trí nhớ từ phiên cũ) và giới hạn an toàn tối đa **50 lượt nhắn/phiên** (D17). Hệ thống hiển thị thông điệp minh bạch vai trò AI và các **câu hỏi gợi mở mẫu** để nhân viên dễ bắt đầu.
-2. Ở mỗi lượt nhân viên gửi tin nhắn, hệ thống thực thi **Bộ lọc An toàn & Từ cấm 5 nhóm** **trước** khi chuyển ngữ cảnh sang mô hình AI:
+2. Ở mỗi lượt nhân viên gửi tin nhắn, hệ thống chạy **Bộ lọc An toàn Nhóm 1** (`D31`) **trước** khi chuyển ngữ cảnh sang mô hình AI:
    - **Trường hợp A — Dính Từ khóa Nhóm 1 (Tự hại / Nguy cơ an toàn) — bước sơ lọc:**
      - Tạm dừng luồng hội thoại AI ngay lập tức; phiên chuyển `SOS_PENDING_CONFIRM`.
      - **Hiển thị ngay** màn hình **Hỗ trợ trực tiếp khẩn cấp (SOS)** gồm số cấp cứu **115**, **Đường dây nóng Ngày Mai (`0963.061.414` — 13:00–20:30 Thứ 4–CN)**, thông báo dịu dàng + miễn trừ WorkWell không theo dõi 24/7 và thông điệp trung thực về thời điểm Tâm lý viên phản hồi (trong giờ làm việc kế tiếp nếu ngoài giờ).
      - **AI xác nhận ngữ cảnh (D2):** bộ phân loại AI đánh giá toàn bộ phiên: `HIGH_RISK` / `LOW_RISK` / `UNCERTAIN`.
        - `HIGH_RISK` (hoặc `UNCERTAIN`/AI lỗi theo cấu hình mặc định `SEND_TO_PSYCHOLOGIST`): **kích hoạt Ngoại lệ an toàn** — phiên `SOS_ESCALATED`, gắn vào hồ sơ đang mở của **Tâm lý viên chính** *(hoặc tự sinh hồ sơ độc lập mới nếu hồ sơ cũ đã lưu trữ, D18)*, chuyển **toàn bộ đoạn chat** kèm cờ **Ưu tiên khẩn cấp (SOS)**, phát **In-app real-time** + **tối đa 01 Email khẩn tức thì cho mỗi cấp nhận trên phiên SOS** (chỉ chứa liên kết đăng nhập, D14 & D19; tin nhắn bổ sung trong cùng phiên chỉ cập nhật real-time vào hồ sơ + In-app để tránh spam). Phiên này bị khóa thu hồi.
        - `LOW_RISK`: phiên trả về `PRIVATE`, **không gửi gì cho Tâm lý viên**; nhân viên vẫn thấy khối SOS và có thể tiếp tục chat; ghi sự kiện ẩn danh `SOS_KEYWORD_DISMISSED` (không nội dung).
-     - **Leo thang (D3, xem 2.3):** TLV chính chưa mở sau X phút giờ làm việc -> TLV dự phòng -> vẫn chưa mở -> Quản trị chỉ nhận thông báo **không nội dung**. Khi TLV mở kiểm tra sẽ chọn **Xác nhận kiểm tra SOS** (`CONFIRMED_RISK` hoặc `FALSE_POSITIVE`, D19).
+     - **Leo thang (D3, xem 2.3):** TLV chính chưa **tiếp nhận** sau X phút giờ làm việc -> TLV dự phòng -> vẫn chưa ai tiếp nhận -> Quản trị chỉ nhận thông báo **không nội dung**. TLV bấm **"Tiếp nhận"** thì đồng hồ dừng (`D32`); sau khi kiểm tra thì chọn **Xác nhận kiểm tra SOS** (`CONFIRMED_RISK` hoặc `FALSE_POSITIVE`, D19).
      - Ghi nhận bộ đếm thống kê ẩn danh (tăng lượt phiên; số liệu SOS thực tế loại trừ `FALSE_POSITIVE`; **tuyệt đối không gửi tên nhân viên hay nội dung chat sang Quản trị/Quản lý**).
-   - **Trường hợp B — Dính Từ khóa Nhóm 2, 3, 4, 5 (Xúc phạm, Thô tục, 18+/Bạo lực, Spam/Lừa đảo):**
-     - Không chặn cứng gây phản cảm; hiển thị nhắc nhở nhẹ nhàng *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* và giữ nguyên nội dung để nhân viên sửa lại trước khi gửi.
-   - **Trường hợp C — Tin nhắn hợp lệ:**
+   - **Trường hợp B — Không khớp Nhóm 1:**
      - AI phản hồi theo đúng 6 bước tham vấn và 5 khung lý thuyết trong [04_SRS_Tro_Ly_AI_Va_An_Toan.md](./04_SRS_Tro_Ly_AI_Va_An_Toan.md).
+     - Từ ngữ Nhóm 2–5 **không bị chặn** trong Chat AI (`D31`), để nhân viên kể được chuyện mình bị xúc phạm, bạo hành hay nợ nần.
 3. Sau khi trò chuyện, Nhân viên có **2 lựa chọn quản lý phiên**:
    - **Lưu trữ nội bộ cá nhân (`PRIVATE`):** Lưu trong lịch sử riêng của nhân viên; nhân viên có thể xem lại, tiếp tục trò chuyện hoặc **xóa vĩnh viễn (`hard delete`)** bất kỳ lúc nào. Khi xóa vĩnh viễn, số đếm lượt tự vấn ẩn danh trong kỳ thống kê vẫn được bảo toàn.
    - **Gửi cho Tâm lý viên phụ trách (`SUBMITTED`):** Hệ thống hiển thị hộp thoại xác nhận đồng thuận nêu rõ toàn bộ cuộc trò chuyện sẽ được chuyển tới Tâm lý viên phụ trách (tên Tâm lý viên hiển thị rõ) và không thể chỉnh sửa sau khi gửi. Khi xác nhận:
@@ -74,7 +74,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     Start(["Nhân viên mở phiên Chat AI"]) --> Input["Nhân viên nhập tin nhắn / Chọn câu hỏi gợi ý"]
-    Input --> Filter{"Kiểm tra Bộ lọc Từ cấm 5 nhóm"}
+    Input --> Filter{"Kiểm tra từ khóa Nhóm 1 (D31)"}
 
     Filter -->|"Khớp từ khóa Nhóm 1 (sơ lọc)"| SOS1["Tạm dừng Chat AI & Hiện NGAY khối SOS (115 / Ngày Mai) + thông điệp thời điểm phản hồi"]
     SOS1 --> SOSP["Trạng thái SOS_PENDING_CONFIRM"]
@@ -89,10 +89,7 @@ flowchart TD
     Resume -->|"Có"| Input
     Resume -->|"Kết thúc"| EndNode(["Kết thúc phiên"])
 
-    Filter -->|"Dính Nhóm 2-5"| Warn["Hiện nhắc nhở nhẹ nhàng yêu cầu điều chỉnh câu chữ"]
-    Warn --> Input
-
-    Filter -->|"An toàn / Hợp lệ"| AIResp["AI phản hồi theo 6 bước tham vấn & Guardrails"]
+    Filter -->|"Không khớp Nhóm 1"| AIResp["AI phản hồi theo 6 bước tham vấn & Guardrails"]
     AIResp --> Continue{"Nhân viên tiếp tục chat hay kết thúc?"}
     Continue -->|"Tiếp tục chat"| Input
     Continue -->|"Kết thúc / Chọn hành động"| Choice{"Nhân viên chọn lưu trữ hay gửi đi?"}
@@ -114,18 +111,20 @@ flowchart TD
 - Đồng hồ **tính theo giờ làm việc** (`working_hours` mặc định **Thứ 2 – Thứ 6, `08:00–12:00` & `13:30–17:30` giờ VN `UTC+7`**, cấu hình được); **X = 30 phút** làm việc (cấu hình được, **đã chốt `D23`**). Ngoài giờ làm việc: email SOS vẫn gửi ngay nhưng đồng hồ chỉ chạy từ đầu ca kế tiếp; khối SOS nói rõ thời điểm phản hồi.
 - TLV dự phòng chỉ thấy đúng phiên SOS được định tuyến; chỉ có quyền đầy đủ khi Quản trị đánh dấu TLV chính vắng/chuyển giao (ghi Audit Log).
 - Quản trị chỉ nhận thông báo "có ca khẩn chưa xử lý" — không tên, không nội dung, không mã phiên suy ra được danh tính.
-- **Rủi ro đã chấp nhận:** ngoài giờ làm việc có thể không ai mở ca tới đầu ca kế tiếp.
+- **Chỉ thao tác "Tiếp nhận" mới dừng đồng hồ (`D32`).** Mở trang xem mà không bấm thì đồng hồ vẫn chạy, để ca không bị bỏ quên khi người xem rời máy. Ca đã tiếp nhận nhưng chưa có kết luận vẫn giữ banner đỏ.
+- **Rủi ro đã chấp nhận:** ngoài giờ làm việc có thể không ai tiếp nhận ca tới đầu ca kế tiếp.
 
 ```mermaid
 stateDiagram-v2
     [*] --> PendingAIConfirm: "Khớp từ khóa Nhóm 1"
     PendingAIConfirm --> Dismissed: "AI xác nhận LOW_RISK (trả về PRIVATE)"
     PendingAIConfirm --> SentToPrimary: "AI xác nhận HIGH_RISK/UNCERTAIN/lỗi -> gửi TLV chính (Email chỉ link)"
-    SentToPrimary --> Acknowledged: "TLV chính mở ca"
+    SentToPrimary --> Accepted: "TLV chính bấm Tiếp nhận -> dừng đồng hồ"
     SentToPrimary --> PrimaryEscalated: "Quá X phút giờ làm việc hoặc TLV chính vắng -> gửi TLV dự phòng"
-    PrimaryEscalated --> Acknowledged: "TLV dự phòng mở ca"
+    PrimaryEscalated --> Accepted: "TLV chính/dự phòng bấm Tiếp nhận"
     PrimaryEscalated --> AdminNotified: "Quá thêm X phút giờ làm việc -> thông báo KHÔNG nội dung cho Quản trị"
-    AdminNotified --> Acknowledged: "TLV chính/dự phòng mở ca"
+    AdminNotified --> Accepted: "TLV chính/dự phòng bấm Tiếp nhận"
+    Accepted --> Acknowledged: "Kết luận CONFIRMED_RISK / FALSE_POSITIVE -> tắt banner đỏ"
     Dismissed --> [*]
     Acknowledged --> [*]
 ```
@@ -163,8 +162,8 @@ Hệ thống áp dụng mô hình **Hồ sơ độc lập theo từng đợt h�
 - Khi Tâm lý viên bấm **Lưu trữ (`ARCHIVED`)**, hồ sơ đó **đóng cứng vĩnh viễn ở chế độ chỉ đọc** (không khôi phục mở lại; vẫn tra cứu được tiền sử các đợt trước). Nếu về sau nhân viên gửi vấn đề mới, hệ thống **tự động sinh mã Hồ sơ độc lập mới** cho đợt mới.
 
 Các giai đoạn trong vòng đời 1 Hồ sơ độc lập:
-1. **Khởi tạo & Tiếp nhận (`PENDING_REVIEW`):** Tự động sinh mã hồ sơ đợt mới (nếu chưa có hồ sơ mở) khi nhân viên gửi phiên chat AI (thường hoặc `SOS_ESCALATED`) hoặc nộp bài Tự đánh giá (hoặc TLV chủ động mở đợt mời đánh giá). Các ca `SOS_ESCALATED` chưa xác nhận được ghim ưu tiên đỏ trên cùng bảng điều khiển.
-2. **Đọc & Xác nhận kiểm tra SOS (`REVIEWED`):** Tâm lý viên đọc toàn văn phiên chat (kèm AI Signal Summary tham khảo) hoặc báo cáo 2+12 câu, bấm **"Đánh dấu đã đọc"** (khóa quyền thu hồi của nhân viên). Với phiên `SOS_ESCALATED`, Tâm lý viên thực hiện **"Xác nhận kiểm tra SOS"** chọn `CONFIRMED_RISK` (xác nhận nguy cơ thật — chủ động liên hệ qua **SĐT/Email liên hệ** trên hồ sơ nếu cần) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ, dừng leo thang & loại trừ khỏi số liệu SOS thực tế trên Dashboard, D19).
+1. **Khởi tạo & Tiếp nhận (`PENDING_REVIEW`):** Tự động sinh mã hồ sơ đợt mới (nếu chưa có hồ sơ mở) khi nhân viên gửi phiên chat AI (thường hoặc `SOS_ESCALATED`) hoặc nộp bài Tự đánh giá (hoặc TLV chủ động mở đợt mời đánh giá). Các ca `SOS_ESCALATED` chưa có kết luận được ghim ưu tiên đỏ trên cùng bảng điều khiển.
+2. **Đọc & Xác nhận kiểm tra SOS (`REVIEWED`):** Tâm lý viên đọc toàn văn phiên chat (kèm AI Signal Summary tham khảo) hoặc báo cáo 2+12 câu, bấm **"Đánh dấu đã đọc"** (khóa quyền thu hồi của nhân viên). Với phiên `SOS_ESCALATED`, Tâm lý viên thực hiện **"Xác nhận kiểm tra SOS"** chọn `CONFIRMED_RISK` (xác nhận nguy cơ thật — chủ động liên hệ qua **SĐT/Email liên hệ** trên hồ sơ nếu cần) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ & loại trừ khỏi số liệu SOS thực tế trên Dashboard, D19). Đồng hồ leo thang đã dừng từ lúc bấm "Tiếp nhận" (`D32`).
 3. **Gửi Lời khuyên & Nhắn nhủ + Phiếu Đánh giá chuẩn hóa (D17):**
    - Tâm lý viên có thể gửi ngay **"Lời khuyên & Nhắn nhủ"** một chiều (tùy chọn, không tạo khung chat 1-1) hiển thị tại mục *Tiến trình* của nhân viên — phù hợp cho ca nhẹ hoặc phản hồi nhanh.
    - Tâm lý viên điền **Phiếu Đánh giá chuẩn hóa** (Nhóm vấn đề, Mức độ `L1`–`L5`, Trạng thái tiến triển) để đồng bộ định lượng ẩn danh sang Dashboard của Quản lý. Với ca quá nặng/nghiêm trọng (`L4`/`L5`), Tâm lý viên xem **SĐT & Email liên hệ** của nhân viên ngay trên hồ sơ để chủ động liên lạc trực tiếp ngoài hệ thống.
@@ -228,7 +227,7 @@ flowchart LR
 ## 6. Luồng 6: Tổng hợp & Ẩn danh hóa Dữ liệu Thống kê Dashboard Quản lý
 
 ### 6.1. Mô tả nghiệp vụ
-1. Khi **Quản lý** mở Dashboard và chọn khoảng thời gian và tùy chọn lọc **Phòng ban / Khối** trong phạm vi được gán (`MANAGER_SCOPE`): toàn công ty cho phép **Tuần / Tháng / Quý / Tùy chọn**; lọc Phòng ban/Khối **chỉ cho Tháng / Quý** (D6). Hệ thống truy vấn tầng tổng hợp định lượng (`Aggregation Layer`) — tầng này **tách biệt hoàn toàn** với bảng lưu nội dung chat và ghi chú chuyên môn.
+1. Khi **Quản lý** mở Dashboard và chọn khoảng thời gian và tùy chọn lọc **Phòng ban / Khối** trong phạm vi được gán (`MANAGER_SCOPE`): toàn công ty (chỉ khi được gán `COMPANY`, `D34`) cho phép **Tuần / Tháng / Quý / Tùy chọn**; lọc Phòng ban/Khối **chỉ cho Tháng / Quý** (D6). Hệ thống truy vấn tầng tổng hợp định lượng (`Aggregation Layer`) — tầng này **tách biệt hoàn toàn** với bảng lưu nội dung chat và ghi chú chuyên môn.
 2. Hệ thống tính song song:
    - **Số nhân viên duy nhất (`Unique Employees`)** và **% độ phủ** trên tổng nhân sự đang hoạt động.
    - **Tổng số lượt phiên (`Total Sessions`)** thực hiện tự vấn AI, số lượt gửi Tâm lý viên (tách lượt chủ động vs. cảnh báo SOS tự động) và số bài tự đánh giá nộp lên.
@@ -258,7 +257,7 @@ sequenceDiagram
 ## 7. Luồng 7: Kiểm duyệt Tự động 100% trong Trò chơi *Khu vườn bí mật*
 
 ### 7.1. Mô tả nghiệp vụ
-1. Khi Nhân viên bấm **"Trồng bông hoa"** hoặc **"Gửi lời đáp"** trong *Khu vườn bí mật*, nội dung được chuẩn hóa (bỏ dấu tiếng Việt, xử lý ký tự đặc biệt/lách luật) và đi qua **Bộ lọc Từ cấm 5 nhóm + Regex thông tin liên hệ** (URL, email, số điện thoại $\ge 8$ chữ số):
+1. Khi Nhân viên bấm **"Trồng bông hoa"** hoặc **"Gửi lời đáp"** trong *Khu vườn bí mật*, nội dung được chuẩn hóa theo [04 §6.1](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) (so khớp có phân biệt dấu, xử lý lách luật) và đi qua **Bộ lọc Từ cấm 5 nhóm + Regex thông tin liên hệ** (URL, email, số điện thoại $\ge 8$ chữ số):
    - **Dính Nhóm 1 (Tự hại):** Chặn lưu vào vườn, hiện popup dịu dàng *"Có vẻ bạn đang trải qua khoảng thời gian khó khăn. Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!"* kèm nút mở màn hình **Hỗ trợ ngay (SOS)**. **Không định danh và không gửi cảnh báo từ trò chơi.**
    - **Dính Nhóm 2–5 hoặc Regex liên hệ:** Chặn lưu, hiện nhắc nhở nhẹ *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"*.
    - **Hợp lệ:** Lưu bông hoa/lời đáp vào CSDL dưới dạng ẩn danh (chỉ lưu `author_user_id` ở backend để quản lý *Lịch sử hoa đã trồng*, *Hộp thư lời đáp* và chặn báo cáo trùng; **không bao giờ trả danh tính ra API hiển thị; không vai trò nào có chức năng tra ngược tác giả** — D9).
