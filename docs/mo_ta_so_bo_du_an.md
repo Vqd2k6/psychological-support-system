@@ -38,4 +38,4 @@ Toàn bộ đặc tả nghiệp vụ và yêu cầu hệ thống chuẩn Busines
 5. [04_SRS_Tro_Ly_AI_Va_An_Toan.md](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) — Đặc tả Trợ lý hội thoại AI, 5 khung học thuyết tâm lý, ngân hàng câu hỏi & bộ lọc từ cấm 5 nhóm.
 6. [05_SRS_Thu_Gian_Va_Tro_Choi.md](./05_SRS_Thu_Gian_Va_Tro_Choi.md) — Đặc tả 3 bài thư giãn 1 phút (chứng chỉ PNG) và 6 trò chơi giải trí tâm lý (*Dear Little Me*, *Blend Your Mood*, *Gieo quẻ*, *Khu vườn bí mật*, *Bản đồ năng lượng*, *Khu vườn nhỏ*).
 7. [06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) — Mô hình dữ liệu khái niệm (ERD), Ma trận phân quyền RBAC & Yêu cầu phi chức năng (NFR).
-8. [drive.md](./drive.md) — Đường dẫn kho tài liệu nguồn gốc trên Google Drive.
+8. [drive.md](./hcmou/drive.md) — Đường dẫn kho tài liệu nguồn gốc trên Google Drive.

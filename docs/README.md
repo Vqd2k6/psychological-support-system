@@ -13,7 +13,7 @@ Chào mừng đến với kho tài liệu đặc tả chính thức của dự �
 | **Ngày lập** | 12/12/2026 |
 | **Vai trò biên soạn** | Senior Business Analyst (BA) |
 | **Trạng thái** | Đã thống nhất phạm vi nghiệp vụ; còn các giả định BA cần Stakeholder xác nhận và câu hỏi pháp lý (xem [01 mục 8](./01_BRD_Tong_Quan_Du_An.md)) |
-| **Tài liệu nguồn đầu vào** | `PPT - Idea Web.pdf`, `WorkWell-prototype-cap-nhat.html`, `TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf` (xem [drive.md](./drive.md)) |
+| **Tài liệu nguồn đầu vào** | `PPT - Idea Web.pdf`, `WorkWell-prototype-cap-nhat.html`, `TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf` (xem [drive.md](./hcmou/drive.md)) |
 
 ---
 

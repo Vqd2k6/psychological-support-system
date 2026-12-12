@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorkWell</title>
+
+<style>
+:root{--bg:#F7F7F1;--shell:#FFFEFA;--line:#E9E9DF;--ink:#44574B;--mut:#66766A;--sage:#E8F0E7;--sage2:#EFF4E9;--green:#4F7358;--deep:#3E5C46;--onbtn:#fff;--peach:#F8EEE7;--peachT:#7A5A47;--lav:#F1ECF6;--lavT:#6B5A82;--yel:#F8F0D9;--yelT:#75642F;--blue:#EDF3F5;--blueT:#4F6B7C;--sos:#A23B5B;--sosbg:#FDE6EE;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141A16;--shell:#1B231E;--line:#2D3A31;--ink:#E6EFE8;--mut:#A9BAAE;--sage:#26352B;--sage2:#223027;--green:#8DBF98;--deep:#BFE0C6;--onbtn:#14201A;--peach:#3A2E28;--peachT:#E8C9B6;--lav:#31293D;--lavT:#D2C3E6;--yel:#3A3520;--yelT:#E6D79A;--blue:#22313A;--blueT:#B7D0DE;--sos:#F4A9C0;--sosbg:#432838}}
+:root[data-theme="dark"]{--bg:#141A16;--shell:#1B231E;--line:#2D3A31;--ink:#E6EFE8;--mut:#A9BAAE;--sage:#26352B;--sage2:#223027;--green:#8DBF98;--deep:#BFE0C6;--onbtn:#14201A;--peach:#3A2E28;--peachT:#E8C9B6;--lav:#31293D;--lavT:#D2C3E6;--yel:#3A3520;--yelT:#E6D79A;--blue:#22313A;--blueT:#B7D0DE;--sos:#F4A9C0;--sosbg:#432838}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 'Nunito','Segoe UI',system-ui,sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}
+.shell{max-width:1160px;margin:28px auto;background:var(--shell);border:1px solid var(--line);border-radius:24px;overflow:clip;min-height:850px}
+header{background:var(--sage);padding:18px 28px 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:var(--shell);display:grid;place-items:center;font-size:24px}
+.brand strong{font-size:25px;color:var(--deep);letter-spacing:-.5px;line-height:1.1;display:block}.brand small{color:var(--mut);font-size:13px}
+.demo{background:var(--shell);color:var(--deep);padding:5px 12px;border-radius:30px;font-size:12px;font-weight:800}
+.sw{margin-top:16px;max-width:400px;display:flex;background:var(--line);padding:4px;border-radius:14px}
+.sw a{flex:1;text-align:center;padding:9px 12px;border-radius:11px;color:var(--mut);font-weight:800;text-decoration:none}
+.sw a.on{background:var(--shell);color:var(--deep)}
+main{padding:30px 36px;min-height:600px}
+.eyebrow{font-size:13px;font-weight:700;color:var(--mut)}
+h1{font-size:30px;line-height:1.25;color:var(--deep);margin:6px 0 8px}h2{font-size:21px;color:var(--deep);margin:4px 0 8px}h3{font-size:17px;color:var(--deep);margin:0 0 10px}
+.sub{color:var(--mut);margin:0}.hint{font-size:13px;color:var(--mut);line-height:1.55}
+.hero{margin-top:22px;border-radius:22px;background:var(--sage2);padding:22px;display:grid;grid-template-columns:1fr .85fr;gap:22px;align-items:center}
+.hero-art{min-height:190px;border-radius:18px;background:linear-gradient(135deg,var(--sage),var(--yel) 58%,var(--lav));display:grid;place-items:center;font-size:72px}
+.btn{padding:11px 18px;border-radius:13px;background:var(--green);color:var(--onbtn);font-weight:800;min-height:44px}
+.btn:hover{filter:brightness(.96)}.btn.sec{background:var(--shell);color:var(--deep);border:1px solid var(--line)}.btn.soft{background:var(--sage);color:var(--deep)}.btn.sm{padding:8px 14px;min-height:38px;font-size:14px}
+.btn.sos{background:var(--sosbg);color:var(--sos);min-height:38px;padding:7px 14px}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,.tile:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.section-title{font-size:19px;color:var(--deep);margin:30px 0 14px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tile{border-radius:18px;padding:18px;text-align:left;min-height:168px;display:flex;flex-direction:column;gap:8px;transition:.18s;border:0}
+.tile:hover{transform:translateY(-3px)}
+.tile .em{width:42px;height:42px;background:var(--shell);border-radius:13px;display:grid;place-items:center;font-size:22px}
+.tile b{font-size:16px}.tile small{font-size:13px;line-height:1.5}.tile .go{font-size:13px;font-weight:800;margin-top:auto}
+.peach{background:var(--peach);color:var(--peachT)}.blue{background:var(--blue);color:var(--blueT)}.lav{background:var(--lav);color:var(--lavT)}.yel{background:var(--yel);color:var(--yelT)}
+.pc{margin-top:18px;background:var(--sage);padding:18px 20px;border-radius:18px}
+.quote{padding:22px 8px 0;color:var(--peachT);font-style:italic}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;gap:12px}
+.panel{background:var(--sage2);border-radius:20px;padding:22px;margin-top:16px}.panel.w{background:var(--shell);border:1px solid var(--line)}.panel.l{background:var(--lav)}.panel.p{background:var(--peach)}.panel.b{background:var(--blue)}
+.field{margin:16px 0}.field label,label.lb{display:block;font-weight:800;color:var(--deep);margin:14px 0 6px}
+.ck{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.ck input{margin-top:6px;width:18px;height:18px;accent-color:var(--green)}
+input[type=text],input[type=email],input[type=datetime-local],textarea,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--shell);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.chatbox{background:var(--blue);border-radius:20px;max-width:760px;overflow:hidden}
+.chathead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:11px 18px;border-bottom:1px solid var(--line);color:var(--deep)}
+.assessment-actions{display:flex;gap:6px;flex-wrap:wrap}
+.assessment-actions:empty,.assessment-review:empty{display:none}
+.assessment-review{max-width:760px}
+.assessment-review summary{cursor:pointer;color:var(--deep);font-weight:800}
+.chatlog{padding:4px 18px;max-height:clamp(155px,calc(100dvh - 660px),490px);overflow-y:auto;scrollbar-gutter:stable;scrollbar-color:var(--mut) transparent}
+.chatlog:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.bubble{background:var(--shell);border-radius:16px;padding:12px 15px;color:var(--ink);margin:10px 0;max-width:90%;overflow-wrap:anywhere;white-space:pre-wrap}
+.bubble.me{background:var(--sage);margin-left:auto}
+.chatfrom{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.chatform{border-top:1px solid var(--line);padding:12px 18px 14px}
+.chatform label.lb{margin:0 0 6px}
+.chatrow{display:flex;align-items:flex-end;gap:10px}
+.chatrow textarea{min-width:0;min-height:70px;max-height:180px}
+.chatrow textarea,.chatrow button{scroll-margin-bottom:100px}
+.chatform .hint{margin:6px 0 0}
+.chatbox .sosbox{margin:8px 18px 16px}
+.sosbox a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.chatnote{max-width:760px;margin:10px 0 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}.stat{padding:18px;border-radius:17px;background:var(--sage2)}.stat:nth-child(2){background:var(--peach)}.stat strong{display:block;font-size:30px;color:var(--green)}
+.case{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:var(--shell)}.ct{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pill{border-radius:30px;padding:4px 12px;font-size:12px;font-weight:800;background:var(--sage);color:var(--deep);display:inline-block}.pill.warn{background:var(--yel);color:var(--yelT)}.pill.info{background:var(--blue);color:var(--blueT)}
+.bar{height:10px;border-radius:10px;background:var(--sage);overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--green);border-radius:10px}
+.gc{border-radius:20px;padding:20px}.gg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+.art{font-size:70px;text-align:center;padding:24px;background:var(--shell);border-radius:18px;margin:12px 0}
+.bn{position:sticky;bottom:0;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;background:var(--shell);overflow-x:auto}
+.bn a{flex:1;min-width:66px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-size:12px;text-decoration:none;padding:4px 2px;border-radius:12px}
+.bn a span{font-size:20px}.bn a.on{color:var(--deep);font-weight:800;background:var(--sage2)}
+.foot{padding:14px;text-align:center;background:var(--sage2);color:var(--mut);font-size:12px}
+.note{background:var(--sage2);border-radius:14px;padding:14px;color:var(--mut);font-size:13px;margin-top:16px}
+.sosbox{background:var(--sosbg);color:var(--ink);border-radius:18px;padding:18px 20px;margin-bottom:20px}
+.toast{position:sticky;top:8px;z-index:5;max-width:540px;margin:0 auto 14px;background:var(--deep);color:var(--shell);padding:11px 18px;border-radius:14px;font-size:14px}
+.mail{background:var(--shell);border:2px dashed var(--line);border-radius:14px;padding:14px;font-size:14px;margin-top:12px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.br{width:130px;height:130px;border-radius:50%;background:var(--shell);border:3px solid var(--green);margin:22px auto;display:grid;place-items:center;text-align:center;font-size:14px}
+@media (prefers-reduced-motion:no-preference){.br{animation:br 10s ease-in-out infinite}}
+@keyframes br{0%,100%{transform:scale(.7)}40%{transform:scale(1.25)}}
+@media (max-width:760px){.shell{margin:0;border-radius:0;border:0}.hero{grid-template-columns:1fr}.hero-art{min-height:130px;order:-1}.tiles{grid-template-columns:repeat(2,1fr)}main{padding:22px 16px}h1{font-size:25px}header{padding:16px}.stats{grid-template-columns:1fr}}
+@media (max-width:520px){
+  .chat-page header .top{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px}
+  .chat-page header .brand{gap:8px}
+  .chat-page header .logo{flex:none}
+  .chat-page header .brand small{display:block;font-size:11px;line-height:1.3}
+  .chat-page header .demo{display:none}
+  .chat-page header .sos{font-size:12px;padding-inline:9px}
+  .chat-page .bn a{white-space:nowrap;padding-inline:7px;min-width:max-content}
+  .chatlog{max-height:clamp(140px,calc(100dvh - 678px),350px)}
+}
+.album{background:#f4e9d1;color:#624630}
+.photo{display:grid;place-items:center;aspect-ratio:4/3;background:#fffaf0;border:8px solid #fffaf0;border-bottom-width:22px;box-shadow:0 3px 12px #5c452324;overflow:hidden;font-size:45px}
+.photo img{width:100%;height:100%;object-fit:contain;min-height:0}
+.album textarea{font:italic 18px Georgia,serif}
+.blend-side,.center{text-align:center}
+.blend-jar{isolation:isolate;position:relative;display:grid;place-items:center;margin:auto;width:min(175px,100%);height:205px;overflow:hidden;border:4px solid #64837b;border-radius:18px 18px 48px 48px;background:#f5fcfa}
+.blend-jar.finished{font-size:48px}
+.blend-fill{position:absolute;z-index:-1;bottom:0;left:0;width:100%;transition:height .2s}
+.blend-fruit{align-self:end;padding:15px;font-size:22px}
+.pestle{font-size:50px}
+.fortune{max-width:620px;margin-inline:auto;background:#fff3d3;color:#623d2e}
+.fortune-card{background:#ffe7aa}
+.stamp{display:inline-block;border:2px solid #aa5039;border-radius:7px;padding:5px 10px;color:#8b3e2d;font-weight:bold}
+blockquote{margin:16px 0;padding:14px;border-inline-start:3px solid currentColor;background:#ffffff65;overflow-wrap:anywhere}
+.garden{background:#eaf3d9}
+.energy-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px}
+.energy-map{position:relative;aspect-ratio:1;border-radius:50%;border:2px solid #bed4a9;background:#edf4dd;width:100%;max-width:520px;margin:auto}
+.energy-avatar,.energy-bubble{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;text-align:center}
+.energy-avatar{left:50%;top:50%;font-size:clamp(20px,4vw,44px)}
+.energy-bubble{aspect-ratio:1;border:1px solid #38513f55;border-radius:50%;padding:2px;color:#263c2f;font-size:clamp(7px,1.3vw,13px);font-weight:bold;line-height:1.05;overflow-wrap:anywhere;cursor:pointer}
+.energy-bubble:focus-visible{z-index:2;outline:2px solid #213b2d}
+dialog.panel{width:min(90vw,480px);margin:auto}
+dialog::backdrop{background:#1f342b55}
+#garden-error{margin-block:14px}
+@media(max-width:640px){.energy-layout{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.br,.blend-fill{animation:none!important;transition:none!important}}
+
+
+
+a.tile{text-decoration:none;color:inherit}.narrow{max-width:540px;margin:auto}.facts dt{font-weight:800;margin-top:12px}.facts dd{margin:3px 0 12px;white-space:pre-wrap}.preserve{white-space:pre-wrap;overflow-wrap:anywhere}.ck span{overflow-wrap:anywhere;white-space:pre-wrap}.panel form+form{margin-top:14px}.top .row{margin:0}.chatlog{max-height:54vh}.shell .bn{position:static}.sosbox a{margin-right:4px}
+
+.demo-help{margin-top:20px}.demo-grid .tile{cursor:pointer;text-align:left;width:100%}
+.tiles.demo-grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.quiz-options{border:0;margin:8px 0;padding:0;width:100%;min-width:0}
+.quiz-options legend{padding:0;margin-bottom:12px;font-size:1.12rem;}
+.quiz-topic{display:block;margin-bottom:6px;color:var(--muted,#486159);font-size:.92rem}
+.quiz-options .ck{padding:9px 12px;border:1px solid #d9e6de;border-radius:10px;margin:7px 0;cursor:pointer}
+.quiz-options .ck:has(input:checked){border-color:#4d7764;background:#e9f3ed}
+.quiz-options input{accent-color:#34614e}
+.invite-privacy{margin:20px 0 10px;padding:16px;border:1px solid #d9e6de;border-radius:12px;background:#f6faf7}
+.invite-privacy h3{margin:0 0 8px}
+.invite-privacy ul{margin:0 0 14px;padding-left:20px}
+.invite-privacy li{margin:5px 0}
+.dash-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.dash-tabs [aria-current=page]{background:#34614e;color:white}
+.dash-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin-bottom:18px}
+.dash-stat{display:flex;flex-direction:column;align-items:flex-start;background:#edf5ef;border:1px solid #d9e6de;border-radius:12px;padding:12px 16px;text-decoration:none;color:#214b38}
+.dash-stat strong{font-size:1.6rem;line-height:1}
+.dash-card{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 0;border-bottom:1px solid #d9e6de}
+.dash-card:last-child{border-bottom:0}
+.dash-card p{margin:4px 0}
+
+</style>
+</head>
+<body><div id="app"></div><script>
+const vocabulary={"risk":["tu tu","tu sat","quyen sinh","ket lieu","muon chet","chan song","nhay lau","cat tay","rach tay","uong thuoc ngu","khong muon ton tai","bien mat khoi the gioi","song vo nghia","ket thuc cuoc doi","tram cam nang","tu lam dau ban than","het hy vong","tuyet vong cung cuc","tu tu","tu sat","muon chet","chan song","suicide","kill myself","self harm","end my life","kms","tu hai","khong muon song","muon lam hai ban than","tu lam hai ban than","lam hai nguoi khac","dang bi de doa","muon lam dau ban than"],"other":["ngu ngoc","dan don","oc cho","nao tan","vo dung","phe vat","rac ruoi","can ba","kinh tom","ghe tom","quai vat","do dien","tam than","than kinh","beo phi","xau xi","di hom","thap hen","hen ha","cut di","bien di","chet di","khuat mat","do bo di","khong ai can","dang doi","qua bao","nguyen rua","xui xeo","that bai tham hai","ky thi","phan biet vung mien","phan biet gioi tinh","do nha que","moi ro","dm","dkm","vcl","vai","deo","cac","lon","buoi","dai","di","diem","pho","cho de","khon nan","mat day","suc vat","suc sinh","do cho","thang cho","con cho","bo lao","lao toet","xam lon","xam loz","clm","cmn","cmm","dcm","dkm","fuck","shit","bitch","asshole","bastard","dick","pussy","whore","slut","stfu","wtf","motherfucker","giet nguoi","dam chem","danh dap","bao hanh","mau me","tra tan","khung bo","bom dan","sung ong","danh nhau","tra thu","khieu dam","lam tinh","quan he tinh duc","thu dam","hiep dam","cuong buc","au dam","sex","porn","nude","xxx","jav","kich duc","ga tinh","http","https","www","zalo","telegram","inbox","so dien thoai","sdt","ca do","co bac","tai xiu","lo de","xoc dia","no hu","ban ca","vay tien","boc bat ho","kiem tien online","viec nhe luong cao","dau tu sieu loi nhuan","da cap","lua dao"]};
+;
+function support(){
+ return '<section class="sosbox" id="support" tabindex="-1"><h2>Hỗ trợ trực tiếp</h2><p>Nếu bạn hoặc ai đó đang gặp nguy hiểm, hãy gọi cấp cứu y tế hoặc đến khoa cấp cứu gần nhất. Nếu có thể, nhờ một người bạn tin tưởng ở bên. Tin nhắn trong WorkWell không được theo dõi 24/7.</p><div class="row">'+
+ '<a class="btn sos" href="tel:115">Gọi cấp cứu y tế 115</a>'+
+ '<a class="btn sec" href="tel:+84963061414?oai_link_source=model_response_hotline">Ngày Mai · 963061414</a></div>'+
+ '<p class="hint">Ngày Mai hỗ trợ tinh thần từ 13:00–20:30, thứ Tư đến Chủ nhật. <a href="https://duongdaynongngaymai.vn/?oai_link_source=model_response_hotline" target="_blank" rel="noopener noreferrer">Thông tin đường dây Ngày Mai</a>.</p></section>';
+}
+const openPrompts=[
+ 'Nếu nhìn lại vài tuần gần đây, bạn thấy điều gì đã thay đổi trong cách mình làm việc?',
+ 'Nếu được thay đổi một điều để công việc dễ xoay xở hơn, bạn muốn bắt đầu từ đâu?'
+];
+const questions=[
+ ['Động lực','Tôi vẫn thấy hứng thú với ít nhất một phần công việc của mình.'],
+ ['Động lực','Tôi thấy công việc mình làm có ý nghĩa.'],
+ ['Khối lượng công việc','Tôi có đủ thời gian để làm những việc được ưu tiên.'],
+ ['Khối lượng công việc','Khi có nhiều việc gấp cùng lúc, tôi biết việc nào cần làm trước.'],
+ ['Quyền chủ động','Tôi có thể chủ động chọn cách thực hiện những việc được giao.'],
+ ['Nguồn lực','Tôi có đủ hướng dẫn và công cụ để làm tốt công việc của mình.'],
+ ['Kỳ vọng và ghi nhận','Tôi hiểu thế nào là hoàn thành tốt một việc được giao.'],
+ ['Kỳ vọng và ghi nhận','Tôi nhận được phản hồi giúp mình biết phần nào đã làm tốt.'],
+ ['Môi trường làm việc','Khi gặp vướng mắc, tôi có người để hỏi hoặc nhờ hỗ trợ.'],
+ ['Môi trường làm việc','Tôi thấy thoải mái khi nói với nhóm rằng mình đang gặp khó khăn trong công việc.'],
+ ['Hiệu suất tự cảm nhận','Tôi thường hoàn thành đúng hạn những việc đã thống nhất.'],
+ ['Hiệu suất tự cảm nhận','Tôi thường giữ được chất lượng công việc như mình mong muốn.']
+];
+const answers=['Rất không đồng ý','Không đồng ý','Phân vân','Đồng ý','Rất đồng ý','Chưa đủ thông tin hoặc không áp dụng','Chưa sẵn sàng trả lời'];
+const specialistAccount={id:'workwell-specialist',role:'specialist'};
+let recordCounter=0;
+const stamp=()=>new Date().toISOString();
+const sampleDay=days=>new Date(Date.now()+days*86400000).toISOString().slice(0,10);
+function newCase(name,email,observations) {
+ return {id:'hoso-'+(++recordCounter),name,email,observations,invite:null,activated:false,consentAt:null,accepted:false,stage:'open',
+  open:[],choices:[],support:false,submitted:null,reviewedAt:null,appointment:null,plan:null,notes:'',checkins:[],closed:null,audit:[]};
+}
+function issueCode(record,code) {
+ record.invite={code,expires:Date.now()+72*3600000,used:false};
+ record.audit.unshift({action:'Tạo mã mời',date:stamp()});
+}
+const minh=newCase('Minh','minh@workwell.test','Minh muốn trao đổi về việc thường nhận nhiều đầu việc cùng lúc.');
+issueCode(minh,'WW-MINH-4821');
+const an=newCase('An','an@workwell.test','An cần thống nhất lại đầu việc và thời hạn với nhóm.');
+an.open=['Gần đây mình thường nhận nhiều việc gấp trong cùng một buổi.','Mình muốn thống nhất việc nào cần làm trước.'];
+an.choices=[3,3,1,1,3,3,3,2,3,3,2,3];
+an.activated=true;
+an.accepted=true;
+an.stage='submitted';
+an.submitted=stamp();
+an.appointment={when:sampleDay(3)+'T09:30',details:'Trao đổi ngắn về cách sắp xếp các yêu cầu gấp.'};
+an.plan={goal:'Giảm số lần phải đổi thứ tự công việc trong ngày.',employee:'Ghi lại các đầu việc gấp để cùng chuyên viên xem xét.',
+ specialist:'Giúp An chuẩn bị cách trao đổi khi có nhiều hạn trùng nhau.',review:sampleDay(28)};
+const records=[minh,an];
+let session={user:null};
+let current=null,error='',status='',busy=false,showCompletion=false,auditOpen=false;
+const app=document.getElementById('app');
+const V=Object.create(null),EMP=[],S={sos:false,g:0};
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chatText=value=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').trim();
+const go=route=>location.hash=route;
+const back=(route,label)=>'<a class="btn sec sm" href="#'+route+'">← '+label+'</a>';
+const link=(route,label,kind='soft')=>'<a class="btn '+kind+'" href="#'+route+'">'+label+'</a>';
+const panel=(title,content)=>'<section class="panel"><h2>'+title+'</h2>'+content+'</section>';
+const heading=(title,desc='')=>'<div class="ph"><div><h1>'+title+'</h1>'+(desc?'<p class="sub">'+desc+'</p>':'')+'</div></div>';
+const when=value=>value?new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(value)):'';
+function field(name,label,value='',type='text',required=true) {
+ return '<label class="lb" for="field-'+name+'">'+label+'</label>'+(type==='textarea'?
+  '<textarea id="field-'+name+'" name="'+name+'" maxlength="2000" '+(required?'required':'')+'>'+esc(value)+'</textarea>':
+  '<input id="field-'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+(required?'required':'')+'>');
+}
+async function run(handler,trigger) {
+ if(busy)return;
+ busy=true;
+ const button=trigger?.submitter||trigger?.target?.closest?.('button');
+ if(button)button.disabled=true;
+ try{await handler();}
+ catch(issue){
+  const note=document.getElementById('error');
+  if(note){note.hidden=false;note.textContent=issue.message;note.focus();}
+ }finally{busy=false;if(button?.isConnected)button.disabled=false;}
+}
+function handleForm(event,handler) {
+ event.preventDefault();
+ return run(()=>handler(Object.fromEntries(new FormData(event.target))),event);
+}
+function mark(record,action) {record.audit.unshift({action,date:stamp()});}
+function contentFocus(id) {
+ document.getElementById(id)?.focus({preventScroll:true});
+}
+function renderQuestion() {
+ R();
+ contentFocus('current-question');
+}
+function toHome() {
+ history.replaceState(null,'',location.href.split('#')[0]);
+ showCompletion=false;
+ error='';status='';auditOpen=false;
+ R();
+ scrollTo({top:0});
+}
+function signOut() {
+ if(relaxation)cancelRelaxation(false);
+ session={user:null};
+ current=null;
+ toHome();
+}
+function openSpecialist() {
+ session={user:specialistAccount};
+ current=null;
+ toHome();
+}
+function openEmployee(record) {
+ session={user:{id:'workwell-offline-'+record.id,role:'employee'}};
+ current=record;
+ certificates=readCertificates();
+ toHome();
+}
+function useInvite(data) {
+ if(data.consent!=='yes')throw new Error('Bạn cần đồng ý với cách xử lý thông tin trước khi tiếp tục.');
+ const email=data.email.trim().toLowerCase();
+ const code=data.code.trim().toUpperCase();
+ const record=records.find(item=>item.email===email);
+ if(!record?.invite||record.invite.code!==code)throw new Error('Mã này không khớp với thư điện tử đã nhập. Hãy kiểm tra lại mã dành riêng cho hồ sơ này.');
+ if(record.invite.used||record.invite.expires<=Date.now())throw new Error('Mã mời đã được dùng hoặc đã hết hạn. Nếu từng kích hoạt, bạn có thể tiếp tục từ màn hình chọn vai trò.');
+ record.invite.used=true;
+ record.activated=true;
+ record.consentAt=stamp();
+ mark(record,'Nhân viên đồng ý với cách xử lý thông tin');
+ mark(record,'Nhân viên dùng mã mời');
+ openEmployee(record);
+}
+function demoEntrance() {
+ if(location.hash==='#kich-hoat') return heading('Nhập mã mời của bạn','Dùng địa chỉ thư điện tử và mã mời chuyên viên đã gửi cho bạn.')+
+  panel('Thông tin truy cập','<form onsubmit="handleForm(event,useInvite)">'+field('email','Thư điện tử','','email')+
+  field('code','Mã mời')+
+  '<section class="invite-privacy" aria-labelledby="invite-privacy-title"><h3 id="invite-privacy-title">Bảo mật và sử dụng thông tin</h3><ul id="invite-privacy-details">'+
+  '<li>Mã mời gắn với địa chỉ thư điện tử của bạn và chỉ dùng được một lần. Hãy giữ mã cho riêng mình.</li>'+
+  '<li>Địa chỉ thư điện tử giúp xác định hồ sơ của bạn. Sau khi nộp, toàn bộ câu trả lời xuất hiện trong khu vực Chuyên viên để chuẩn bị buổi trao đổi.</li>'+
+  '<li>Sau khi nộp bài, khu vực Nhân viên hiển thị trạng thái đã nộp và lịch hẹn khi có. Bạn có thể chọn “Chưa sẵn sàng trả lời” với câu trắc nghiệm mà mình muốn để lại.</li>'+
+  '<li>Nội dung bạn nhập được giữ trong phiên mở trang. Khi đóng hoặc tải lại trang, các thay đổi trong phiên này sẽ mất.</li></ul>'+
+  '<label class="ck"><input type="checkbox" value="yes" name="consent" required aria-describedby="invite-privacy-details" onchange="this.form.querySelector(\'button[type=submit]\').disabled=!this.checked"> Tôi đã đọc và đồng ý với cách xử lý thông tin ở trên.</label></section>'+
+  '<div class="row"><button class="btn" type="submit" disabled>Tiếp tục</button>'+link('trang-chu','Quay lại','sec')+'</div></form>');
+ return heading('Chào mừng bạn đến WorkWell','Dùng mã mời để bắt đầu tự đánh giá hoặc mở khu vực chuyên viên để theo dõi hồ sơ hỗ trợ.')+
+  '<div class="tiles demo-grid"><a class="tile" href="#kich-hoat"><span class="em" aria-hidden="true">💬</span><b>Nhân viên</b><small>Nhập mã riêng để bắt đầu bài tự đánh giá.</small></a>'+
+  '<button class="tile" onclick="openSpecialist()"><span class="em" aria-hidden="true">🗂️</span><b>Chuyên viên</b><small>Tạo mã mời, đọc bài đã nộp và đặt lịch trao đổi.</small></button></div>'+
+  (records.filter(item=>item.activated&&item!==an).length?panel('Hồ sơ đã kích hoạt trong phiên này',
+   '<p>Chọn hồ sơ của bạn để tiếp tục từ chỗ đã dừng.</p><div class="row">'+
+   records.filter(item=>item.activated&&item!==an).map(item=>'<button class="btn sec" onclick="openEmployee(records.find(r=>r.id===\''+item.id+'\'))">Tiếp tục với '+esc(item.name)+'</button>').join('')+'</div>'):'');
+}
+function introScreen() {
+ return heading('Trước khi bắt đầu','Bài tự đánh giá có 2 câu trả lời tự do và 12 câu trắc nghiệm về trải nghiệm làm việc.')+
+ panel('Bài làm được gửi thế nào?','<p>Khi bạn nộp bài, toàn bộ câu trả lời sẽ chuyển vào hồ sơ của chuyên viên phụ trách để chuẩn bị buổi trao đổi. Sau đó, màn hình nhân viên chỉ hiển thị trạng thái đã nộp và lịch hẹn khi có.</p>'+
+ '<p>Bạn có thể bỏ qua câu mở hoặc chọn “Chưa sẵn sàng trả lời” ở bất kỳ câu trắc nghiệm nào.</p>'+
+ '<div class="row"><button class="btn" onclick="beginAssessment()">Bắt đầu tự đánh giá</button>'+link('ho-tro','Hỗ trợ ngay','sec')+'</div>');
+}
+function beginAssessment() {current.accepted=true;go('tro-chuyen');R();}
+function employeeHome() {
+ return heading('Chào bạn, hôm nay thế nào?','Bạn có thể tiếp tục bài tự đánh giá hoặc dành một phút nghỉ ngơi trước khi quay lại.')+
+ '<div class="tiles">'+[
+ ['tro-chuyen','💬','Trò chuyện và tự đánh giá','Trả lời vài câu mở, rồi chọn phương án phù hợp với trải nghiệm của bạn.'],
+ ['thu-gian','🌸','Thư giãn và trò chơi','Thử một bài thư giãn ngắn, chơi một trò nhẹ nhàng hoặc xem chứng chỉ của bạn.'],
+ ['tien-trinh','🌱','Lịch hẹn và tiến trình','Xem lịch trao đổi và những việc đã thống nhất với chuyên viên.']
+ ].map(([route,icon,title,desc])=>'<a class="tile" href="#'+route+'"><span class="em" aria-hidden="true">'+icon+'</span><b>'+title+'</b><small>'+desc+'</small></a>').join('')+'</div>';
+}
+function writeOpen(data) {
+ if(current.stage!=='open'||current.support)return;
+ const value=data.answer.trim();
+ if(!value)throw new Error('Bạn có thể viết một câu ngắn hoặc chọn bỏ qua câu này.');
+ const normal=' '+chatText(value).replace(/[^a-z0-9]+/g,' ').trim()+' ';
+ if(vocabulary.risk.some(term=>normal.includes(' '+term+' '))||/\b(t u t u|tutu|tusat|muon tu sat|kill myself|end my life)\b/.test(normal)){
+  current.support=true;
+  R();
+  contentFocus('support');
+  return;
+ }
+ advanceOpen(value);
+}
+function advanceOpen(value) {
+ if(current.stage!=='open'||current.support)return;
+ current.open.push(value);
+ if(current.open.length===openPrompts.length)current.stage='quiz';
+ renderQuestion();
+}
+function choose(data) {
+ if(current.stage!=='quiz')return;
+ if(!Object.hasOwn(data,'option'))throw new Error('Bạn hãy chọn một phương án trước khi tiếp tục.');
+ const answer=Number(data.option);
+ if(!Number.isInteger(answer)||!(answer in answers))throw new Error('Phương án này chưa hợp lệ.');
+ current.choices.push(answer);
+ if(current.choices.length===questions.length)current.stage='ready';
+ renderQuestion();
+}
+function submitAssessment() {
+ if(current.stage!=='ready'||current.choices.length!==questions.length)return;
+ current.submitted=stamp();
+ current.stage='submitted';
+ showCompletion=true;
+ mark(current,'Nhân viên nộp bài tự đánh giá');
+ R();
+}
+function employeeChat() {
+ const d=current;
+ const introductions=['Chào bạn, mình là trợ lý WorkWell. Mình sẽ hỏi hai câu ngắn để hiểu công việc gần đây của bạn. Bạn cứ trả lời theo cách thấy thoải mái.',
+  'Cảm ơn bạn đã dành thời gian nhìn lại. Mình muốn nghe thêm về một thay đổi có thể giúp bạn trong thời gian tới.'];
+ let content='';
+ if(d.stage==='submitted') {
+  content=panel('Bạn đã nộp bài tự đánh giá','<p>Chuyên viên có thể xem bài của bạn trong hồ sơ. Khi lịch trao đổi được ghi nhận, bạn sẽ thấy lịch ở mục Lịch hẹn và tiến trình.</p>'+link('tien-trinh','Xem lịch hẹn và tiến trình'));
+ }else if(d.stage==='ready') {
+  content=panel('Bạn đã đi hết các câu hỏi','<p>Khi bạn chọn Nộp bài, chuyên viên sẽ nhận toàn bộ câu trả lời. Sau bước này, bạn sẽ thấy trạng thái đã nộp.</p><button class="btn" onclick="submitAssessment()">Nộp bài</button>');
+ }else if(d.support) {
+  content=panel('Mình tạm dừng câu hỏi ở đây','<p>Nếu cần, bạn có thể tìm người hỗ trợ trực tiếp trước khi tiếp tục.</p>')+support()+
+  '<button class="btn sec" onclick="current.support=false;renderQuestion()">Tiếp tục khi bạn thấy an toàn</button>';
+ }else if(d.stage==='open') {
+  const i=d.open.length;
+  content='<section class="chatbox"><div class="chathead"><b>Trợ lý WorkWell</b><span class="pill info">Câu mở '+(i+1)+' / '+openPrompts.length+'</span></div>'+
+   '<div class="chatlog"><div class="bubble ai"><p>'+introductions[i]+'</p><p id="current-question" tabindex="-1"><b>'+openPrompts[i]+'</b></p></div></div>'+
+   '<form class="chatform" onsubmit="handleForm(event,writeOpen)">'+field('answer','Bạn muốn kể điều gì?','','textarea')+
+   '<div class="row"><button class="btn">Tiếp tục</button><button class="btn sec" type="button" onclick="advanceOpen(null)">Bỏ qua câu này</button></div></form></section>';
+ }else {
+  const i=d.choices.length;
+  const [group,prompt]=questions[i];
+  content='<section class="chatbox"><div class="chathead"><b>Trợ lý WorkWell</b><span class="pill info">Trắc nghiệm '+(i+1)+' / '+questions.length+'</span></div>'+
+   '<form class="chatform quiz-form" onsubmit="handleForm(event,choose)">'+
+   (i===0?'<p>Mình sẽ đưa ra một số nhận định. Với mỗi câu, hãy chọn một phương án gần nhất với trải nghiệm của bạn trong hai tuần qua.</p>':'')+
+   '<fieldset class="quiz-options"><legend id="current-question" tabindex="-1"><span class="quiz-topic">'+group+'</span><b>'+prompt+'</b></legend>'+
+   answers.map((label,index)=>'<label class="ck"><input type="radio" name="option" value="'+index+'" required><span>'+label+'</span></label>').join('')+
+   '</fieldset><div class="row"><button class="btn">'+(i===questions.length-1?'Hoàn tất câu cuối':'Sang câu tiếp theo')+'</button></div></form></section>';
+ }
+ return heading('Trò chuyện và tự đánh giá')+content+
+  (showCompletion?'<dialog class="panel" id="completed-popup"><h2>Đã nộp bài tự đánh giá</h2><p>Cảm ơn bạn đã dành thời gian trả lời. Bài đã được chuyển vào hồ sơ chuyên viên để chuẩn bị buổi trao đổi. Bạn có thể xem lịch hẹn trong mục Lịch hẹn và tiến trình.</p><div class="row">'+link('tien-trinh','Xem tiến trình')+
+   '<button class="btn sec" onclick="showCompletion=false;document.getElementById(\'completed-popup\').close()">Đóng</button></div></dialog>':'');
+}
+function employeeProgress() {
+ const {submitted,appointment,plan,checkins}=current;
+ return heading('Lịch hẹn và tiến trình')+
+  (!submitted?panel('Bước tiếp theo','<p>Khi bạn nộp bài, chuyên viên sẽ nhận thông báo để chuẩn bị buổi trao đổi với bạn.</p>'+link('tro-chuyen','Tiếp tục bài tự đánh giá')):
+   panel('Trao đổi với chuyên viên',appointment?'<p><b>'+esc(when(appointment.when+'+07:00'))+'</b> · Giờ Việt Nam</p><p>'+esc(appointment.details)+'</p>':'<p>Bài tự đánh giá đã được nộp. Lịch hẹn sẽ xuất hiện ở đây khi chuyên viên xác nhận.</p>'))+
+  (plan?panel('Kế hoạch hỗ trợ','<dl class="facts"><dt>Mục tiêu</dt><dd>'+esc(plan.goal)+'</dd><dt>Việc của bạn</dt><dd>'+esc(plan.employee)+'</dd><dt>Hỗ trợ từ chuyên viên</dt><dd>'+esc(plan.specialist)+'</dd><dt>Ngày rà soát</dt><dd>'+esc(plan.review)+'</dd></dl>')+
+   panel('Cập nhật tiến trình',(!current.closed?'<form onsubmit="handleForm(event,saveCheckin)">'+
+    field('progress','Từ lần trao đổi gần nhất, công việc của bạn đã thay đổi thế nào?','','textarea')+
+    field('barriers','Có điều gì đang khiến bạn khó thực hiện kế hoạch?','','textarea',false)+
+    '<button class="btn">Gửi cập nhật</button></form>':'')+
+    checkins.map(item=>'<p><b>'+esc(when(item.at))+'</b><br>'+esc(item.progress)+'<br>'+esc(item.barriers)+'</p>').join('')):'');
+}
+function saveCheckin(data) {
+ if(!current.plan||current.closed)return;
+ current.checkins.push({...data,at:stamp()});
+ mark(current,'Nhân viên gửi cập nhật tiến trình');
+ status='Đã gửi cập nhật vào hồ sơ.';
+ R();
+}
+const specialistTabs=[
+ ['trang-chu','Tổng quan'],['bao-cao','Báo cáo tự đánh giá'],['ke-hoach','Kế hoạch hỗ trợ'],['luu-tru','Hồ sơ lưu trữ']
+];
+function dashboardTabs(route) {
+ return '<nav class="dash-tabs" aria-label="Khu vực chuyên viên">'+specialistTabs.map(([id,label])=>
+  '<a class="btn sec sm" href="#'+id+'" '+(route===id?'aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
+}
+function caseRow(record,detail,actionLabel='Mở hồ sơ',suffix='') {
+ return '<article class="dash-card"><div><b>'+esc(record.name)+'</b>'+detail+'</div>'+
+  link(record.id+suffix,actionLabel,'sec sm')+'</article>';
+}
+function dayInVietnam() {
+ const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'});
+ return parts.format(new Date());
+}
+function displayDay(date) {
+ return date?date.split('-').reverse().join('/'):'Chưa đặt ngày';
+}
+function planStatus(plan) {
+ const currentDay=dayInVietnam();
+ if(plan.review<currentDay)return 'Quá hạn rà soát';
+ if(plan.review===currentDay)return 'Rà soát hôm nay';
+ return 'Đang thực hiện';
+}
+function specialistHome(route) {
+ const section=specialistTabs.some(([id])=>id===route)?route:'trang-chu';
+ const active=records.filter(record=>!record.closed);
+ const reports=records.filter(record=>record.submitted).sort((a,b)=>b.submitted.localeCompare(a.submitted));
+ const pending=reports.filter(record=>!record.reviewedAt);
+ const plans=active.filter(record=>record.plan).sort((a,b)=>a.plan.review.localeCompare(b.plan.review));
+ const archive=records.filter(record=>record.closed).sort((a,b)=>b.closed.localeCompare(a.closed));
+ const base=heading('Bảng điều khiển chuyên viên','Theo dõi bài tự đánh giá, kế hoạch hỗ trợ và hồ sơ đã lưu trữ.')+dashboardTabs(section);
+ if(section==='bao-cao')return base+panel('Báo cáo tự đánh giá',reports.length?
+  '<p class="hint">'+pending.length+' bài chờ đọc / '+reports.length+' bài đã nộp</p>'+
+  reports.map(record=>caseRow(record,'<p>'+esc(when(record.submitted))+' · '+(record.reviewedAt?'Đã đọc':'Chờ đọc')+
+   (record.closed?' · Đã lưu trữ':'')+'</p>','Xem báo cáo','/bao-cao')).join(''):'<p>Chưa có bài tự đánh giá nào được nộp.</p>');
+ if(section==='ke-hoach')return base+panel('Kế hoạch đang thực hiện',plans.length?plans.map(record=>{
+  const latest=record.checkins.at(-1);
+  return caseRow(record,'<p>'+esc(record.plan.goal)+'</p><p class="hint">'+esc(planStatus(record.plan))+' · Rà soát '+esc(displayDay(record.plan.review))+
+   ' · '+record.checkins.length+' cập nhật'+(latest?' · Gần nhất '+esc(when(latest.at)):'')+'</p>','Mở kế hoạch');
+ }).join(''):'<p>Chưa có kế hoạch hỗ trợ đang thực hiện.</p>');
+ if(section==='luu-tru')return base+panel('Hồ sơ lưu trữ',archive.length?
+  archive.map(record=>caseRow(record,'<p>Đã lưu trữ lúc '+esc(when(record.closed))+'</p>','Xem hồ sơ')).join(''):
+  '<p>Hồ sơ sẽ xuất hiện ở đây sau khi chuyên viên chọn Lưu trữ hồ sơ.</p>');
+ const overdue=plans.filter(record=>planStatus(record.plan)!=='Đang thực hiện').length;
+ const totals=[
+  ['bao-cao',pending.length,'Bài chờ đọc'],
+  ['ke-hoach',plans.length,'Kế hoạch đang thực hiện'],
+  ['ke-hoach',overdue,'Kế hoạch đến hạn hoặc quá hạn'],
+  ['luu-tru',archive.length,'Hồ sơ đã lưu trữ']
+ ];
+ return base+'<div class="dash-overview">'+totals.map(([id,total,label])=>
+  '<a class="dash-stat" href="#'+id+'"><strong>'+total+'</strong><span>'+label+'</span></a>').join('')+'</div>'+
+  panel('Hồ sơ đang phụ trách',active.length?active.map(record=>caseRow(record,'<p>'+
+   (record.submitted?record.reviewedAt?'Đã đọc bài tự đánh giá':'Có bài tự đánh giá chờ đọc':
+    record.activated?'Đã kích hoạt':record.invite?'Đã có mã mời':'Chưa tạo mã mời')+'</p>')).join(''):'<p>Chưa có hồ sơ đang phụ trách.</p>')+
+  panel('Tạo hồ sơ','<form onsubmit="handleForm(event,createCase)">'+field('name','Tên hồ sơ')+field('email','Thư điện tử nhân viên','','email')+
+   field('observations','Bạn muốn tìm hiểu thêm điều gì ở buổi trao đổi?','','textarea')+'<button class="btn">Tạo hồ sơ</button></form>');
+}
+function createCase(data) {
+ const email=data.email.trim().toLowerCase(),name=data.name.trim(),observations=data.observations.trim();
+ if(!name||!observations)throw new Error('Bạn hãy ghi tên hồ sơ và mục đích trao đổi.');
+ if(records.some(record=>record.email===email))throw new Error('Địa chỉ này đã có trong một hồ sơ.');
+ const record=newCase(name,email,observations);
+ records.push(record);
+ mark(record,'Chuyên viên tạo hồ sơ');
+ go(record.id);
+}
+function specialistMutation(recordId,action,data={}) {
+ if(session.user?.role!=='specialist')return;
+ const d=records.find(item=>item.id===recordId);
+ if(!d)return;
+ if(action==='read-report'&&d.submitted&&!d.reviewedAt){
+  d.reviewedAt=stamp();
+  mark(d,'Chuyên viên đã đọc báo cáo tự đánh giá');
+  R();
+  return;
+ }
+ if(action==='restore'&&d.closed){
+  d.closed=null;
+  mark(d,'Chuyên viên đưa hồ sơ trở lại danh sách đang phụ trách');
+  go('trang-chu');
+  return;
+ }
+ if(d.closed)return;
+ if(action==='invite'&&!d.activated){
+  const bytes=crypto.getRandomValues(new Uint8Array(5));
+  issueCode(d,'WW-'+Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('').toUpperCase());
+ }
+ if(action==='appointment'&&d.submitted){
+  if(!(Date.parse(data.when+'+07:00')>Date.now()))throw new Error('Bạn hãy chọn một thời điểm trong tương lai.');
+  d.appointment=data;mark(d,'Chuyên viên đặt lịch trao đổi');
+ }
+ if(action==='plan'&&d.appointment){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(data.review)||!Number.isFinite(Date.parse(data.review)))throw new Error('Bạn hãy chọn ngày rà soát kế hoạch.');
+  d.plan=data;
+  mark(d,'Chuyên viên lưu kế hoạch hỗ trợ');
+ }
+ if(action==='notes'){d.notes=data.notes;mark(d,'Chuyên viên lưu ghi chú');}
+ if(action==='close'){
+  d.closed=stamp();
+  mark(d,'Chuyên viên lưu trữ hồ sơ');
+  go('luu-tru');
+  return;
+ }
+ R();
+}
+function reportBody(d) {
+ if(!d.submitted)return '<p>Bài làm sẽ xuất hiện ở đây sau khi nhân viên nộp.</p>';
+ const notReady=d.choices.filter(index=>answers[index]==='Chưa sẵn sàng trả lời').length;
+ return '<p>Đã nộp lúc '+esc(when(d.submitted))+'.</p>'+
+  '<p class="hint">'+(d.reviewedAt?'Đã đọc lúc '+esc(when(d.reviewedAt)):'Đang chờ chuyên viên đọc')+
+  ' · '+notReady+' câu chọn “Chưa sẵn sàng trả lời”</p>'+
+  (d.reviewedAt?'':'<button class="btn soft" onclick="specialistMutation(\''+d.id+'\',\'read-report\')">Đánh dấu đã đọc</button>')+
+  '<h3>Câu trả lời tự do</h3><ol>'+openPrompts.map((prompt,i)=>'<li><p><b>'+esc(prompt)+'</b><br>'+esc(d.open[i]||'Đã bỏ qua')+'</p></li>').join('')+'</ol>'+
+  '<h3>Câu trả lời trắc nghiệm</h3><ol>'+questions.map(([group,prompt],i)=>'<li><p><b>'+esc(group)+'</b> · '+esc(prompt)+'<br>'+esc(answers[d.choices[i]])+'</p></li>').join('')+'</ol>';
+}
+function specialistCase(d) {
+ const plan=d.plan||{},id=d.id;
+ const form=action=>'handleForm(event,data=>specialistMutation(\''+id+'\',\''+action+'\',data))';
+ const invite=d.activated?'<p>Nhân viên đã sử dụng mã mời.</p>':
+  '<button class="btn" onclick="run(()=>specialistMutation(\''+id+'\',\'invite\'),event)">'+(d.invite?'Tạo mã mới':'Tạo mã mời riêng')+'</button>'+
+  (d.invite?'<p>Mã dành cho <b>'+esc(d.email)+'</b><br><strong>'+esc(d.invite.code)+'</strong> · Hết hạn '+esc(when(d.invite.expires))+'</p>':'');
+ return back(d.closed?'luu-tru':'trang-chu',d.closed?'Hồ sơ lưu trữ':'Danh sách hồ sơ')+heading(esc(d.name),esc(d.email))+
+  panel('Tiếp nhận và mã mời','<p>'+esc(d.observations)+'</p>'+(d.closed?'':invite))+
+  panel('Bài tự đánh giá',d.submitted?'<p>Đã nộp lúc '+esc(when(d.submitted))+'.</p>'+link(id+'/bao-cao','Xem báo cáo','sec'):'<p>Bài làm sẽ xuất hiện ở đây sau khi nhân viên nộp.</p>')+
+  (d.submitted&&!d.closed?panel('Lịch trao đổi','<form onsubmit="'+form('appointment')+'">'+
+   field('when','Ngày và giờ Việt Nam',d.appointment?.when,'datetime-local')+
+   field('details','Hướng dẫn tham gia',d.appointment?.details,'textarea')+'<button class="btn">Ghi lịch hẹn</button></form>'):
+   d.appointment?panel('Lịch trao đổi đã lưu','<p><b>'+esc(when(d.appointment.when+'+07:00'))+'</b> · Giờ Việt Nam</p><p>'+esc(d.appointment.details)+'</p>'):'')+
+  (d.appointment&&!d.closed?panel('Kế hoạch hỗ trợ','<form onsubmit="'+form('plan')+'">'+field('goal','Mục tiêu hỗ trợ',plan.goal,'textarea')+
+   field('employee','Những việc nhân viên sẽ làm',plan.employee,'textarea')+field('specialist','Cách chuyên viên sẽ hỗ trợ',plan.specialist,'textarea')+
+   field('review','Ngày rà soát',plan.review,'date')+'<button class="btn">Lưu kế hoạch</button></form>'):
+   d.plan?panel('Kế hoạch hỗ trợ đã lưu','<dl class="facts"><dt>Mục tiêu</dt><dd>'+esc(plan.goal)+'</dd><dt>Việc của nhân viên</dt><dd>'+esc(plan.employee)+
+   '</dd><dt>Hỗ trợ từ chuyên viên</dt><dd>'+esc(plan.specialist)+'</dd><dt>Ngày rà soát</dt><dd>'+esc(displayDay(plan.review))+'</dd></dl>'):'')+
+  (!d.closed?panel('Ghi chú chuyên môn','<form onsubmit="'+form('notes')+'">'+field('notes','Ghi chú',d.notes,'textarea',false)+
+   '<button class="btn sec">Lưu ghi chú</button></form>'):d.notes?panel('Ghi chú chuyên môn','<p>'+esc(d.notes)+'</p>'):'')+
+  panel('Cập nhật tiến trình',d.checkins.length?d.checkins.map(item=>'<p><b>'+esc(when(item.at))+'</b><br>'+esc(item.progress)+'<br>'+esc(item.barriers)+'</p>').join(''):'<p>Chưa có cập nhật.</p>')+
+  panel('Nhật ký hồ sơ','<button class="btn sec" onclick="auditOpen=!auditOpen;R()">Xem nhật ký</button>'+
+   (auditOpen?'<ul>'+d.audit.map(item=>'<li>'+esc(when(item.date))+' · '+esc(item.action)+'</li>').join('')+'</ul>':''))+
+  (d.closed?'<p class="note">Đã lưu trữ ngày '+esc(when(d.closed))+'</p><button class="btn sec" onclick="specialistMutation(\''+id+'\',\'restore\')">Đưa về hồ sơ đang phụ trách</button>':
+   '<button class="btn sec" onclick="if(confirm(\'Bạn muốn chuyển hồ sơ này vào mục lưu trữ?\'))specialistMutation(\''+id+'\',\'close\')">Lưu trữ hồ sơ</button>');
+}
+const GS=[['🌱','Mầm cây đang chờ bạn'],['🌿','Cây đã có thêm lá'],['🪴','Cây đang lớn lên'],['🌼','Cây đã nở hoa']];
+V['khu-vuon']=()=>heading('Khu vườn nhỏ 🌱')+panel(GS[S.g][1],'<p class="art" aria-hidden="true">'+GS[S.g][0]+'</p><div class="row"><button class="btn" onclick="S.g=(S.g+1)%4;R()">'+(S.g<3?'Tưới nước':'Trồng một cây mới')+'</button>'+link('thu-gian','Về góc thư giãn','sec')+'</div>');
+function R() {
+ const route=location.hash.slice(1),role=session.user?.role;
+ const nav=role==='employee'&&current.accepted?'<nav class="bn" aria-label="Điều hướng chính">'+[
+  ['trang-chu','Trang chủ'],['tro-chuyen','Trò chuyện'],['thu-gian','Thư giãn & trò chơi'],['tien-trinh','Tiến trình']
+ ].map(([href,title])=>'<a href="#'+href+'" '+(route===href?'class="on" aria-current="page"':'')+'>'+title+'</a>').join('')+'</nav>':'';
+ let content='';
+ if(route==='ho-tro')content=support();
+ else if(!role)content=demoEntrance();
+ else if(role==='employee'){
+  content=!current.accepted?introScreen():route==='tro-chuyen'?employeeChat():route==='tien-trinh'?employeeProgress():
+   Object.hasOwn(V,route)?V[route]():employeeHome();
+ } else {
+  const [caseId,detail]=route.split('/');
+  const record=records.find(item=>item.id===caseId);
+  content=record?(detail==='bao-cao'?back('bao-cao','Danh sách báo cáo')+heading('Báo cáo tự đánh giá',esc(record.name))+
+   panel('Bài làm của nhân viên',reportBody(record))+link(record.id,'Mở hồ sơ','sec'):specialistCase(record)):specialistHome(route);
+ }
+ app.innerHTML='<div class="shell"><header><div class="top"><div class="brand"><span class="logo" aria-hidden="true">🌱</span><strong>WorkWell</strong></div><div class="row">'+link('ho-tro','Hỗ trợ ngay','sec')+
+  (role?'<button class="btn sec sm" onclick="signOut()">Đổi vai trò</button>':'')+'</div></div></header>'+nav+
+  '<main>'+
+  '<p id="error" class="note" role="alert" tabindex="-1" '+(error?'':'hidden')+'>'+esc(error)+'</p>'+
+  (status?'<p class="note" role="status">'+esc(status)+'</p>':'')+content+'</main></div>';
+ document.getElementById('completed-popup')?.showModal();
+}
+window.addEventListener('hashchange',()=>{
+ error='';status='';showCompletion=false;auditOpen=false;
+ R();scrollTo({top:0});
+});
+document.addEventListener('DOMContentLoaded',()=>{
+ const activities=V['thu-gian'];
+ V['thu-gian']=()=>activities()+panel('Trò chơi để đổi không khí',gameCards());
+ R();
+});
+
+
+;
+const FORTUNE_BANK=[["Hôm nay con bước chân trái ra cửa thì gặp may, bước chân phải thì gặp... quán trà sữa đang giảm giá. Nói chung là nên bước cả hai chân.", "Vũ trụ gửi tín hiệu rằng hôm nay con cực kỳ xinh đẹp/đẹp trai. Ai không thấy vậy là do mắt họ có vấn đề, không phải lỗi của con.", "Hôm nay con sẽ nhặt được một khoản tiền bất ngờ. Nếu không nhặt được ngoài đường thì khả năng cao là tìm thấy trong túi quần cũ giặt tuần trước.", "Thầy bấm đốt ngón chân thấy hôm nay con làm gì cũng suôn sẻ, ngoại trừ việc cố gắng đi ngủ sớm trước 11 giờ đêm.", "Vận khí hôm nay sáng chói như cái trán của thầy. Cứ tự tin lên, mọi chuyện khó đã có... người khác lo giùm.", "Hôm nay con có quý nhân phù trợ. Quý nhân này thường xuất hiện dưới dạng một người bạn rủ đi ăn và bao luôn chầu đó.", "Năng lượng hôm nay dồi dào, con có thể giải quyết gọn gàng mọi việc, miễn là đừng mở TikTok lên “lướt sương sương 5 phút”.", "Chúc mừng con, hôm nay là ngày hoàn hảo để bắt đầu mộ t kế hoạch lớn. Ví dụ như kế hoạch... chiều nay ăn món gì.", "Hôm nay nhân phẩm của con bùng nổ, ra đường gặp đèn xanh liên tiếp, đặt đồ ăn thì được quán tặng thêm topping miễn phí.", "Sao chiếu mệnh hôm nay báo hiệu con sắp nhận được một tin vui. Có thể là tin báo đơn hàng của con đã giao tới bưu cục gần nhà.", "Thầy gieo ba đồng xu thì cả ba đồng đều đứng thẳng. Ý trời bảo hôm nay con cứ làm tới đi, sai thì... mình làm lại!", "Hôm nay con tỏa ra hào quang rực rỡ khiến ai nhìn cũng thấy dễ mến, trừ con muỗi đang nhắm vào chân con tối nay."], ["Hôm nay con sẽ nảy ra một ý tưởng rất hay, rồi quên mất ngay lập tức khi vừa mở ứng dụng ghi chú lên.", "Thầy phán hôm nay con không nên đưa ra quyết định quan trọng khi đang đói, vì khả năng cao con sẽ đặt đồ ăn hết sạch tiền trong ví.", "Hôm nay mọi thứ di ễn ra bình yên đến mức lạ thường. Nếu thấy hơi buồn ngủ thì cứ ngủ đi, vũ trụ cho phép con lười một bữa.", "Con đường phía trước đang rất rộng mở, nhưng nhớ nhìn đường kẻo vấp phải cục đá hoặc dẫm trúng đuôi con mèo hàng xóm.", "Hôm nay con sẽ nhận được một tin nhắn rất quan trọng. Nội dung đại loại là thông báo cước điện thoại hoặc mã giảm giá sắp hết hạn.", "Thầy thấy hôm nay con có duyên với nước. Nhớ uống đủ 2 lít nước lọc, đừng lấy trà sữa thay nước nữa nha con.", "Hôm nay thời tiết rất đẹp để làm việc năng suất, nhưng nằm cuộn tròn trong chăn bấm điện thoại thì vẫn hợp lý hơn một chút.", "Mọi rắc rối hôm nay đều có cách giải quyết. Nếu giải quyết không được thì mình tạm thời... đi ăn một bữa thật ngon rồi tính tiếp.", "Hôm nay trí nhớ của con hoạt động hơi chập chờn. Cầm điện thoại lên định làm gì thì nhớ nghĩ kỹ lại, đừng chỉ nhìn màn hình rồi khóa máy.", "Hôm nay con sẽ gặp một người rất thú vị. Người đó chính là con ở trong gương lúc vừa mới ngủ dậy.", "Vận trình hôm nay êm đềm như mặt hồ mùa thu. Con nên tận hưởng sự bình yên này bằng cách... bớt suy nghĩ lung tung trước khi ngủ.", "Hôm nay con có cơ hội khám phá một chân trời mới, ví dụ như phát hiện ra một quán ăn vặt ngon bất ngờ ngay đầu ngõ.", "Thầy thấy hôm nay con hơi thiếu vitamin “vui vẻ”. Giải pháp đơn giản nhất là tự thưởng cho mình một món đồ nhỏ xinh.", "Hôm nay là ngày thích hợp để dọn dẹp lại căn phòng, hoặc ít nhất là dọn dẹp đống quần áo chất trên chiếc ghế thần thánh."], ["Crush chưa rep tin nhắn không phải vì không thích con, mà vì đang bận suy nghĩ xem trả lời sao cho ngầu. Đợi thêm... vài tháng nữa xem sao.", "Hôm nay đào hoa nở rộ, ra đường dễ chạm mặt người thương. Nhớ chải tóc gọn gàng trước khi đi đổ rác hoặc xuống lấy hàng shipper.", "Tình duyên của con hôm nay giống như wifi quán cà phê: cột sóng thì căng đét nhưng bấm vào thì mãi không kết nối được.", "Người ấy đang thầm thương trộm nhớ con đấy. Thầy đoán vậy thôi chứ đúng hay không thì con tự đi mà hỏi người ta.", "Hôm nay con rất dễ rung động trước người khác giới, đặc biệt là những người mang đồ ăn tới tận cửa cho con.", "Đường tình duyên tuy hơi gập ghềnh nhưng bù lại đường ăn uống của con hôm nay cực kỳ thênh thang và bằng phẳng.", "Tín hiệu vũ trụ gửi tới người ấy đang bị nghẽn mạng. Con thử chủ động thả một chiếc icon đáng yêu xem có thông sóng không nhé.", "Hôm nay con có duyên gặp gỡ người hợp gu. Hai người có thể nói chuyện hợp nhau từ sáng tới tối, chủ yếu là bàn xem trưa nay ăn gì.", "Đừng vội buồn vì chưa có người yêu, thầy thấy duyên của con đang trên đường tới rồi, chắc tại kẹt xe nên hơi trễ một chút thôi.", "Hôm nay sức hút của con tăng nhẹ 15%. Nếu crush vẫn chưa đổ thì chắc chắn là do người đó... thiếu tinh tế."], ["Deadline dí tới nơi rồi nhưng phong thái của con vẫn rất ung dung. Thầy nể sự bình tĩnh này, nhưng khuyên con nên mở file lên làm đi.", "Tài lộc hôm nay đang trên đường chạy tới nhà con, nhưng giữa đường lỡ rẽ ngang qua mấy sàn thương mại điện tử mất rồi.", "Ví tiền của con hôm nay có dấu hiệu giảm cân thành công. Hãy khen ngợi sự nỗ lực này của nó bằng một ly cà phê.", "Hôm nay não bộ của con tiếp thu kiến thức rất nhanh, ngoại trừ những kiến thức có trong sách vở và tài liệu công việc.", "Thầy thấy trong tương lai gần con sẽ rất giàu. Còn “gần” là bao lâu thì thầy chưa kịp hỏi tổ tiên.", "Công việc hôm nay tuy hơi nhiều nhưng chỉ cần con bắt tay vào làm, con sẽ nhận ra... nó nhiều thật sự. Cố lên nha con!", "Hôm nay thần tài gõ cửa nhà con, nhưng thấy con đang bận ngủ nướng nên thần tài đành quay xe đi nhà khác mất rồi.", "Mọi áp lực hiện tại chỉ là thử thách tạm thời. Vượt qua được đợt này con sẽ thấy mình mạnh mẽ hơn... và thèm được đi du lịch hơn.", "Hôm nay con có khả năng hoàn thành công việc với tốc độ ánh sáng, đặc biệt là vào khoảng 30 phút cuối cùng trước giờ nộp bài.", "Tài khoản ngân hàng của con hôm nay tuy hơi yên ắng nhưng bù lại tinh thần của con vẫn rất giàu có và lạc quan."]];
+const GARDEN_WORDS={"risk": ["tu tu", "tu sat", "quyen sinh", "ket lieu", "muon chet", "chan song", "nhay lau", "cat tay", "rach tay", "uong thuoc ngu", "khong muon ton tai", "bien mat khoi the gioi", "song vo nghia", "ket thuc cuoc doi", "tram cam nang", "tu lam dau ban than", "het hy vong", "tuyet vong cung cuc", "tu tu", "tu sat", "muon chet", "chan song", "suicide", "kill myself", "self harm", "end my life", "kms", "tu hai", "khong muon song", "muon lam hai ban than", "tu lam hai ban than", "lam hai nguoi khac", "dang bi de doa", "muon lam dau ban than"], "other": ["ngu ngoc", "dan don", "oc cho", "nao tan", "vo dung", "phe vat", "rac ruoi", "can ba", "kinh tom", "ghe tom", "quai vat", "do dien", "tam than", "than kinh", "beo phi", "xau xi", "di hom", "thap hen", "hen ha", "cut di", "bien di", "chet di", "khuat mat", "do bo di", "khong ai can", "dang doi", "qua bao", "nguyen rua", "xui xeo", "that bai tham hai", "ky thi", "phan biet vung mien", "phan biet gioi tinh", "do nha que", "moi ro", "dm", "dkm", "vcl", "vai", "deo", "cac", "lon", "buoi", "dai", "di", "diem", "pho", "cho de", "khon nan", "mat day", "suc vat", "suc sinh", "do cho", "thang cho", "con cho", "bo lao", "lao toet", "xam lon", "xam loz", "clm", "cmn", "cmm", "dcm", "dkm", "fuck", "shit", "bitch", "asshole", "bastard", "dick", "pussy", "whore", "slut", "stfu", "wtf", "motherfucker", "giet nguoi", "dam chem", "danh dap", "bao hanh", "mau me", "tra tan", "khung bo", "bom dan", "sung ong", "danh nhau", "tra thu", "khieu dam", "lam tinh", "quan he tinh duc", "thu dam", "hiep dam", "cuong buc", "au dam", "sex", "porn", "nude", "xxx", "jav", "kich duc", "ga tinh", "http", "https", "www", "zalo", "telegram", "inbox", "so dien thoai", "sdt", "ca do", "co bac", "tai xiu", "lo de", "xoc dia", "no hu", "ban ca", "vay tien", "boc bat ho", "kiem tien online", "viec nhe luong cao", "dau tu sieu loi nhuan", "da cap", "lua dao"]};
+const games = [
+ ['thu-tuoi-tho','📷','Dear Little Me','Ghép ảnh và viết thư gửi mình ngày bé.'],
+ ['sinh-to','🍓','Blend Your Mood','Chọn trái cây, đặt tên cảm xúc và dầm trong 60 giây.'],
+ ['gieo-que','🐱','Gieo quẻ','Lắc ống xăm của Thầy Mèo và tải thẻ vui.'],
+ ['vuon-bi-mat','🌼','Khu vườn bí mật','Trồng hoa, đọc lời nhắn trong vườn và viết lời đáp.'],
+ ['ban-do','🫧','Bản đồ năng lượng','Ghi lại những điều bạn yêu thích và trân trọng.']
+];
+EMP.push(...games.map(game=>game[0]),'chung-chi');
+const pick = items => items[Math.floor(Math.random()*items.length)];
+const today = () => new Date().toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+const gameHead = (title,desc) => '<div class="ph"><div>'+back('thu-gian','Thư giãn & trò chơi')+'<h1>'+title+'</h1><p class="sub">'+desc+'</p></div></div>';
+const button = (label,action,style='soft') => '<button type="button" class="btn '+style+'" onclick="'+action+'">'+label+'</button>';
+const gameCards=()=>'<div class="gg">'+games.concat([['khu-vuon','🌱','Khu vườn nhỏ','Tưới nước cho mầm cây và ghé lại xem cây lớn lên.']]).map(([id,icon,title,desc])=>'<article class="gc"><h2>'+icon+' '+title+'</h2><p class="sub">'+desc+'</p>'+button('Chơi','go(\''+id+'\')')+'</article>').join('')+'</div>';
+V['tro-choi']=()=>V['thu-gian']();
+function canvasPage(width,height,color) {
+ const canvas=document.createElement('canvas');
+ canvas.width=width;
+ canvas.height=height;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle=color;
+ ctx.fillRect(0,0,width,height);
+ return ctx;
+}
+function downloadCanvas(ctx,name) {
+ const link=document.createElement('a');
+ link.download=name+'.png';
+ link.href=ctx.canvas.toDataURL();
+ link.click();
+}
+function wrapCanvas(ctx,value,x,y,width,lineHeight) {
+ for (const paragraph of value.split('\n')) {
+   let line='';
+   const flush=()=>{ctx.fillText(line,x,y);y+=lineHeight;line='';};
+   for (const word of paragraph.split(/\s+/)) {
+     if(line && ctx.measureText(line+' '+word).width>width) flush();
+     for (const char of (line?' ':'')+word) {
+       if(line && ctx.measureText(line+char).width>width) flush();
+       line+=char;
+     }
+   }
+   flush();
+ }
+ return y;
+}
+let letter={past:null,current:null,text:''};
+function loadPortrait(input,key) {
+ const file=input.files[0];
+ if(!file) return;
+ const draft=letter;
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>10*1024*1024) {
+   document.getElementById('portrait-status').textContent='Bạn chọn ảnh JPEG, PNG hoặc WebP dưới 10 MB nhé.';
+   return;
+ }
+ const url=URL.createObjectURL(file);
+ const image=new Image();
+ image.onload=()=>{
+   URL.revokeObjectURL(url);
+   if(draft!==letter) return;
+   const scale=Math.min(1,1200/Math.max(image.width,image.height));
+   const ctx=canvasPage(Math.max(1,Math.round(image.width*scale)),Math.max(1,Math.round(image.height*scale)),'#f7ecd7');
+   ctx.drawImage(image,0,0,ctx.canvas.width,ctx.canvas.height);
+   const resized=new Image();
+   resized.onload=()=>{if(draft===letter){letter[key]=resized;if(location.hash==='#thu-tuoi-tho')R();}};
+   resized.src=ctx.canvas.toDataURL('image/jpeg',.88);
+ };
+ image.onerror=()=>{URL.revokeObjectURL(url);const status=document.getElementById('portrait-status');if(status)status.textContent='Ảnh chưa mở được. Bạn thử chọn tệp khác nhé.';};
+ image.src=url;
+}
+V['thu-tuoi-tho']=()=>gameHead('Dear Little Me','Nếu được nhắn một điều cho mình ngày bé, bạn sẽ viết gì? Bạn có thể thêm một tấm ảnh nếu muốn. Ảnh chỉ được xử lý trên thiết bị của bạn.')+
+ '<section class="panel album"><div class="gg">'+[['past','Ảnh ngày bé (tùy chọn)'],['current','Ảnh hiện tại']].map(([key,label])=>'<div><div class="photo">'+(letter[key]?'<img alt="'+label+'" src="'+letter[key].src+'">':'📷')+'</div><label class="lb" for="portrait-'+key+'">'+label+'</label><input type="file" id="portrait-'+key+'" accept="image/jpeg,image/png,image/webp" onchange="loadPortrait(this,\''+key+'\')"></div>').join('')+
+ '</div><p id="portrait-status" role="status"></p><label class="lb" for="letter">Gửi em của ngày bé…</label><textarea id="letter" maxlength="600" oninput="letter.text=this.value">'+esc(letter.text)+'</textarea><div class="row">'+button('Tải bưu thiếp PNG','exportLetter()')+button('Làm lại','letter={past:null,current:null,text:\'\'};R()','sec')+'</div></section>';
+function exportLetter() {
+ const ctx=canvasPage(1000,1100,'#f4e6c9');
+ ctx.fillStyle='#684932';
+ ctx.font='bold 43px Georgia';
+ ctx.fillText('Dear Little Me',55,84);
+ [['past','Ảnh ngày bé'],['current','Ảnh hiện tại']].forEach(([key,title],i)=>{
+   const x=55+i*460;
+   ctx.fillStyle='#fffaf0';
+   ctx.fillRect(x,115,430,395);
+   const img=letter[key];
+   if(img){
+     const scale=Math.min(404/img.width,335/img.height);
+     ctx.drawImage(img,x+(430-img.width*scale)/2,128+(335-img.height*scale)/2,img.width*scale,img.height*scale);
+   }
+   ctx.fillStyle='#684932';
+   ctx.font='22px Georgia';
+   ctx.fillText(title,x+18,490);
+ });
+ ctx.font='italic 24px Georgia';
+ wrapCanvas(ctx,letter.text||'Gửi em của ngày bé…',65,563,870,27);
+ downloadCanvas(ctx,'dear-little-me');
+}
+
+const fruits=['🍓 Dâu','🍌 Chuối','🥭 Xoài','🍍 Dứa','🫐 Việt quất','🍊 Cam'];
+const fruitColors=['#f07998','#f6db79','#f7b555','#f0cf77','#9994ce','#f5a062'];
+let blend={selected:new Map(),end:0,hits:0,timer:0};
+function paintBlend() {
+ const clock=document.getElementById('blend-clock');
+ if(clock) clock.textContent=Math.max(0,Math.ceil((blend.end-Date.now())/1000))+' giây';
+}
+function pressBlend() {
+ if(!blend.selected.size || (blend.end && Date.now()>=blend.end)) return;
+ if(!blend.end) {
+   blend.end=Date.now()+60000;
+   blend.timer=setInterval(()=>{
+     paintBlend();
+     if(Date.now()>=blend.end){clearInterval(blend.timer);if(location.hash==='#sinh-to')R();}
+   },200);
+   R();
+ }
+ blend.hits++;
+ const jar=document.getElementById('blend-jar');
+ const fill=jar.querySelector('.blend-fill');
+ fill.style.height=Math.min(90,10+blend.hits*2)+'%';
+ jar.querySelector('.blend-fruit').style.opacity=Math.max(.08,1-blend.hits/45);
+ const tool=jar.querySelector('.pestle');
+ tool.getAnimations().forEach(animation=>animation.cancel());
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches) tool.animate([{transform:'translateY(0)'},{transform:'translateY(24px)'},{transform:'translateY(0)'}],200);
+}
+function changeFruit(i,checked) {
+ if(checked) blend.selected.set(i,''); else blend.selected.delete(i);
+ R();
+ document.getElementById('fruit-'+i)?.focus();
+}
+function resetBlend() {
+ clearInterval(blend.timer);
+ blend={selected:new Map(),end:0,hits:0,timer:0};
+ R();
+}
+V['sinh-to']=()=>{
+ const mixing=blend.end>Date.now(), finished=blend.end&&!mixing;
+ const colors=[...blend.selected.keys()].map(i=>fruitColors[i]);
+ return gameHead('Blend Your Mood','Chọn vài loại trái cây cho ly sinh tố của bạn. Nếu muốn, hãy đặt tên cho một cảm xúc bằng mỗi loại quả.')+'<section class="panel"><div class="gg"><div>'+
+ (!blend.end?fruits.map((fruit,i)=>'<label class="ck"><input type="checkbox" id="fruit-'+i+'" '+(blend.selected.has(i)?'checked':'')+' onchange="changeFruit('+i+',this.checked)">'+fruit+'</label>'+
+ (blend.selected.has(i)?'<label class="lb" for="mood-'+i+'">Cảm xúc của bạn</label><input id="mood-'+i+'" type="text" maxlength="50" oninput="blend.selected.set('+i+',this.value)" value="'+attr(blend.selected.get(i))+'">':'')).join(''):
+ '<h2>'+(finished?'Ly sinh tố của bạn':'Đang dầm trái cây')+'</h2><ul>'+[...blend.selected].map(([i,mood])=>'<li>'+fruits[i]+(mood?' · '+esc(mood):'')+'</li>').join('')+'</ul>')+
+ '<div class="row">'+(finished?button('Làm ly khác','resetBlend()'):('<button class="btn" '+(!blend.selected.size?'disabled':'')+' onclick="pressBlend()">'+(mixing?'Dầm tiếp':'START')+'</button>')+(mixing?button('Dừng và làm lại','resetBlend()','sec'):''))+'</div></div>'+
+ '<div class="blend-side"><p id="blend-clock">'+(mixing?Math.ceil((blend.end-Date.now())/1000)+' giây':finished?'Đã hoàn thành':'60 giây')+'</p><div class="blend-jar '+(finished?'finished':'')+'" id="blend-jar" aria-hidden="true"><div class="blend-fill" style="height:'+(finished?90:Math.min(90,10+blend.hits*2))+'%;background:'+(colors.length>1?'linear-gradient(130deg,'+colors.join(',')+')':colors[0]||'transparent')+'"></div>'+
+ (finished?'🥤':'<span class="pestle">🥄</span><span class="blend-fruit" style="opacity:'+Math.max(.08,1-blend.hits/45)+'">'+[...blend.selected.keys()].map(i=>fruits[i].split(' ')[0]).join(' ')+'</span>')+'</div></div></div></section>';
+};
+const attr = text => esc(text).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+let fortune={step:0,name:'',birth:'',mood:'',worry:'',shakes:0};
+const colors=['Xanh lá','Tím oải hương','Vàng nắng','Xanh trời','Hồng đào'];
+const zodiac=['Ma Kết','Bảo Bình','Song Ngư','Bạch Dương','Kim Ngưu','Song Tử','Cự Giải','Sư Tử','Xử Nữ','Thiên Bình','Bọ Cạp','Nhân Mã'];
+const zodiacStarts=[20,19,21,20,21,21,23,23,23,23,22,22];
+const lunarAnimals=['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+function fortuneSigns(date) {
+ if(!date) return ['—','—'];
+ const [,m,d]=date.split('-').map(Number);
+ const lunarYear=Number(new Intl.DateTimeFormat('en-u-ca-chinese',{year:'numeric',timeZone:'Asia/Ho_Chi_Minh'})
+   .formatToParts(new Date(date+'T12:00:00+07:00')).find(part=>part.type==='relatedYear')?.value);
+ return [zodiac[(m-1+(d>=zodiacStarts[m-1]?1:0))%12],lunarAnimals[((lunarYear-1900)%12+12)%12]||'—'];
+}
+function submitFortune(event) {
+ event.preventDefault();
+ const data=new FormData(event.target);
+ for(const field of ['name','birth','mood','worry']) fortune[field]=data.get(field).trim();
+ fortune.step=2;
+ R();
+}
+let lastMotion=0, stableMotion=null;
+function shakeFortune() {
+ if(location.hash!=='#gieo-que'||fortune.step!==2) return;
+ fortune.shakes++;
+ navigator.vibrate?.(45);
+ if(fortune.shakes===3){
+   const tier=pick([0,1]);
+   const group=fortune.worry==='Crush chưa rep'?2:['Deadline','Ví tiền'].includes(fortune.worry)?3:tier;
+   fortune.result={stamp:tier?'Cát':'Đại Cát', number:1+Math.floor(Math.random()*99), luck:(tier?50:80)+Math.floor(Math.random()*(tier?30:20)),
+     crush:10+Math.floor(Math.random()*90),color:pick(colors),digit:Math.floor(Math.random()*10),message:pick(FORTUNE_BANK[group]),date:today()};
+   fortune.step=3;
+ }
+ R();
+ if(fortune.step===2) document.getElementById('shake-button').focus();
+ else document.getElementById('fortune-result').focus();
+}
+function motionShake(event) {
+ if(fortune.step!==2||location.hash!=='#gieo-que') return;
+ const a=event.accelerationIncludingGravity;
+ if(a?.x==null || a.y==null || a.z==null) return;
+ const previous=stableMotion;
+ stableMotion=[a.x,a.y,a.z];
+ if(previous && performance.now()-lastMotion>650 && Math.hypot(a.x-previous[0],a.y-previous[1],a.z-previous[2])>14){
+   lastMotion=performance.now();
+   shakeFortune();
+ }
+}
+async function enableMotion() {
+ const status=document.getElementById('motion-status');
+ try {
+   if(!window.isSecureContext || !window.DeviceMotionEvent) throw new Error();
+   if(typeof DeviceMotionEvent.requestPermission==='function' && await DeviceMotionEvent.requestPermission()!=='granted') throw new Error();
+   if(fortune.step!==2||location.hash!=='#gieo-que') return;
+   stableMotion=null;
+   window.addEventListener('devicemotion',motionShake);
+   if(status.isConnected) status.textContent='Bạn có thể lắc nhẹ thiết bị hoặc dùng nút Lắc.';
+ } catch {
+   if(status.isConnected) status.textContent='Cảm biến chưa dùng được ở đây. Bạn vẫn có thể dùng nút Lắc.';
+ }
+}
+const fortuneOptions=items=>'<option value="">Chọn nếu bạn muốn</option>'+items.map(item=>'<option>'+item+'</option>').join('');
+function fortuneCaption() {
+ const [sign,animal]=fortuneSigns(fortune.birth);
+ return (fortune.name||'Bạn')+' · '+sign+' · '+animal;
+}
+function fortuneStats() {
+ const f=fortune.result;
+ return 'May mắn '+f.luck+'% · Gặp crush '+f.crush+'% · '+f.color+' · Số '+f.digit;
+}
+function resetFortune() {
+ window.removeEventListener('devicemotion',motionShake);
+ fortune={step:0,name:'',birth:'',mood:'',worry:'',shakes:0};
+ R();
+}
+V['gieo-que']=()=>{
+ const heading=gameHead('Gieo quẻ 🐱','Lắc ống xăm để nhận một lời nhắn vui ngẫu nhiên từ Thầy Mèo.');
+ if(fortune.step===0) return heading+'<div class="panel fortune"><div class="art" aria-hidden="true">⛩️ 🐱 🎋</div><h2>Thầy Mèo chờ bạn ở sân chùa</h2>'+button('Bắt đầu xin quẻ','fortune.step=1;R()')+'</div>';
+ if(fortune.step===1) return heading+'<form class="panel fortune" onsubmit="submitFortune(event)"><h2>Bước 1 / 2 · Điền thông tin</h2><p class="hint">Các mục đều tùy chọn và chỉ dùng trong phiên chơi.</p><label class="lb" for="fortune-name">Tên hiển thị</label><input id="fortune-name" name="name" type="text" maxlength="32"><label class="lb" for="fortune-birth">Ngày sinh</label><input id="fortune-birth" type="date" name="birth" min="1900-01-01" max="'+new Date().toISOString().slice(0,10)+'" oninput="document.getElementById(\'birth-preview\').textContent=fortuneSigns(this.value).join(\' · \')"><p class="hint" id="birth-preview" role="status"></p><label class="lb" for="fortune-mood">Tâm trạng</label><select id="fortune-mood" name="mood">'+fortuneOptions(['Vui vẻ','Bình yên','Bận tâm','Mệt'])+'</select><label class="lb" for="fortune-worry">Điều bạn đang nghĩ tới</label><select id="fortune-worry" name="worry">'+fortuneOptions(['Deadline','Ví tiền','Crush chưa rep','Chỉ muốn chơi'])+'</select><div class="row"><button class="btn">Đến ống xăm</button></div></form>';
+ if(fortune.step===2) return heading+'<section class="panel fortune"><h2>Bước 2 / 2 · Lắc ống xăm</h2><div class="art" aria-hidden="true">🎋</div><p role="status" aria-label="'+fortune.shakes+' trên 3 lần">'+['○ ○ ○','● ○ ○','● ● ○'][fortune.shakes]+'</p><button id="shake-button" class="btn" onclick="shakeFortune()">Lắc!</button> '+button('Bật lắc thiết bị','enableMotion()','sec')+'<p class="hint" id="motion-status">Bạn cũng có thể dùng nút Lắc ba lần.</p></section>';
+ const f=fortune.result;
+ return heading+'<section class="panel fortune fortune-card" tabindex="-1" id="fortune-result"><span class="stamp">'+f.stamp+'</span><h2>Quẻ số '+f.number+'</h2><p>'+f.date+' · '+esc(fortuneCaption())+'</p>'+(fortune.mood?'<p>Tâm trạng · '+esc(fortune.mood)+'</p>':'')+'<blockquote>'+esc(f.message)+'</blockquote><p>'+fortuneStats()+'</p><div class="row">'+button('Tải thẻ về','exportFortune()')+button('Gieo lại','resetFortune()','sec')+'</div></section>';
+};
+function exportFortune() {
+ const f=fortune.result;
+ const ctx=canvasPage(800,650,'#ffe8ac');
+ ctx.fillStyle='#633522';
+ ctx.font='bold 38px Georgia';
+ ctx.fillText(f.stamp+' · Quẻ số '+f.number,48,80);
+ ctx.font='24px Georgia';
+ const y=wrapCanvas(ctx,f.date+' · '+fortuneCaption()+(fortune.mood?'\nTâm trạng · '+fortune.mood:''),48,130,700,36);
+ wrapCanvas(ctx,f.message,48,y+40,700,40);
+ wrapCanvas(ctx,fortuneStats()+'\nThẻ ngẫu nhiên của Thầy Mèo',48,490,700,36);
+ downloadCanvas(ctx,'que-thay-meo');
+}
+
+
+const flowers=['🌼','🌷','🌻','🪻','🌸'];
+const gardenSeeds=[
+ {flower:'🌼',note:'Hôm nay, nếu mọi thứ hơi nhiều, bạn có thể làm từng việc một.',reply:'Cảm ơn bạn đã ghé vườn 🌿',hearts:0},
+ {flower:'🌷',note:'Một khoảng nghỉ ngắn cũng có chỗ trong lịch của bạn.',reply:'Chúc bạn có một khoảng nghỉ dễ chịu.',hearts:0},
+ {flower:'🌻',note:'Mình vừa nhớ ra là đã lâu chưa đi bộ chỉ để ngắm cây.',reply:'Cảm ơn bạn đã để lại một lời nhắn.',hearts:0}
+];
+const garden={own:[],selected:null,tab:'',draft:'',flower:0,error:'',outbox:[]};
+function containsGardenWord(value,list) {
+ const text=' '+chatText(value).replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
+ return list.some(word=>text.includes(' '+word+' '));
+}
+function submitFlower(event,isReply) {
+ event.preventDefault();
+ const form=new FormData(event.target);
+ const value=form.get('note').trim();
+ if(!value) return;
+ garden.draft=value;
+ if(containsGardenWord(value,GARDEN_WORDS.risk)){
+   garden.error='support';
+   R();
+   document.getElementById('garden-error').focus();
+   return;
+ }
+ if(containsGardenWord(value,GARDEN_WORDS.other)||/https?:|www\.|[\w.+-]+@[\w.-]+|\d(?:[\s()-]*\d){7}/i.test(value)){
+   garden.error='Lời nhắn có từ ngữ hoặc thông tin liên hệ chưa phù hợp. Bạn điều chỉnh rồi thử lại nhé.';
+   R();
+   document.getElementById('garden-error').focus();
+   return;
+ }
+ if(isReply) garden.outbox.push({flower:garden.selected.flower,note:value,reply:garden.selected.reply});
+ else garden.own.push({flower:flowers[garden.flower],note:value});
+ garden.draft='';
+ garden.error='';
+ garden.tab=isReply?'mail':'history';
+ R();
+}
+function gardenTab(tab) {
+ garden.tab=tab;
+ garden.error='';
+ garden.draft='';
+ if(tab==='pick') garden.selected=pick(gardenSeeds.filter(item=>item!==garden.selected));
+ R();
+}
+V['vuon-bi-mat']=()=>{
+ const {tab,selected}=garden;
+ const form=tab==='plant'||tab==='reply'?'<form onsubmit="submitFlower(event,'+(tab==='reply')+')">'+(tab==='plant'?
+   '<label class="lb" for="flower-type">Loài hoa</label><select id="flower-type" onchange="garden.flower=Number(this.value)">'+flowers.map((flower,i)=>'<option value="'+i+'" '+(garden.flower===i?'selected':'')+'>'+flower+'</option>').join('')+'</select>':'')+
+   '<label class="lb" for="flower-note">'+(tab==='plant'?'Lời nhắn ẩn danh':'Lời đáp của bạn')+'</label><textarea id="flower-note" name="note" maxlength="280" required>'+esc(garden.draft)+'</textarea><div class="row"><button class="btn">'+(tab==='plant'?'Trồng hoa':'Lưu lời đáp')+'</button></div></form>':'';
+ const error=garden.error?'<div class="note" id="garden-error" role="alert" tabindex="-1">'+(garden.error==='support'?
+   'Có vẻ bạn đang trải qua điều khó khăn. Bạn có thể tìm một người tin tưởng ở bên hoặc liên hệ chuyên viên. Nếu có nguy hiểm trước mắt, hãy tìm hỗ trợ khẩn cấp.<div class="row">'+button('Xem hỗ trợ ngay','go(\'ho-tro\')')+button('Hỗ trợ trực tiếp','go(\'ho-tro\')')+'</div>':esc(garden.error))+'</div>':'';
+ const reading=['pick','reply'].includes(tab)&&selected?'<blockquote>'+selected.flower+' '+esc(selected.note)+'</blockquote><div class="row">'+
+   '<button class="btn sec" aria-pressed="'+Boolean(selected.hearts)+'" onclick="garden.selected.hearts=1-garden.selected.hearts;R()">♡ '+selected.hearts+'</button>'+
+   button('Viết lời đáp','gardenTab(\'reply\')')+button('Hái bông khác','gardenTab(\'pick\')')+'</div>':'';
+ const records=tab==='history'?garden.own:tab==='mail'?garden.outbox:null;
+ return gameHead('Khu vườn bí mật 🌷','Bạn có thể đọc lời nhắn trong vườn hoặc viết lời đáp cho riêng mình. Hoa và lời đáp bạn tạo chỉ xuất hiện trong phiên chơi này.')+
+ '<section class="panel garden"><div class="art" aria-hidden="true">'+flowers.join(' ')+'</div><p role="status">'+(gardenSeeds.length+garden.own.length)+' bông đang nở</p><div class="row">'+
+ button('Trồng bông hoa','gardenTab(\'plant\')')+button('Hái bông hoa','gardenTab(\'pick\')')+button('Hộp thư lời đáp','gardenTab(\'mail\')','sec')+button('Lịch sử trồng hoa','gardenTab(\'history\')','sec')+'</div>'+
+ reading+error+form+(records?'<h3>'+(tab==='mail'?'Lời đáp đã lưu':'Hoa bạn đã trồng')+'</h3>'+
+ (records.length?records.map(item=>'<p style="overflow-wrap:anywhere">'+item.flower+' '+esc(item.note)+(item.reply?'<br><b>Lời nhắn từ khu vườn:</b> '+esc(item.reply):'')+'</p>').join(''):'<p>Chưa có nội dung.</p>'):'')+'</section>';
+};
+
+const avatars=['🐱','🐻','🐰','🦊','🐼'];
+const bubbles=['#f5cfdf','#ffe6a5','#d0e8ba','#cedcfa','#e1d1f6','#f9d5ba'];
+const prompts=[
+ ['Điều gì giúp bạn có thêm năng lượng sau giờ làm?',['Đi bộ','Đọc sách','Nghe nhạc']],
+ ['Bạn trân trọng điều gì ở những người quanh mình?',['Được lắng nghe','Một lời động viên','Cùng ăn trưa']],
+ ['Khoảnh khắc nhỏ nào khiến bạn thấy vui?',['Ly cà phê','Nắng sớm','Một bài hát']]
+];
+let energy={avatar:0,name:'',items:[],edit:-1,prompt:null};
+function updateEnergy(event) {
+ event.preventDefault();
+ const data=new FormData(event.target);
+ const label=data.get('label').trim();
+ if(!label) return;
+ const item={label,color:Number(data.get('color'))};
+ if(energy.edit>=0) energy.items[energy.edit]=item;
+ else if(energy.items.length<12) energy.items.push(item);
+ energy.edit=-1;
+ R();
+}
+function addEnergySuggestion(label) {
+ if(energy.items.length>=12) return;
+ energy.items.push({label,color:energy.items.length%bubbles.length});
+ energy.prompt=null;
+ R();
+}
+function bubbleLayout(i) {
+ const angle=(i%6)*Math.PI/3-Math.PI/2+(i<6?0:Math.PI/6);
+ const radius=i<6?39:24;
+ return [50+Math.cos(angle)*radius,50+Math.sin(angle)*radius,i<6?14:11];
+}
+V['ban-do']=()=>{
+ const item=energy.items[energy.edit];
+ return gameHead('Bản đồ năng lượng 🫧','Hãy nghĩ đến những điều khiến bạn thấy vui hoặc có thêm sức. Bạn có thể đặt tối đa 12 điều lên bản đồ của mình.')+
+ '<div class="panel energy-layout"><div><div class="energy-map" aria-label="Bản đồ năng lượng"><div class="energy-avatar" aria-hidden="true">'+avatars[energy.avatar]+'</div>'+
+ energy.items.map(({label,color},i)=>{
+   const [x,y,size]=bubbleLayout(i);
+   return '<button type="button" class="energy-bubble" aria-label="Chỉnh '+attr(label)+'" onclick="energy.edit='+i+';R();document.getElementById(\'energy-label\').focus()" style="left:'+x+'%;top:'+y+'%;width:'+size+'%;background:'+bubbles[color]+'">'+esc(label)+'</button>';
+ }).join('')+'</div><p class="center" id="energy-name-preview">'+esc(energy.name)+'</p></div>'+
+ '<div><label class="lb" for="energy-avatar">Nhân vật trung tâm</label><select id="energy-avatar" onchange="energy.avatar=Number(this.value);R()">'+avatars.map((avatar,i)=>'<option value="'+i+'" '+(i===energy.avatar?'selected':'')+'>'+avatar+'</option>').join('')+'</select>'+
+ '<label class="lb" for="energy-name">Tên trên bản đồ</label><input type="text" id="energy-name" maxlength="30" value="'+attr(energy.name)+'" oninput="energy.name=this.value;document.getElementById(\'energy-name-preview\').textContent=this.value">'+
+ '<form onsubmit="updateEnergy(event)"><label class="lb" for="energy-label">Điều bạn trân trọng</label><input type="text" required id="energy-label" name="label" maxlength="24" value="'+attr(item?.label||'')+'"><label class="lb" for="energy-color">Màu bong bóng</label><select name="color" id="energy-color">'+['Hồng','Vàng','Xanh lá','Xanh trời','Tím','Cam'].map((label,i)=>'<option value="'+i+'" '+(item?.color===i?'selected':'')+'>'+label+'</option>').join('')+'</select><div class="row"><button class="btn" '+(!item&&energy.items.length>=12?'disabled':'')+'>'+(item?'Lưu chỉnh sửa':'+ Thổi bong bóng')+'</button>'+
+ (item?button('Xóa bong bóng','energy.items.splice(energy.edit,1);energy.edit=-1;R()','sec')+button('Hủy chỉnh sửa','energy.edit=-1;R()','sec'):'')+'</div></form>'+
+ '<div class="row">'+button('Gợi ý ngẫu nhiên','energy.prompt=pick(prompts);R();document.getElementById(\'energy-ideas\').showModal()')+button('Lưu bản đồ','exportEnergy()')+button('Làm lại','energy={avatar:0,name:\'\',items:[],edit:-1,prompt:null};R()','sec')+'</div></div></div>'+
+ (energy.prompt?'<dialog id="energy-ideas" class="panel"><h3>'+energy.prompt[0]+'</h3><div class="row">'+energy.prompt[1].map(label=>'<button class="btn soft" '+(energy.items.length>=12?'disabled':'')+' onclick="addEnergySuggestion(this.textContent)">'+label+'</button>').join('')+'</div><form method="dialog" class="row"><button class="btn sec">Đóng</button></form></dialog>':'');
+};
+function exportEnergy() {
+ const ctx=canvasPage(960,1010,'#fbf6e6');
+ ctx.fillStyle='#e9f3df';
+ ctx.beginPath();ctx.arc(480,500,385,0,2*Math.PI);ctx.fill();
+ ctx.textAlign='center';
+ ctx.fillStyle='#304832';
+ ctx.font='bold 40px Georgia';
+ ctx.fillText('Bản đồ năng lượng',480,70);
+ ctx.font='64px "Segoe UI Emoji"';
+ ctx.fillText(avatars[energy.avatar],480,526);
+ ctx.font='26px Georgia';
+ ctx.fillText(energy.name,480,940);
+ energy.items.forEach(({label,color},i)=>{
+   const [x,y,size]=bubbleLayout(i);
+   const left=95+x*7.7,top=115+y*7.7;
+   ctx.fillStyle=bubbles[color];
+   ctx.beginPath();ctx.arc(left,top,size*3.85,0,2*Math.PI);ctx.fill();
+   ctx.fillStyle='#303d35';
+   ctx.font=(size===14?'14':'12')+'px sans-serif';
+   const width=size*5.9;
+   const yOffset=ctx.measureText(label).width>width?0:5;
+   wrapCanvas(ctx,label,left,top+yOffset,width,15);
+ });
+ downloadCanvas(ctx,'ban-do-nang-luong');
+}
+const relaxActivities={
+ breath:{title:'Thở chậm',seconds:60,instruction:'Hít vào và thở ra nhẹ nhàng theo nhịp thấy thoải mái.'},
+ senses:{title:'Để ý xung quanh',seconds:60,instruction:'Từ từ để ý một thứ bạn nhìn thấy, một âm thanh và cảm giác bàn chân chạm sàn.'},
+ writing:{title:'Viết tự do',seconds:60,instruction:'Viết ra một điều đang bận tâm hoặc một điều bạn muốn để dành đến ngày mai.'}
+};
+let relaxation=null;
+let certificateStore=true;
+function readCertificates() {
+ try {
+   const data=JSON.parse(localStorage.getItem('workwell.relax.v1:'+session.user.id)||'{}');
+   return Object.fromEntries(Object.entries(relaxActivities).flatMap(([id])=>typeof data?.[id]==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(data[id])?[[id,data[id]]]:[]));
+ } catch {
+   certificateStore=false;
+   return {};
+ }
+}
+let certificates={};
+function startRelaxation(id) {
+ cancelRelaxation(false);
+ relaxation={id,end:Date.now()+relaxActivities[id].seconds*1000,ready:false};
+ relaxation.timer=setInterval(updateRelaxation,200);
+ R();
+ document.getElementById('relax-status').focus();
+}
+function updateRelaxation() {
+ if(!relaxation) return;
+ const left=Math.max(0,Math.ceil((relaxation.end-Date.now())/1000));
+ const status=document.getElementById('relax-status');
+ const time=document.getElementById('relax-time');
+ if(time) time.textContent=left+' giây';
+ if(!left && !relaxation.ready){
+   clearInterval(relaxation.timer);
+   relaxation.ready=true;
+   if(status) status.textContent='Đã đủ thời gian. Bạn có thể xác nhận đã hoàn thành.';
+   const confirm=document.getElementById('relax-confirm');
+   if(confirm) confirm.disabled=false;
+ }
+}
+function cancelRelaxation(render=true) {
+ if(relaxation) clearInterval(relaxation.timer);
+ relaxation=null;
+ if(render) R();
+}
+function saveCertificates() {
+ try {
+   localStorage.setItem('workwell.relax.v1:'+session.user.id,JSON.stringify(certificates));
+   certificateStore=true;
+ } catch {certificateStore=false;}
+}
+function finishRelaxation() {
+ if(!relaxation?.ready||location.hash!=='#thu-gian') return;
+ const id=relaxation.id;
+ certificates[id] ||= new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
+ saveCertificates();
+ cancelRelaxation(false);
+ go('chung-chi');
+}
+V['thu-gian']=()=>{
+ const active=relaxation && relaxActivities[relaxation.id];
+ return '<div class="ph"><div>'+back('trang-chu','Trang chủ')+'<h1>Dành một khoảng nghỉ cho mình 🍃</h1><p class="sub">Nếu có một phút, bạn có thể thở chậm, quan sát xung quanh hoặc viết vài dòng. Khi xong, bạn có thể lưu chứng chỉ tham gia.</p></div>'+button('Chứng chỉ của mình','go(\'chung-chi\')')+'</div>'+
+ (active?'<section class="panel l"><h2>'+active.title+'</h2><p>'+active.instruction+'</p>'+
+ (relaxation.id==='breath'?'<div class="br" aria-hidden="true">🌿</div>':'')+
+ (relaxation.id==='writing'?'<label class="lb" for="relax-writing">Những dòng này chỉ ở trên màn hình</label><textarea id="relax-writing"></textarea>':'')+
+ '<p id="relax-time">'+Math.max(0,Math.ceil((relaxation.end-Date.now())/1000))+' giây</p><p id="relax-status" role="status" tabindex="-1">'+(relaxation.ready?'Đã đủ thời gian. Bạn có thể xác nhận đã hoàn thành.':'Bạn có thể dừng bất kỳ lúc nào.')+'</p>'+
+ '<div class="row"><button class="btn" id="relax-confirm" '+(relaxation.ready?'':'disabled')+' onclick="finishRelaxation()">Xác nhận hoàn thành</button>'+button('Dừng hoạt động','cancelRelaxation()','sec')+'</div></section>':
+ '<div class="gg">'+Object.entries(relaxActivities).map(([id,activity])=>'<section class="gc l"><h2>'+activity.title+'</h2><p>'+activity.instruction+'</p>'+button('Bắt đầu 1 phút','startRelaxation(\''+id+'\')')+'</section>').join('')+'</div>')+
+ '<div class="row">'+button('Xem lịch trao đổi','go(\'tien-trinh\')','sec')+'</div>';
+};
+V['chung-chi']=()=>'<div class="ph"><div>'+back('thu-gian','Thư giãn')+'<h1>Chứng chỉ của mình 🌿</h1><p class="sub">Ở đây, bạn có thể xem lại và tải chứng chỉ cho những hoạt động mình đã hoàn thành. Trình duyệt này chỉ lưu tên hoạt động và ngày hoàn thành.</p></div></div>'+
+ (!certificateStore?'<p class="note" role="status">Trình duyệt chưa cho phép lưu. Chứng chỉ hiện có trong phiên này.</p>':'')+
+ (Object.keys(certificates).length?'<div class="gg">'+Object.entries(certificates).map(([id,date])=>'<section class="gc"><h2>'+relaxActivities[id].title+'</h2><p>Hoàn thành ngày '+date.split('-').reverse().join('/')+'</p>'+button('Tải chứng chỉ PNG','exportCertificate(\''+id+'\')')+'</section>').join('')+'</div><div class="row">'+button('Xóa chứng chỉ trên thiết bị','if(confirm(\'Xóa các chứng chỉ đã lưu trên thiết bị này?\')){certificates={};saveCertificates();R()}','sec')+'</div>':'<p class="panel">Hoàn thành một hoạt động thư giãn để nhận chứng chỉ đầu tiên.</p>');
+function exportCertificate(id) {
+ if(!certificates[id]) return;
+ const ctx=canvasPage(1000,660,'#f0f6e8');
+ ctx.strokeStyle='#648661';ctx.lineWidth=3;ctx.strokeRect(35,35,930,590);
+ ctx.fillStyle='#2e5232';ctx.textAlign='center';
+ ctx.font='28px Georgia';ctx.fillText('Workwell',500,128);
+ ctx.font='bold 48px Georgia';ctx.fillText('Chứng chỉ hoàn thành hoạt động',500,239);
+ ctx.font='36px Georgia';ctx.fillText(relaxActivities[id].title,500,335);
+ ctx.font='26px Georgia';ctx.fillText(certificates[id].split('-').reverse().join('/'),500,411);
+ ctx.font='20px Georgia';ctx.fillText('Ghi nhận tham gia hoạt động thư giãn',500,536);
+ downloadCanvas(ctx,'workwell-'+id+'-'+certificates[id]);
+}
+window.addEventListener('hashchange',()=>{
+ if(location.hash!=='#thu-gian' && relaxation) cancelRelaxation(false);
+ if(location.hash!=='#gieo-que') window.removeEventListener('devicemotion',motionShake);
+});
+
+
+
+</script>
+</body>
+</html>
