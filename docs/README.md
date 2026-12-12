@@ -1,0 +1,74 @@
+# Bộ Tài liệu Đặc tả Nghiệp vụ & Yêu cầu Hệ thống — WorkWell
+
+Chào mừng đến với kho tài liệu đặc tả chính thức của dự án **WorkWell — Hệ thống Web Đánh giá và Hỗ trợ Chăm sóc Sức khỏe Tâm lý cho Nhân viên Doanh nghiệp**. Bộ tài liệu được xây dựng theo chuẩn Business Analysis (BABOK / IEEE 830 / Agile SRS), sẵn sàng bàn giao cho các nhóm Quản lý dự án (PM), Thiết kế UI/UX, Kỹ sư AI, Lập trình viên (Frontend/Backend) và Kiểm thử (QA).
+
+---
+
+## 1. Kiểm soát Tài liệu (Document Control)
+
+| Thuộc tính | Thông tin |
+|---|---|
+| **Tên dự án** | WorkWell — Workplace Psychological Support System |
+| **Phiên bản** | `v1.1` (Baseline + D1–D16 từ phiên vấn đáp BA) |
+| **Ngày lập** | 12/12/2026 |
+| **Vai trò biên soạn** | Senior Business Analyst (BA) |
+| **Trạng thái** | Đã thống nhất phạm vi nghiệp vụ; còn các giả định BA cần Stakeholder xác nhận và câu hỏi pháp lý (xem [01 mục 8](./01_BRD_Tong_Quan_Du_An.md)) |
+| **Tài liệu nguồn đầu vào** | `PPT - Idea Web.pdf`, `WorkWell-prototype-cap-nhat.html`, `TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf` (xem [drive.md](./drive.md)) |
+
+---
+
+## 2. Danh mục Tài liệu trong Bộ Đặc tả
+
+| Mã | Tên tệp | Nội dung chính | Đối tượng đọc chính |
+|---|---|---|---|
+| **00** | [mo_ta_so_bo_du_an.md](./mo_ta_so_bo_du_an.md) | Tóm tắt điều hành (Executive Summary), mục tiêu & mô hình 4 vai trò | Lãnh đạo, Stakeholder, Toàn đội |
+| **01** | [01_BRD_Tong_Quan_Du_An.md](./01_BRD_Tong_Quan_Du_An.md) | Bối cảnh, mục tiêu nghiệp vụ, phạm vi In/Out-of-Scope, nguyên tắc đạo đức (`BR-01`–`BR-09`), 4 Personas, quy tắc ẩn danh, KPIs, rủi ro đã chấp nhận & câu hỏi còn mở | Stakeholder, PM, BA, Tâm lý viên |
+| **02** | [02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) | 8 quy trình nghiệp vụ End-to-End (kể cả leo thang SOS và xóa sớm), máy trạng thái hồ sơ & sơ đồ tuần tự bằng Mermaid | PM, BA, UI/UX, Dev, QA |
+| **03** | [03_SRS_Chuc_Nang_Phan_He_Chinh.md](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) | Đặc tả chức năng chi tiết (`FR-AUTH`, `FR-EMP`, `FR-PSY`, `FR-MGR`, `FR-ADM`, `FR-NOTIF`, `FR-SOS`), Business Rules, Validation & Acceptance Criteria | UI/UX, Frontend, Backend, QA |
+| **04** | [04_SRS_Tro_Ly_AI_Va_An_Toan.md](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) | Nguyên tắc đạo đức AI, 4 giới hạn bắt buộc, 5 khung lý thuyết, ngân hàng câu hỏi, 12 câu trắc nghiệm, 9 nhóm từ khóa, bộ lọc từ cấm 5 nhóm & bộ phân loại AI xác nhận ngữ cảnh SOS | Kỹ sư AI, Backend, Tâm lý viên, QA |
+| **05** | [05_SRS_Thu_Gian_Va_Tro_Choi.md](./05_SRS_Thu_Gian_Va_Tro_Choi.md) | Đặc tả 3 bài tập thư giãn 1 phút (+ chứng chỉ PNG) và 6 mini-game (*Dear Little Me*, *Blend Your Mood*, *Gieo quẻ*, *Khu vườn bí mật*, *Bản đồ năng lượng*, *Khu vườn nhỏ*) | UI/UX, Frontend, Backend, AI, QA |
+| **06** | [06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) | Sơ đồ thực thể ERD, từ điển dữ liệu, ma trận phân quyền RBAC 4 vai trò & tường lửa dữ liệu, Yêu cầu phi chức năng (NFR) | Tech Lead, Backend, Security, DevOps, QA |
+
+---
+
+## 3. Quy ước Đánh mã Yêu cầu (Requirement ID Convention)
+
+Mọi yêu cầu trong bộ tài liệu đều được gán mã định danh duy nhất để phục vụ truy vết (Traceability) từ phân tích đến kiểm thử:
+
+| Tiền tố | Nhóm yêu cầu | Ví dụ |
+|---|---|---|
+| `BR-` | Business Rule — Quy tắc nghiệp vụ cốt lõi | `BR-01`, `BR-05` |
+| `RK-` | Rủi ro đã chấp nhận (ghi trong BRD mục 8) | `RK-01` |
+| `FR-AUTH-` | Chức năng Xác thực, Tài khoản & Đồng thuận | `FR-AUTH-01` |
+| `FR-EMP-` | Chức năng Cổng Nhân viên | `FR-EMP-03` |
+| `FR-PSY-` | Chức năng Cổng Tâm lý viên | `FR-PSY-05` |
+| `FR-MGR-` | Chức năng Cổng Quản lý — Dashboard ẩn danh & xuất báo cáo | `FR-MGR-01` |
+| `FR-ADM-` | Chức năng Cổng Quản trị (tài khoản, phân công, cấu hình, giám sát SOS không nội dung, xóa sớm) | `FR-ADM-03` |
+| `FR-NOTIF-` | Chức năng Thông báo In-app & Email | `FR-NOTIF-02` |
+| `FR-SOS-` | Chức năng Cảnh báo & Hỗ trợ Khẩn cấp (gồm xác nhận AI và leo thang) | `FR-SOS-02` |
+| `FR-AI-` | Chức năng & Ràng buộc Trợ lý AI | `FR-AI-04` |
+| `FR-RLX-` | Chức năng Bài tập Thư giãn & Chứng chỉ | `FR-RLX-01` |
+| `FR-GAME-` | Chức năng 6 Trò chơi Giải trí Tâm lý | `FR-GAME-01` |
+| `NFR-` | Yêu cầu Phi chức năng (Bảo mật, Hiệu năng, A11y...) | `NFR-SEC-01` |
+
+---
+
+## 4. Bảng Thuật ngữ & Từ viết tắt (Glossary)
+
+| Thuật ngữ | Giải thích trong ngữ cảnh WorkWell |
+|---|---|
+| **Nhân viên (Employee / EMP)** | Người lao động thuộc doanh nghiệp sử dụng WorkWell để tự vấn tâm lý với AI, làm bài tự đánh giá, theo dõi kế hoạch hỗ trợ và thư giãn. |
+| **Tâm lý viên / Chuyên viên tâm lý (Psychologist / PSY)** | **Nhân sự nội bộ** (HR/Wellbeing) được Quản trị gán phụ trách nhóm nhân viên cố định với vai trò **TLV chính**; trực tiếp tiếp nhận báo cáo/chat, đánh giá chuyên môn và đồng hành hỗ trợ. |
+| **Tâm lý viên dự phòng (Backup Psychologist)** | Tâm lý viên được gán dự phòng cho mỗi nhân viên; chỉ thấy phiên SOS được định tuyến khi TLV chính chưa mở; chỉ có quyền đầy đủ khi Quản trị chuyển giao. |
+| **Quản trị (Admin / ADM)** | Vai trò quản trị hệ thống/nhân sự: tài khoản, phân công TLV chính + dự phòng, phòng ban/Khối, cấu hình; **không** xem chat và **không** xem Dashboard. |
+| **Quản lý (Manager / MGR)** | Vai trò chỉ xem Dashboard thống kê định lượng ẩn danh trong phạm vi phòng ban/Khối được gán; không xem danh sách nhân viên. |
+| **Khối (Department Group)** | Nhóm phòng ban do Quản trị cấu hình để gộp các phòng nhỏ khi tính k-anonymity trên Dashboard. |
+| **Phiên chat nội bộ (Private AI Session)** | Cuộc trò chuyện tự vấn giữa Nhân viên và AI ở trạng thái riêng tư; chỉ Nhân viên đó xem/tiếp tục/xóa được *(trừ ngoại lệ an toàn SOS Nhóm 1)*. |
+| **Phiên chat đã gửi (Submitted AI Session)** | Cuộc trò chuyện tự vấn AI đã được Nhân viên xác nhận đồng thuận gửi lên cho Tâm lý viên phụ trách *(hoặc được hệ thống tự động gửi theo ngoại lệ an toàn SOS Nhóm 1 sau khi AI xác nhận)*. |
+| **Bài tự đánh giá cấu trúc (Structured Assessment)** | Bộ câu hỏi chuẩn hóa gồm 2 câu hỏi mở và 12 câu trắc nghiệm Likert 5 mức (+ 2 lựa chọn đặc biệt) thu thập trải nghiệm công việc 2 tuần gần nhất. |
+| **Hồ sơ hỗ trợ (Psychology Case)** | Hồ sơ theo dõi chuyên môn do Tâm lý viên quản lý cho từng nhân viên phụ trách, bao gồm các phiên chat đã gửi, bài tự đánh giá, phiếu phân loại, lịch hẹn, kế hoạch hỗ trợ, check-in, ghi chú và nhật ký tác động. |
+| **Phiếu Đánh giá chuẩn hóa (Standardized Evaluation)** | Biểu mẫu định lượng bắt buộc do Tâm lý viên điền (Nhóm vấn đề, Mức độ hỗ trợ, Trạng thái tiến triển — không chứa văn bản tự do gửi lên Dashboard) dùng để đồng bộ số liệu ẩn danh sang Dashboard của Quản lý. |
+| **Ngoại lệ an toàn SOS (SOS Safety Override)** | Cơ chế tạm dừng chat và hiển thị hotline 115 / Đường dây nóng Ngày Mai **ngay** khi khớp từ khóa Nhóm 1 (Tự hại / Nguy cơ an toàn); sau khi **AI xác nhận ngữ cảnh rủi ro cao** mới gửi cảnh báo khẩn kèm toàn bộ đoạn chat phiên đó tới Tâm lý viên chính, leo thang sang dự phòng rồi thông báo **không nội dung** cho Quản trị (đồng hồ tính theo giờ làm việc). |
+| **k-Anonymity ($k \ge 5$)** | Quy tắc bảo vệ ẩn danh thống kê áp cho **từng ô** số liệu trên Dashboard Quản lý: ô có dưới k nhân viên hiện "<5" hoặc gộp vào "Khác / Toàn công ty", kèm ẩn bù; lọc phòng ban/Khối chỉ theo Tháng/Quý. |
+| **Lưu trữ đóng băng (Frozen Archive / Offboarding Retention)** | Trạng thái hồ sơ khi nhân viên nghỉ việc: khóa đăng nhập, đóng băng toàn bộ dữ liệu hồ sơ và tự động ẩn danh/xóa dữ liệu định danh sau thời hạn cấu hình (mặc định 12 tháng), hoặc sớm hơn theo **yêu cầu xóa sớm** của người nghỉ việc. |
+| **Tường lửa Quyền riêng tư (Privacy Firewall)** | Tập hợp các rào cản kiến trúc & phân quyền đảm bảo Quản trị/Quản lý không bao giờ thấy nội dung chat/PII và Tâm lý viên không bao giờ thấy chat riêng tư chưa gửi hoặc hồ sơ của Tâm lý viên khác; không vai trò nào tra ngược được tác giả Khu vườn bí mật. |

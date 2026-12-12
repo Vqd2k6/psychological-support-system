@@ -1,0 +1,164 @@
+# 05. Đặc tả Yêu cầu Chức năng (SRS) — Phân hệ Thư giãn & 6 Trò chơi Giải trí Tâm lý
+
+> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.1` *(đồng bộ D7, D9, D12, D15: ảnh gửi nhà cung cấp AI ngoài có đồng thuận riêng, Khu vườn bí mật không tra ngược tác giả, tác giả thấy bài bị ẩn, khóa báo cáo bất thường)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
+
+Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi** dành cho **Nhân viên**, dựa trên `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf`, `DANH SÁCH TỪ CẤM.pdf`, `WorkWell-prototype-cap-nhat.html` và các quyết định đã chốt cùng Stakeholder.
+
+---
+
+## 1. Nguyên tắc Chung của Phân hệ Thư giãn & Trò chơi (`BR-GAME`)
+
+1. **Cô lập tuyệt đối khỏi đánh giá tâm lý (`BR-GAME-01`):** Mọi nội dung nhân viên viết, chọn hoặc tạo trong 3 bài thư giãn và 6 trò chơi **hoàn toàn nằm ngoài phần tự đánh giá**, không gắn vào hồ sơ Tâm lý viên và không ảnh hưởng tới bất kỳ đánh giá/thống kê tâm lý nào của nhân viên.
+2. **Không lưu trữ nội dung riêng tư không cần thiết (`BR-GAME-02`):**
+   - *Viết tự do (Thư giãn)*, *Blend Your Mood*, *Gieo quẻ*, *Bản đồ năng lượng*, *Khu vườn nhỏ*: xử lý nội dung cá nhân trên trình duyệt (client-side), không lưu văn bản tâm sự lên server.
+   - *Dear Little Me*: ảnh hiện tại tải lên và ảnh kết quả do AI tạo chỉ lưu tạm trên server để xử lý và **tự động xóa vĩnh viễn sau tối đa 15 phút** (`TTL <= 15 minutes`); ảnh chỉ được gửi tới nhà cung cấp AI bên ngoài sau **đồng thuận riêng** của nhân viên.
+   - *Khu vườn bí mật*: lưu CSDL để nhân viên toàn công ty tương tác **ẩn danh**, không bao giờ hiển thị danh tính tác giả cho người khác hoặc cho bất kỳ vai trò nào (Quản trị, Quản lý, Tâm lý viên); **hệ thống không có chức năng tra ngược tác giả** (D9).
+3. **Thẩm mỹ & Trợ năng:** Tông màu pastel ấm áp, minh họa 2D dịu mắt, tôn trọng thiết lập `prefers-reduced-motion` (giảm hiệu ứng rung/nhấp nháy nếu người dùng bật chế độ giảm chuyển động).
+
+---
+
+## 2. Phân hệ Bài tập Thư giãn 1 Phút & Chứng chỉ (`FR-RLX`)
+
+### `FR-RLX-01`: 3 Bài tập Thư giãn 1 Phút
+- **Vị trí:** Trang **Thư giãn và trò chơi** (*"Dành một khoảng nghỉ cho mình"*).
+- **Danh sách 3 bài tập (thời lượng cố định 60 giây/bài):**
+  1. **Thở chậm:** Hiển thị hướng dẫn *"Hít vào và thở ra nhẹ nhàng theo nhịp thấy thoải mái"* kèm vòng tròn hoạt ảnh nhịp thở phóng to/thu nhỏ chu kỳ 10 giây (tự tắt hoạt ảnh khi bật `prefers-reduced-motion`).
+  2. **Để ý xung quanh (Grounding):** Hướng dẫn *"Từ từ để ý một thứ bạn nhìn thấy, một âm thanh và cảm giác bàn chân chạm sàn"*.
+  3. **Viết tự do:** Hiển thị ô soạn thảo với chú thích *"Những dòng này chỉ ở trên màn hình"* (xóa sạch khi dừng/chuyển trang, không gửi lên server).
+- **Cơ chế bộ đếm & Hoàn thành:**
+  - Nhấn **"Bắt đầu 1 phút"** -> đếm ngược 60 giây. Người dùng có thể bấm **"Dừng hoạt động"** bất cứ lúc nào.
+  - Khi bộ đếm về `0 giây`: nút **"Xác nhận hoàn thành"** được kích hoạt.
+  - Bấm **"Xác nhận hoàn thành"** -> ghi nhận ngày hoàn thành (múi giờ Việt Nam `YYYY-MM-DD`) vào tài khoản nhân viên (đồng bộ DB/thiết bị để không mất chứng chỉ khi đổi máy) và điều hướng sang màn hình **Chứng chỉ của mình**.
+
+### `FR-RLX-02`: Quản lý & Tải Chứng chỉ Tham gia (PNG)
+- Liệt kê các chứng chỉ đã đạt được kèm tên hoạt động và ngày hoàn thành (`DD/MM/YYYY`).
+- Nút **"Tải chứng chỉ PNG"**: Render trực tiếp tệp ảnh PNG (`1000 × 660 px`) mang nhận diện **WorkWell**, tiêu đề *"Chứng chỉ hoàn thành hoạt động"*, tên bài tập và ngày hoàn thành (`workwell-<id>-<date>.png`).
+- Nút **"Xóa chứng chỉ"** (có hộp thoại xác nhận) cho phép nhân viên chủ động xóa lịch sử chứng chỉ của mình.
+
+---
+
+## 3. Đặc tả Chi tiết 6 Trò chơi Giải trí Tâm lý (`FR-GAME`)
+
+### `FR-GAME-01`: Trò chơi 1 — "Dear Little Me — Gửi em của ngày bé"
+- **Mục đích:** Tạo cảm giác hoài niệm, tự trân trọng hành trình trưởng thành của bản thân.
+- **Phong cách giao diện:** Phong cách album kỷ niệm hoài cổ, tông giấy cũ ngả vàng (`#F4E9D1`), hiệu ứng ảnh film & nhiễu hạt nhẹ, trang trí băng keo giấy, ngôi sao, trái tim; bố cục gồm **2 khung ảnh Polaroid đặt cạnh nhau** (Trái: *Ảnh lúc nhỏ*; Phải: *Ảnh hiện tại*) và phần **lá thư viết tay** phía dưới.
+- **Luồng chức năng & Tích hợp AI Tạo ảnh Lúc nhỏ:**
+  0. **Đồng thuận riêng cho tính năng AI (D7 — bắt buộc trước khi gửi ảnh):** Trước lần đầu bấm **"Tạo ảnh lúc nhỏ bằng AI"** (và nhắc lại khi chính sách thay đổi), hiển thị hộp thoại riêng nêu rõ: (a) ảnh khuôn mặt là **dữ liệu nhạy cảm**; (b) ảnh được **gửi tới nhà cung cấp dịch vụ tạo ảnh AI bên ngoài** (ở giai đoạn 1; sau này có thể chuyển sang hạ tầng nội bộ); (c) nhà cung cấp bị ràng buộc **không lưu và không dùng ảnh để huấn luyện**; (d) ảnh trên server WorkWell tự xóa sau tối đa 15 phút; (e) có thể **từ chối** mà vẫn chơi bằng cách tải 2 ảnh thủ công. Có hai nút **"Đồng ý và tiếp tục"** / **"Không đồng ý — tự tải 2 ảnh"**; ghi nhận đồng thuận (thời điểm, phiên bản nội dung) vào Audit Log. **Nếu từ chối: không phát sinh bất kỳ request nào tới nhà cung cấp**, ảnh hiện tại chỉ xử lý trong trình duyệt.
+  1. **Tải ảnh hiện tại:** Nhân viên chọn ảnh chân dung hiện tại (định dạng `JPEG`, `PNG`, `WebP`; dung lượng tối đa **10 MB**). Hệ thống tự kiểm tra kích thước/định dạng trước khi tải lên.
+  2. **Tạo ảnh ngày bé bằng AI (Bắt buộc theo phạm vi đã chốt):**
+     - Nhân viên bấm **"Tạo ảnh lúc nhỏ bằng AI"**.
+     - Hệ thống kiểm tra **Hạn mức sử dụng AI (`AIGenerationQuota`)**: mặc định tối đa **3 lượt tạo ảnh AI / ngày / nhân viên** (Quản trị cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Hiển thị rõ số lượt còn lại (*"Còn 2/3 lượt tạo ảnh AI hôm nay"*).
+     - Gọi dịch vụ AI Image Generation (age-regression) với **1 ảnh hiện tại** qua **lớp trừu tượng nhà cung cấp (`ImageGenerationProvider`)**: giai đoạn 1 dùng **API bên ngoài (ví dụ Gemini)**, giai đoạn sau có thể thay bằng mô hình triển khai nội bộ **không đổi nghiệp vụ**. Tạo ảnh phiên bản thời thơ ấu giữ các nét nhận diện tương đồng, kèm thanh trạng thái xử lý (SLA mục tiêu $\le 30$ giây, cho phép hủy). Payload gửi đi **không chứa** `user_id`/email/họ tên.
+     - **Chế độ dự phòng (Fallback):** Nếu nhân viên đã hết 3 lượt AI trong ngày, hoặc muốn dùng ảnh thật hồi nhỏ, hoặc dịch vụ AI tạm thời gián đoạn -> luôn cho phép bấm **"Tải ảnh ngày bé từ thiết bị"** để tự ghép 2 ảnh thủ công (xử lý trực tiếp trên trình duyệt).
+  3. **Viết lời nhắn & Trang trí:**
+     - Ô nhập *"Gửi em của ngày bé…"* hiển thị bằng **font chữ viết tay**, tối đa **600 ký tự**.
+     - Cho phép bật/tắt họa tiết trang trí mẫu (băng keo giấy, ngôi sao, trái tim).
+  4. **Lưu & Tải về / Làm lại:**
+     - Nút **"Tải bưu thiếp PNG"**: Render toàn bộ 2 khung ảnh + lời nhắn + trang trí thành 1 ảnh PNG độ phân giải cao (`1000 × 1100 px`, tên file `dear-little-me.png`) tải về thiết bị.
+     - Nút **"Làm lại"**: Xóa sạch phiên hiện tại để thực hiện lại.
+- **Ràng buộc Bảo mật Ảnh Sinh trắc học (Bắt buộc — Đã chốt với Stakeholder):**
+  - Ảnh chân dung hiện tại tải lên server và ảnh kết quả AI sinh ra **chỉ lưu trữ tạm thời (ephemeral storage)** để phục vụ hiển thị/tải xuống và **tự động xóa vĩnh viễn khỏi server sau tối đa 15 phút** (`TTL <= 15 phút`) bằng tác vụ dọn dẹp tự động + chính sách lifecycle của Object Storage.
+  - Tuyệt đối không lưu ảnh vào hồ sơ nhân viên và không dùng ảnh để huấn luyện AI (hợp đồng nhà cung cấp phải có điều khoản **không lưu / không huấn luyện — zero-retention**; việc bật tính năng cần hoàn tất **đánh giá tác động xử lý dữ liệu cá nhân**, xem `NFR-SEC-05` tại [06](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)). Hiển thị thông báo minh bạch *"Ảnh của bạn được tự động xóa khỏi máy chủ tối đa sau 15 phút"* ngay cạnh nút tải ảnh.
+
+---
+
+### `FR-GAME-02`: Trò chơi 2 — "Blend Your Mood — Sinh tố cảm xúc"
+- **Mục đích:** Giúp nhân viên gọi tên cảm xúc hiện tại và giải tỏa căng thẳng qua thao tác dầm tương tác 60 giây.
+- **Luồng chức năng:**
+  1. **Chọn trái cây & Gắn cảm xúc:**
+     - Hiển thị **6 loại trái cây** với màu sắc đặc trưng: 🍓 *Dâu* (`#F07998`), 🍌 *Chuối* (`#F6DB79`), 🥭 *Xoài* (`#F7B555`), 🍍 *Dứa* (`#F0CF77`), 🫐 *Việt quất* (`#9994CE`), 🍊 *Cam* (`#F5A062`).
+     - Chọn tối thiểu **1 loại trái cây** (tối đa 6). Với mỗi trái cây được chọn, xuất hiện ô nhập *"Cảm xúc của bạn..."* (tùy chọn, tối đa **50 ký tự**), đồng thời hình ảnh nguyên liệu xuất hiện bên trong bình xay.
+  2. **Bắt đầu & Dầm sinh tố trong 60 giây:**
+     - Nút **"START"** chỉ kích hoạt khi đã chọn ít nhất 1 trái cây.
+     - Nhấn **START** -> đồng hồ đếm ngược **60 giây** bắt đầu chạy, nút chuyển thành **"Dầm tiếp"** (kèm nút phụ **"Dừng và làm lại"**).
+     - Mỗi lần nhân viên nhấn liên tục (chuột / chạm cảm ứng / phím Space): chày dầm bên trong bình chuyển động lên xuống theo hiệu ứng đàn hồi, mực sinh tố dâng dần (tối đa 90%), màu nền chuyển dải gradient hòa trộn từ các loại trái cây đã chọn và độ rõ của miếng trái cây mờ dần mô phỏng quá trình nghiền nhỏ.
+  3. **Hoàn thành:**
+     - Khi đồng hồ về `0 giây`, hiển thị **ly sinh tố thành phẩm** mang sắc màu hòa trộn kèm danh sách nguyên liệu & cảm xúc nhân viên đã đặt tên, cùng nút **"Làm ly khác"**.
+
+---
+
+### `FR-GAME-03`: Trò chơi 3 — "Gieo Quẻ (Thầy Mèo)"
+- **Mục đích:** Tạo tiếng cười nhẹ nhàng, tích cực với nhân vật **Thầy Mèo** trước bối cảnh sân chùa pastel ấm áp.
+- **Luồng 4 Màn hình nối tiếp:**
+  1. **Màn hình 1 — Mở đầu:** Tiêu đề *"Gieo Quẻ"*, dòng phụ *"Xin một quẻ cho vui, tin một chút thôi nha"*, minh họa Thầy Mèo ôm ống xăm trước sân chùa và nút **"Bắt đầu xin quẻ"**.
+  2. **Màn hình 2 — Điền thông tin (Bước 1/2):**
+     - `Tên hiển thị` (tùy chọn, tối đa 32 ký tự).
+     - `Ngày sinh` (tùy chọn, chọn ngày hợp lệ từ `1900-01-01` đến hiện tại): ngay khi nhập, hệ thống **tự động tính và hiển thị Cung hoàng đạo** (12 cung Dương lịch) và **Con giáp** (12 con giáp theo Âm lịch Việt Nam / Chinese Calendar `Asia/Ho_Chi_Minh`).
+     - `Hôm nay con thấy sao?` (thẻ chọn tâm trạng tùy chọn): *Ổn áp / Vui vẻ*, *Bình yên*, *Hơi mệt*, *Rối như tơ / Bận tâm*, *Lười vô đối*.
+     - `Điều con lo nhất lúc này` (thẻ chọn nỗi lo tùy chọn): *Deadline*, *Crush chưa rep*, *Ví tiền*, *Hôm nay ăn gì / Chỉ muốn chơi*.
+     - Nút **"Lắc ống xăm"** chuyển sang Bước 2/2.
+  3. **Màn hình 3 — Lắc ống xăm (Bước 2/2):**
+     - Minh họa ống xăm ở trung tâm + chỉ báo tiến trình **3 chấm tròn** (`○ ○ ○` → `● ○ ○` → `● ● ○` → rút quẻ).
+     - Hỗ trợ **2 cách tương tác**: bấm nút **"Lắc!"** đủ 3 lần HOẶC bấm **"Bật lắc thiết bị"** và lắc trực tiếp điện thoại đủ 3 lần (sử dụng Web API `DeviceMotionEvent` — có bước gọi `DeviceMotionEvent.requestPermission()` trên iOS Safari, ngưỡng gia tốc $> 14\text{ m/s}^2$, chống rung liên tiếp trong 650ms, hỗ trợ rung phản hồi `navigator.vibrate(45)` nếu thiết bị hỗ trợ; fallback mượt sang nút bấm nếu thiết bị không có cảm biến).
+  4. **Màn hình 4 — Thẻ kết quả:**
+     - Hiển thị tấm **thẻ gỗ vàng nắng treo dây** ở trung tâm gồm đầy đủ:
+       - **Dấu mộc đỏ:** `ĐẠI CÁT` (độ may mắn ngẫu nhiên `80%–99%`) hoặc `TRUNG CÁT` / `CÁT` (độ may mắn ngẫu nhiên `50%–79%`).
+       - **Số quẻ** (`01–99`), **Ngày tháng** hiện tại (giờ Việt Nam).
+       - **Tên người chơi**, **Cung hoàng đạo**, **Con giáp** (nếu có nhập).
+       - **Lời phán của Thầy Mèo** (chọn ngẫu nhiên từ ngân hàng câu luận quẻ theo luật ưu tiên bên dưới).
+       - **4 Chỉ số may mắn:** *Độ may mắn (%)*, *Khả năng gặp crush (1–5 sao hoặc %)*, *Màu may mắn*, *Con số may mắn (0–9)*.
+     - 2 nút thao tác: **"Tải thẻ về"** (xuất tệp PNG `que-thay-meo.png`) và **"Gieo lại"**.
+- **Luật chọn Lời phán từ Ngân hàng 46 Câu Luận Quẻ (`NGÂN HÀNG CÂU LUẬN QUẺ.pdf` — quản trị động tại `FR-ADM-05`):**
+  - Nếu chọn nỗi lo **`Crush chưa rep`** -> Ưu tiên lấy ngẫu nhiên từ **Nhóm 3: Tình Duyên & Crush** (10 câu).
+  - Nếu chọn nỗi lo **`Deadline`** hoặc **`Ví tiền`** -> Ưu tiên lấy ngẫu nhiên từ **Nhóm 4: Công Việc, Học Tập & Ví Tiền** (10 câu).
+  - Các trường hợp khác -> Nếu dấu mộc là **`ĐẠI CÁT`** lấy từ **Nhóm 1: Đại Cát** (12 câu); nếu là **`TRUNG CÁT / CÁT`** lấy từ **Nhóm 2: Trung Cát / Cát** (14 câu).
+
+---
+
+### `FR-GAME-04`: Trò chơi 4 — "Khu vườn bí mật (Secret Garden)"
+- **Mục đích:** Tạo kết nối tích cực, đồng cảm **ẩn danh hoàn toàn** giữa các nhân viên trong cùng công ty.
+- **Phong cách giao diện:** Minh họa 2D vẽ tay nhẹ nhàng trên đồng cỏ hoa nhiều màu sắc pastel (kem ngà, xanh lá mạ, vàng nắng, xanh việt quất) với hiệu ứng hoa đung đưa phát sáng.
+- **Bố cục & Chức năng chi tiết:**
+  1. **Màn hình chính:**
+     - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Gửi điều chưa nói vào gió. Không ai biết đó là bạn."*
+     - **Bộ đếm số hoa đang nở thời gian thực** (tổng số hoa có trạng thái `VISIBLE` trong DB của công ty).
+     - Cụm icon quản lý góc phải: **Hộp thư lời đáp** (xem lời đáp ẩn danh người khác gửi cho hoa của mình & lời đáp mình đã gửi) và **Lịch sử hoa đã trồng** (xem lại các bông hoa của chính mình kèm số lượt tim).
+     - 2 nút chính phía dưới: **"Trồng bông hoa"** và **"Hái bông hoa"**.
+  2. **Trồng bông hoa (`Plant Flower`):**
+     - Chọn 1 trong **5 loài hoa** minh họa (🌼 Cúc vàng, 🌷 Tulip đỏ, 🌻 Chuông xanh / Hướng dương, 🪻 Oải hương, 🌸 Hoa anh đào).
+     - Nhập lời nhắn ẩn danh (Bắt buộc, tối đa **280 ký tự**).
+     - Bấm **"Gieo xuống vườn"** -> Chạy **Bộ lọc Kiểm duyệt Tự động 5 nhóm + Regex thông tin liên hệ** (`FR-AI-06`):
+       - Dính **Nhóm 1 (Tự hại)**: Chặn đăng, hiện popup dịu dàng + nút mở **Hỗ trợ ngay (SOS)** (giữ ẩn danh tuyệt đối; **không** gửi cảnh báo cho Tâm lý viên và **không** ghi nhận nội dung/định danh).
+       - Dính **Nhóm 2–5 hoặc Regex URL/Email/SĐT**: Chặn đăng, hiện thông báo nhắc điều chỉnh nhẹ nhàng.
+       - Hợp lệ: Lưu DB (`status = VISIBLE`), tăng bộ đếm hoa nở real-time và xuất hiện trong lịch sử trồng hoa của tác giả.
+  3. **Hái bông hoa (`Pick Flower`) & Tương tác:**
+     - Hệ thống chọn ngẫu nhiên 1 bông hoa `VISIBLE` trong vườn **không thuộc về chính người đang hái** và **chưa bị người này báo cáo** (ưu tiên không lặp lại bông vừa xem liền trước). Nếu vườn công ty chưa có hoa nào của người khác, sử dụng bộ **hoa mầm mặc định của hệ thống** (seed notes tích cực từ Prototype) để trải nghiệm không bao giờ trống.
+     - Trên thẻ lời nhắn ẩn danh, người chơi có 4 thao tác:
+       - **Thả tim (`♡`)**: Toggle thích/bỏ thích (tối đa 1 tim/nhân viên/bông hoa), cập nhật bộ đếm lượt tim.
+       - **Gửi lời đáp**: Mở ô viết lời đáp ($\le 280$ ký tự, cũng đi qua Bộ lọc từ cấm 5 nhóm + Regex liên hệ) -> gửi ẩn danh vào **Hộp thư lời đáp** của tác giả bông hoa đó.
+       - **Hái bông khác**: Tải ngẫu nhiên một bông hoa khác.
+       - **Báo cáo (`Report`)**: Mở hộp thoại xác nhận lý do nhanh (Nội dung tiêu cực / Quấy rối / Spam / Không phù hợp).
+  4. **Cơ chế Kiểm duyệt Tự động 100% bằng Báo cáo (`Auto-Hide Moderation` — Đã chốt với Stakeholder):**
+     - Mỗi nhân viên chỉ được báo cáo **tối đa 01 lần** cho mỗi bông hoa hoặc mỗi lời đáp.
+     - **Khóa báo cáo bất thường (D15):** Nếu một tài khoản có mẫu báo cáo bất thường (ngưỡng và cửa sổ thời gian do Quản trị cấu hình, `FR-ADM-05`; ví dụ nhiều báo cáo liên tiếp vào các mục của cùng một tác giả), hệ thống **tự động tạm khóa quyền Báo cáo của tài khoản đó 7 ngày** (cấu hình được) và hiển thị *"Tính năng báo cáo tạm thời không khả dụng"*. Không gửi cờ/thông báo cho bất kỳ vai trò nào; các báo cáo đã ghi nhận trước đó vẫn tính.
+     - Ngay khi nhân viên bấm Báo cáo: ẩn ngay bông hoa/lời đáp đó với riêng nhân viên vừa báo cáo, đồng thời tăng `report_count`.
+     - **Khi `report_count >= 3`** (từ **3 nhân viên khác nhau**): Hệ thống **tự động chuyển trạng thái `AUTO_HIDDEN` (ẩn vĩnh viễn khỏi khu vườn chung)**, không cần hàng đợi duyệt thủ công của Quản trị và vẫn bảo toàn hoàn toàn tính ẩn danh của tác giả.
+     - **Tác giả thấy bài bị ẩn (D12):** Trong *Lịch sử hoa đã trồng* / *Hộp thư lời đáp*, bài đã `AUTO_HIDDEN` hiển thị nhãn *"Bài này đã bị ẩn khỏi khu vườn chung"* (không nêu ai báo cáo, không nêu số người). **Không có cơ chế khiếu nại** ở giai đoạn 1 (rủi ro đã chấp nhận: báo cáo phối hợp của 3 tài khoản vẫn có thể ẩn bài của người khác).
+     - **Không tra ngược tác giả (D9):** Không vai trò nào có API hoặc giao diện tra `author_id` / `reporter_id`; truy xuất chỉ qua quy trình ngoài hệ thống theo yêu cầu của cơ quan chức năng, được khai báo trung thực ở màn hình Đồng thuận bảo mật.
+
+---
+
+### `FR-GAME-05`: Trò chơi 5 — "Bản đồ năng lượng (Energy Map)"
+- **Mục đích:** Giúp nhân viên nhận diện và trực quan hóa những nguồn năng lượng tích cực, những điều bản thân yêu thích và trân trọng trong cuộc sống/công việc.
+- **Bố cục màn hình (Khung ngang 16:9 trên Desktop, xếp dọc tự động trên Mobile):**
+  - **Bên trái — Khu vực Bản đồ:**
+    - Vòng tròn lớn tiêu đề *"Bản Đồ Năng Lượng"* với **nhân vật chibi đại diện** ở chính giữa kèm tên hiển thị bên dưới.
+    - Xung quanh là các **bong bóng từ khóa pastel** (tối đa **12 bong bóng**) có kích thước lớn/nhỏ hài hòa, tự động bố trí gọn vào 2 vòng tròn đồng tâm quanh nhân vật.
+    - Bấm trực tiếp vào bất kỳ bong bóng nào để mở chế độ **Chỉnh sửa** hoặc **Xóa bong bóng**.
+  - **Bên phải — Bảng điều khiển:**
+    1. **Nhân vật trung tâm:** Chọn 1 trong bộ avatar chibi đại diện (tối thiểu 5 mẫu nhân vật) và nhập `Tên hiển thị` (tùy chọn, tối đa 30 ký tự).
+    2. **Thêm bong bóng:** Nhập `Điều bạn yêu thích / trân trọng` (tối đa **24 ký tự**), chọn 1 trong **6 màu bong bóng pastel** (*Hồng, Vàng nắng, Xanh matcha, Xanh việt quất, Tím oải hương, Cam san hô*) và bấm **"+ Thổi bong bóng"** (vô hiệu hóa khi đã đủ 12 bong bóng).
+    3. **Gợi ý ngẫu nhiên:** Mở popup hiển thị 1 câu hỏi gợi mở ngẫu nhiên (ví dụ: *"Một món ăn hoặc đồ uống khiến bạn thấy vui ngay lập tức?"*, *"Điều gì giúp bạn có thêm năng lượng sau giờ làm?"*, *"Bạn trân trọng điều gì ở những người quanh mình?"*, *"Khoảnh khắc nhỏ nào khiến bạn thấy vui?"*) kèm **3–6 thẻ bong bóng từ khóa mẫu** để bấm chọn nhanh, ô tự nhập câu trả lời, nút **"Đổi câu hỏi khác"** và **"+ Thêm vào bản đồ"**.
+    4. **Hoàn thành & Lưu trữ:** Nút **"Lưu bản đồ"** (render ảnh PNG `960 × 1010 px`, tên file `ban-do-nang-luong.png`) và nút **"Làm lại"** (xóa bản đồ hiện tại để tạo mới).
+
+---
+
+### `FR-GAME-06`: Trò chơi 6 — "Khu vườn nhỏ (Mini Garden)"
+- **Mục đích:** Hoạt động vi tương tác (micro-break) đơn giản, mang lại cảm giác chăm sóc và nuôi dưỡng nhẹ nhàng.
+- **Cơ chế:**
+  - Hiển thị chậu cây đi qua **4 giai đoạn phát triển**:
+    1. 🌱 *Mầm cây đang chờ bạn*
+    2. 🌿 *Cây đã có thêm lá*
+    3. 🪴 *Cây đang lớn lên*
+    4. 🌼 *Cây đã nở hoa*
+  - Nhân viên bấm **"Tưới nước"** để chuyển sang giai đoạn tiếp theo; khi cây nở hoa, nút đổi thành **"Trồng một cây mới"** để bắt đầu chu kỳ mới, kèm nút quay lại góc thư giãn.

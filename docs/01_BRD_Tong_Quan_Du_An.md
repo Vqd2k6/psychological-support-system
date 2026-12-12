@@ -1,0 +1,202 @@
+# 01. Tài liệu Yêu cầu Nghiệp vụ (BRD) — Tổng quan Dự án WorkWell
+
+> **Mã tài liệu:** `WW-BRD-01` | **Phiên bản:** `1.1` *(đồng bộ D1–D16 từ phiên vấn đáp BA)* | **Liên kết:** [Mục lục](./README.md) · [Tiếp theo: Quy trình Nghiệp vụ →](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)
+
+---
+
+## 1. Bối cảnh & Bài toán Nghiệp vụ
+
+Trong môi trường doanh nghiệp hiện đại, nhân viên thường xuyên đối mặt với áp lực khối lượng công việc, thay đổi tiến độ gấp, xung đột vai trò, suy giảm động lực hoặc các vấn đề tâm lý cá nhân ảnh hưởng trực tiếp đến sức khỏe tinh thần và hiệu suất làm việc. Tuy nhiên, thực tế triển khai chăm sóc sức khỏe tâm thần tại doanh nghiệp gặp 4 rào cản lớn:
+
+1. **Rào cản tâm lý e ngại chia sẻ:** Nhân viên lo sợ việc bộc lộ khó khăn tâm lý sẽ bị ghi nhận vào hồ sơ nhân sự, ảnh hưởng đánh giá năng lực hoặc dẫn đến bất lợi kỷ luật.
+2. **Thiếu kênh tự vấn tức thời, an toàn:** Nhân viên không phải lúc nào cũng sẵn sàng đặt lịch gặp trực tiếp chuyên viên tâm lý ngay từ lần đầu; họ cần một không gian tự vấn nhẹ nhàng với AI để gọi tên cảm xúc trước khi quyết định có nhờ chuyên gia hay không.
+3. **Quá tải & thiếu công cụ theo dõi chuẩn hóa cho Tâm lý viên:** Chuyên viên tâm lý doanh nghiệp thiếu một nền tảng tập trung để tiếp nhận thông tin đầu vào trước buổi tham vấn, nhận diện sớm ca nguy cơ tự hại/khủng hoảng, đặt lịch, lập kế hoạch hỗ trợ và theo dõi tiến trình cải thiện.
+4. **Điểm mù quản trị ở cấp lãnh đạo:** Quản lý cần nắm được sức khỏe tâm lý chung của tổ chức theo tuần/tháng (mức độ sử dụng kênh hỗ trợ, tỷ lệ cần gặp tâm lý viên, các nhóm vấn đề tâm lý phổ biến để điều chỉnh môi trường làm việc) nhưng **bắt buộc phải tuân thủ bảo mật tuyệt đối**, không xâm phạm quyền riêng tư trò chuyện cá nhân.
+
+**WorkWell** ra đời để giải quyết đồng bộ cả 4 bài toán trên thông qua mô hình kết hợp: **Trợ lý Hội thoại AI có ranh giới đạo đức nghiêm ngặt + Không gian Thư giãn/Mini-game + Quy trình Tham vấn chuyên sâu của Tâm lý viên + Dashboard Thống kê Định lượng Ẩn danh cho Quản lý**.
+
+---
+
+## 2. Mục tiêu Dự án
+
+### 2.1. Mục tiêu Nghiệp vụ (Business Objectives)
+- **BO-01 (Phát hiện & hỗ trợ sớm):** Tăng khả năng nhận diện sớm các dấu hiệu căng thẳng, quá tải, suy giảm động lực hoặc nguy cơ an toàn tâm lý ở nhân viên thông qua kênh tự vấn AI 24/7 và cảnh báo khẩn cấp SOS.
+- **BO-02 (Bảo vệ niềm tin & quyền riêng tư):** Xây dựng niềm tin tuyệt đối của nhân viên bằng cơ chế Tường lửa Quyền riêng tư (tự quyết định lưu nội bộ hay gửi Tâm lý viên; Quản lý chỉ thấy số liệu định lượng ẩn danh đạt chuẩn *k-anonymity* theo từng ô; Quản trị không xem chat lẫn Dashboard).
+- **BO-03 (Chuẩn hóa vận hành tham vấn):** Số hóa toàn trình quy trình hỗ trợ nhân viên của Tâm lý viên (từ tiếp nhận, đánh giá, đặt lịch, lập kế hoạch hai chiều đến theo dõi tiến độ và lưu trữ hồ sơ).
+- **BO-04 (Ra quyết định tổ chức dựa trên dữ liệu):** Cung cấp báo cáo định lượng theo tuần/tháng giúp lãnh đạo điều chỉnh khối lượng công việc, chính sách ghi nhận và môi trường làm việc một cách có cơ sở mà không vi phạm đạo đức nhân sự.
+- **BO-05 (Chủ động nuôi dưỡng sức khỏe tinh thần):** Khuyến khích nhân viên dành khoảng nghỉ ngắn giảm căng thẳng mỗi ngày thông qua hệ thống bài tập thư giãn 1 phút và 6 trò chơi giải trí tâm lý tích cực.
+
+### 2.2. Chỉ số Đo lường Thành công (KPIs)
+
+| Mã KPI | Chỉ số | Mục tiêu đề xuất (6 tháng đầu sau Go-Live) |
+|---|---|---|
+| **KPI-01** | Tỷ lệ nhân viên kích hoạt tài khoản & đồng thuận bảo mật | $\ge 70\%$ tổng nhân sự được cấp tài khoản |
+| **KPI-02** | Tỷ lệ nhân viên sử dụng hệ thống định kỳ hàng tháng (MAU) | $\ge 35\%$ nhân sự đã kích hoạt (Chat AI hoặc Thư giãn/Game) |
+| **KPI-03** | Thời gian phản hồi đầu tiên của Tâm lý viên với ca gửi thường | $\le 24$ giờ làm việc |
+| **KPI-04** | Thời gian gửi cảnh báo khẩn SOS tới Tâm lý viên chính sau khi AI xác nhận ngữ cảnh | $< 10$ giây qua In-app & Email tức thì (khối SOS cho nhân viên hiện ngay, không chờ AI) |
+| **KPI-05** | Tỷ lệ hồ sơ hỗ trợ có tiến triển cải thiện sau kỳ rà soát | $\ge 65\%$ hồ sơ có Kế hoạch hỗ trợ hoàn tất kỳ rà soát |
+| **KPI-06** | Số sự cố rò rỉ dữ liệu trò chuyện/PII sang vai trò Quản trị/Quản lý, hoặc truy ra tác giả Khu vườn bí mật | **Bắt buộc bằng 0** (Zero-tolerance) |
+| **KPI-07** | Tỷ lệ ca SOS có ít nhất một Tâm lý viên mở trong giờ làm việc kế tiếp | $100\%$ (theo dõi số ca phải leo thang tới Quản trị) |
+| **KPI-08** | Tỷ lệ báo động giả SOS (ca `LOW_RISK` so với ca khớp từ khóa) và số ca `HIGH_RISK` thật bị bỏ sót khi Red-Team | Giảm báo động giả theo thời gian; **bỏ sót ca thật = 0** trong bộ kiểm thử |
+
+---
+
+## 3. 4 Nguyên tắc Đạo đức & Bảo mật Cốt lõi (Ethical & Privacy Charter)
+
+Toàn bộ thiết kế sản phẩm, thuật toán AI và phân quyền kỹ thuật phải tuân thủ nghiêm ngặt 4 nguyên tắc bất biến trích xuất từ tài liệu định hướng nghiệp vụ:
+
+| Mã | Nguyên tắc | Ràng buộc thực thi trên hệ thống |
+|---|---|---|
+| `BR-01` | **Bảo mật & phân quyền theo mục đích (Privacy-by-Design)** | Dữ liệu cá nhân, lịch sử chat AI và hồ sơ chuyên môn được phân vùng chặt chẽ theo **4 vai trò** (Nhân viên, Tâm lý viên, Quản trị, Quản lý). Phiên chat lưu nội bộ chỉ nhân viên sở hữu thấy được. Chỉ **Quản lý** xem thống kê định lượng đã ẩn danh hóa theo phạm vi được gán, tuân thủ *k-anonymity* theo từng ô ($k \ge 5$); **Quản trị** không xem chat và không xem Dashboard. |
+| `BR-02` | **Chỉ thu thập thông tin cần thiết (Data Minimization)** | Không ép buộc nhân viên tiết lộ chuyện riêng tư không liên quan mục tiêu hỗ trợ; nhân viên luôn có quyền bỏ qua câu mở, chọn *"Chưa sẵn sàng trả lời"* ở câu trắc nghiệm, tạm dừng hoặc kết thúc cuộc trò chuyện AI. |
+| `BR-03` | **Không sử dụng dữ liệu tâm lý để kỷ luật (Non-Punitive Use)** | Kết quả tự đánh giá, nội dung trò chuyện AI, phiếu phân loại và hồ sơ chuyên môn **tuyệt đối không được dùng** làm căn cứ chấm điểm hiệu suất, xử lý kỷ luật hay đưa ra quyết định bất lợi nhân sự. AI bị cấm đề xuất kỷ luật, sa thải hoặc kết luận nhân viên thiếu trách nhiệm/mất năng lực. |
+| `BR-04` | **Hỗ trợ hai chiều & Ưu tiên an toàn sinh mạng** | Kế hoạch hỗ trợ xem xét cả hành động điều chỉnh của nhân viên và trách nhiệm hỗ trợ từ chuyên viên/tổ chức. Minh bạch rằng AI **không thay thế nhà tham vấn và không chẩn đoán bệnh lý**. Khi phát hiện nguy cơ tự hại/đe dọa an toàn nghiêm trọng (Nhóm 1) trong Chat AI, hệ thống ưu tiên an toàn tính mạng bằng **Ngoại lệ an toàn SOS**: hiện ngay hotline 115 / Ngày Mai; sau khi **AI xác nhận ngữ cảnh rủi ro cao** mới gửi toàn bộ phiên cho Tâm lý viên chính (leo thang dự phòng, rồi thông báo không nội dung cho Quản trị) — đã công bố và lấy đồng thuận rõ ràng trước khi sử dụng. |
+| `BR-07` | **Tâm lý viên nội bộ & chống xung đột lợi ích (D1)** | Tâm lý viên là nhân sự nội bộ (email công ty). Công ty cam kết: Tâm lý viên không báo cáo nội dung hồ sơ cho quản lý trực tiếp/HR; không dùng dữ liệu để đánh giá nhân sự (`BR-03`); Tâm lý viên có quan hệ báo cáo trực tiếp với nhân viên đang phụ trách phải được đổi phân công. |
+| `BR-08` | **Ẩn danh thật của Khu vườn bí mật (D9)** | Không vai trò nào tra ngược được tác giả; ngoại lệ duy nhất là yêu cầu của cơ quan chức năng qua quy trình ngoài hệ thống và phải được khai báo trung thực ở màn hình Đồng thuận. |
+| `BR-09` | **Bên xử lý AI bên ngoài (D7, D8)** | Chat AI và Dear Little Me dùng nhà cung cấp AI bên ngoài với điều kiện không lưu/không huấn luyện, không gửi định danh; ảnh khuôn mặt chỉ gửi sau đồng thuận riêng; có đánh giá tác động xử lý dữ liệu cá nhân và lộ trình chuyển sang mô hình nội bộ. |
+
+---
+
+## 4. Phạm vi Dự án (Project Scope)
+
+### 4.1. Trong phạm vi (In-Scope — Release 1.0)
+1. **Xác thực & Quản trị tài khoản doanh nghiệp:** Đăng nhập theo 4 vai trò (Email công ty + Mật khẩu $\ge 12$ ký tự); Quản trị tạo lẻ hoặc Import hàng loạt CSV/Excel kèm gán cứng **Tâm lý viên chính + dự phòng** và phạm vi cho Quản lý; Kích hoạt tài khoản bằng mã mời 1 lần (hạn 72 giờ) kèm màn hình Đồng thuận bảo mật; Khóa tạm chống dò mật khẩu & tự động hết phiên (*idle timeout*).
+2. **Trợ lý Hội thoại AI Tự vấn Tâm lý:** Chat tương tác động theo 6 nguyên tắc đạo đức, 7 kỹ năng tham vấn, 5 khung lý thuyết (Maslow, Herzberg, SDT, Vroom, JD-R), ngân hàng câu hỏi 5 nhóm, nhận diện 9 nhóm từ khóa, trình tự 6 bước phản hồi; Tùy chọn **Lưu nội bộ cá nhân** (xóa vĩnh viễn bất kỳ lúc nào) hoặc **Gửi cho Tâm lý viên phụ trách** (có xác nhận đồng thuận, thu hồi được trước khi đọc); Cơ chế **Ngoại lệ SOS Nhóm 1** (tạm dừng chat + hiện hotline 115 / Ngày Mai + AI xác nhận ngữ cảnh + tự động gửi cảnh báo khẩn kèm toàn bộ đoạn chat phiên đó tới Tâm lý viên chính, leo thang tới dự phòng rồi thông báo không nội dung cho Quản trị).
+3. **Bộ Tự đánh giá Cấu trúc (Hybrid):** 2 câu hỏi mở (có thể bỏ qua) + 12 câu trắc nghiệm Likert 5 mức (+ 2 lựa chọn đặc biệt) nộp trực tiếp vào hồ sơ Tâm lý viên phụ trách.
+4. **Cổng Nghiệp vụ Tâm lý viên:** Bảng điều khiển 4 tab + cảnh báo SOS khẩn; Xem danh sách nhân viên được phân công phụ trách; Gửi lời mời làm bài đánh giá; Đọc phiên chat AI (kèm tóm tắt tín hiệu tham khảo từ AI) & báo cáo tự đánh giá; Điền **Phiếu Đánh giá & Phân loại chuẩn hóa** đa mốc thời gian; Đặt lịch trao đổi; Lập kế hoạch hỗ trợ hai chiều; Theo dõi cập nhật tiến trình (check-in); Ghi chú chuyên môn bảo mật; Nhật ký tác động (Audit log); Lưu trữ & Khôi phục hồ sơ.
+5. **Cổng Quản lý — Dashboard Thống kê Định lượng Ẩn danh (`FR-MGR`):** Thống kê theo phạm vi phòng ban/Khối được gán (Tháng/Quý; toàn công ty còn có Tuần/Tùy chọn) với song song *Unique Employees* và *Total Sessions*, lượt gửi Tâm lý viên (tách chủ động vs. SOS), phân bổ đánh giá vấn đề tâm lý & xu hướng tiến triển (100% định lượng, không văn bản tự do), *k-anonymity* ($\ge 5$) theo từng ô + ẩn bù + chặn trừ chéo kỳ, không phân tích theo Tâm lý viên, xuất báo cáo PDF/CSV ẩn danh.
+5b. **Cổng Quản trị (`FR-ADM`):** Quản trị người dùng, phòng ban & Khối, phạm vi Quản lý, chuyển giao/nâng quyền Tâm lý viên dự phòng, khóa nghỉ việc (Offboarding 12 tháng) và tiếp nhận yêu cầu xóa sớm; nhận thông báo không nội dung về ca SOS chưa xử lý; cấu hình hệ thống (từ cấm, câu hỏi mẫu, ngân hàng quẻ, lịch gửi email, hạn mức AI, thời gian leo thang SOS, ngưỡng k, quy tắc khóa báo cáo).
+6. **Hệ thống Thông báo bảo mật:** In-app real-time liên tục; Email công ty nội dung trung tính gom gửi 2 khung giờ đầu ca sáng/chiều; Email gửi tức thì cho cảnh báo SOS khẩn cấp & xác thực tài khoản.
+7. **Phân hệ Thư giãn & 6 Trò chơi Giải trí Tâm lý:**
+   - 3 bài tập thư giãn 1 phút (*Thở chậm*, *Để ý xung quanh*, *Viết tự do*) kèm quản lý & xuất **Chứng chỉ tham gia (PNG)**.
+   - 6 trò chơi: *Dear Little Me* (tích hợp AI tạo ảnh lúc nhỏ qua nhà cung cấp bên ngoài có đồng thuận riêng, giới hạn 3 lượt/ngày, xóa ảnh server sau tối đa 15 phút), *Blend Your Mood*, *Gieo quẻ Thầy Mèo* (46 câu, cảm biến rung mobile), *Khu vườn bí mật* (lưu DB tương tác ẩn danh toàn công ty, kiểm duyệt tự động 100% với bộ lọc 5 nhóm + tự ẩn khi đủ 3 lượt báo cáo), *Bản đồ năng lượng*, *Khu vườn nhỏ*.
+
+### 4.2. Ngoài phạm vi (Out-of-Scope — Dự kiến Phase 2+)
+- Xác thực 2 lớp (2FA/OTP) và Đăng nhập một lần doanh nghiệp (SSO Google Workspace / Microsoft Entra ID).
+- Tích hợp gọi Video/Audio trực tuyến ngay trong web (lịch hẹn hiện tại ghi nhận thời gian và hướng dẫn/link phòng họp Google Meet/Teams/Zoom hoặc địa điểm gặp trực tiếp).
+- Chẩn đoán lâm sàng, kê đơn thuốc, hồ sơ bệnh án điện tử (EMR) hoặc thay thế bác sĩ tâm thần.
+- Kết nối trực tiếp API với hệ thống HRM/Payroll bên ngoài (Giai đoạn 1 đồng bộ nhân sự qua Import CSV/Excel).
+- Ứng dụng di động gốc (Native iOS/Android App) — Giai đoạn 1 tối ưu Web Responsive chuẩn Mobile-first (PWA-ready).
+- Theo dõi tin nhắn trực tiếp 24/7 (hệ thống công bố rõ miễn trừ trách nhiệm và dẫn chiếu dịch vụ cấp cứu 115 / Đường dây nóng Ngày Mai).
+
+---
+
+## 5. Đặc tả 4 Vai trò Người dùng (User Personas)
+
+### 5.1. Vai trò 1: Nhân viên (`EMPLOYEE`)
+- **Chân dung:** Toàn thể cán bộ nhân viên thuộc các phòng ban trong công ty, trình độ công nghệ đa dạng, sử dụng máy tính văn phòng hoặc điện thoại cá nhân trong giờ nghỉ.
+- **Nhu cầu cốt lõi:**
+  - Có nơi giãi bày áp lực công việc/cảm xúc một cách an toàn, không bị phán xét, có thể giữ riêng cho bản thân hoặc gửi cho Tâm lý viên khi thấy cần giúp đỡ.
+  - Theo dõi rõ lịch hẹn trao đổi, kế hoạch hỗ trợ đã thống nhất và dễ dàng cập nhật tiến độ.
+  - Có các bài tập thư giãn nhanh 1 phút và mini-game nhẹ nhàng để "đổi không khí" trong giờ làm việc mà không lo bị chấm điểm hay theo dõi.
+- **Quyền hạn đặc thù:**
+  - Được gán sẵn **1 Tâm lý viên chính và 1 Tâm lý viên dự phòng** cố định (không tự đổi được; chỉ Quản trị chuyển giao khi đổi nhân sự).
+  - Toàn quyền xóa vĩnh viễn phiên chat lưu nội bộ; chỉ thu hồi phiên đã gửi trước khi Tâm lý viên mở đọc *(trừ ca SOS tự động gửi)*.
+
+### 5.2. Vai trò 2: Tâm lý viên (`PSYCHOLOGIST`)
+- **Chân dung:** **Nhân sự nội bộ** (HR/Wellbeing, có email công ty), là chuyên viên tâm lý doanh nghiệp được đào tạo bài bản về tâm lý tổ chức và đạo đức nghề nghiệp.
+- **Nhu cầu cốt lõi:**
+  - Tiếp nhận kịp thời (đặc biệt là các ca có cờ SOS khẩn cấp) các cuộc trò chuyện AI và bài tự đánh giá từ đúng nhóm nhân viên mình phụ trách.
+  - Nắm nhanh bức tranh vấn đề trước buổi trao đổi 1-1 nhờ toàn văn hội thoại/câu trả lời và bản tóm tắt tín hiệu tham khảo từ AI (nhưng quyền đánh giá cuối cùng thuộc 100% về Tâm lý viên).
+  - Quản lý xuyên suốt lịch hẹn, kế hoạch hỗ trợ, hạn rà soát quá hạn, ghi chú chuyên môn riêng tư và phiếu phân loại chuẩn hóa mà không bị spam email trong ngày.
+- **Quyền hạn đặc thù:**
+  - Với vai trò **chính**: chỉ xem và thao tác trên hồ sơ của nhân viên được Quản trị phân công. Với vai trò **dự phòng**: chỉ thấy phiên SOS được định tuyến cho mình; chỉ có quyền đầy đủ khi Quản trị chuyển giao.
+  - Không thấy phiên chat nội bộ chưa gửi của nhân viên *(trừ ngoại lệ an toàn SOS Nhóm 1 sau khi AI xác nhận)*.
+  - Thực hiện xóa/ẩn danh dữ liệu khi có yêu cầu xóa sớm của người nghỉ việc.
+
+### 5.3. Vai trò 3: Quản trị (`ADMIN`)
+- **Chân dung:** Nhân sự HR Operations / IT được ủy quyền vận hành danh sách nhân sự và cấu hình hệ thống. **Không** phải người xem sức khỏe tâm lý tổ chức (đó là vai trò Quản lý).
+- **Nhu cầu cốt lõi:**
+  - Dễ dàng khởi tạo nhân sự mới (lẻ hoặc Import CSV/Excel), gán **Tâm lý viên chính + dự phòng**, gán phạm vi cho Quản lý, quản lý phòng ban/Khối, chuyển giao hồ sơ khi đổi Tâm lý viên và khóa tài khoản nhân sự nghỉ việc.
+  - Chủ động cập nhật danh mục cấu hình (từ cấm, câu hỏi mẫu, câu luận quẻ, lịch email, hạn mức AI, thời gian leo thang SOS, ngưỡng k) mà không phụ thuộc đội kỹ thuật.
+  - Tiếp nhận yêu cầu xóa sớm của người nghỉ việc; nhận **thông báo không nội dung** khi có ca SOS chưa được xử lý.
+- **Ràng buộc tường lửa bất biến:**
+  - Tuyệt đối không truy cập được bảng/API chứa nội dung chat AI, bài tự đánh giá, ghi chú chuyên môn; không xem Dashboard thống kê; không tra ngược tác giả Khu vườn bí mật.
+  - **Không được kiêm nhiệm** `PSYCHOLOGIST` trên cùng một tài khoản.
+
+### 5.4. Vai trò 4: Quản lý (`MANAGER`)
+- **Chân dung:** Trưởng phòng/Giám đốc khối hoặc Ban lãnh đạo được Quản trị gán phạm vi xem; thường đồng thời là một `EMPLOYEE` (có thể dùng Chat AI/Game như nhân viên bình thường).
+- **Nhu cầu cốt lõi:** Nắm bức tranh định lượng **trong phạm vi phòng ban/Khối của mình** (theo Tháng/Quý): bao nhiêu nhân viên dùng kênh tự vấn AI, bao nhiêu lượt chuyển Tâm lý viên, nhóm vấn đề nổi bật, mức độ hỗ trợ, tỷ lệ cải thiện — để điều chỉnh khối lượng và môi trường làm việc.
+- **Ràng buộc tường lửa bất biến:**
+  - Chỉ xem **Dashboard định lượng ẩn danh** (k-anonymity theo từng ô, mặc định 5; không văn bản tự do; không phân tích theo Tâm lý viên); **không** xem danh sách nhân viên, nội dung chat, bài đánh giá, ghi chú; **không** có quyền cấu hình hay tạo tài khoản.
+  - Dữ liệu cá nhân của chính người đó (khi dùng như nhân viên) không hiển thị trên Dashboard.
+
+---
+
+## 6. Quy tắc Ẩn danh Thống kê & Bộ Phân loại Đánh giá Chuẩn hóa
+
+### 6.1. Quy tắc Bảo vệ Ẩn danh *k-Anonymity* (`BR-05`)
+- Mọi chỉ số trên Dashboard của Quản lý phải là **số liệu định lượng tổng hợp** (tuyệt đối không hiển thị văn bản tự do từ hồ sơ cá nhân).
+- Ngưỡng **k** mặc định **5** (cấu hình được, không thấp hơn 5). Quy mô triển khai mục tiêu **100–500 nhân viên**; các phòng ban nhỏ được Quản trị gộp thành **Khối**.
+- **Áp dụng cho TỪNG Ô số liệu** (phòng ban/Khối × nhóm vấn đề × mức độ × kỳ), không chỉ cho quy mô phòng ban:
+  - Ô có **số nhân viên duy nhất $\ge k$**: hiển thị đầy đủ.
+  - Ô có **số nhân viên duy nhất $< k$** (nhưng $> 0$): hiển thị **"<5"** hoặc gộp vào **"Khác / Toàn công ty"**, kèm **ẩn bù** để không suy ra bằng phép trừ.
+  - Lọc theo phòng ban/Khối **chỉ cho kỳ Tháng/Quý**; chặn phép trừ chéo giữa các kỳ chồng lấn; **không có chiều phân tích theo Tâm lý viên**.
+  - Quy tắc tương tự áp dụng cho chức năng **Xuất báo cáo PDF/CSV**.
+- **Ví dụ minh họa:** Khối có 8 nhân viên, trong tháng chỉ 1 người được gửi Tâm lý viên với nhóm Burnout mức cao $\to$ Dashboard hiển thị "<5", **không** hiển thị "1".
+
+### 6.2. Bộ Phân loại Đánh giá Chuẩn hóa của Tâm lý viên (`BR-06`)
+Để đồng bộ chính xác đánh giá của Tâm lý viên sang Dashboard Quản lý mà không cần truyền văn bản tự do, mọi **Phiếu Đánh giá chuẩn hóa** sử dụng 3 bộ danh mục cố định sau:
+
+1. **Nhóm vấn đề tâm lý / công việc** *(chọn một hoặc nhiều — khớp 100% với `TÀI LIỆU ĐẦU VÀO`)*:
+   - `WORKLOAD`: Quá tải & Áp lực thời gian (khối lượng, deadline, tăng ca)
+   - `MOTIVATION`: Suy giảm động lực & Ý nghĩa công việc
+   - `ROLE_AUTONOMY`: Mơ hồ/Xung đột vai trò & Thiếu quyền chủ động
+   - `RECOGNITION_FAIRNESS`: Ghi nhận, Công bằng & Kỳ vọng chưa rõ
+   - `RELATIONSHIP_ENV`: Quan hệ đồng nghiệp, Cô lập & An toàn tâm lý môi trường làm việc
+   - `FATIGUE_HEALTH`: Mệt mỏi, Cạn kiệt năng lượng, Căng thẳng & Mất ngủ
+   - `PERSONAL_EXTERNAL`: Yếu tố ngoài công việc (gia đình, tài chính, biến cố cá nhân)
+   - `SAFETY_RISK`: Nguy cơ mất an toàn / Tự hại (Cần can thiệp khẩn)
+   - `STABLE_OTHER`: Bình ổn / Nhu cầu tham vấn phát triển chung
+
+2. **Mức độ cần hỗ trợ (Support Severity Level)** *(chọn 1)*:
+   - `L1_STABLE`: Ổn định — Không ghi nhận bất thường, duy trì tự chăm sóc.
+   - `L2_MILD`: Nhẹ — Có dấu hiệu căng thẳng ban đầu, cần theo dõi định kỳ.
+   - `L3_MODERATE`: Trung bình — Ảnh hưởng rõ đến tinh thần/công việc, cần lập Kế hoạch hỗ trợ.
+   - `L4_HIGH`: Cao — Dấu hiệu kiệt sức/bất ổn rõ rệt, cần ưu tiên can thiệp & rà soát sát.
+   - `L5_CRITICAL`: Khẩn cấp — Có yếu tố nguy cơ an toàn, ưu tiên xử lý tức thời & kết nối chuyển tuyến chuyên khoa.
+
+3. **Trạng thái tiến triển (Progress Status)** *(chọn 1)*:
+   - `NEW`: Mới tiếp nhận & đánh giá ban đầu
+   - `IN_PROGRESS`: Đang triển khai kế hoạch hỗ trợ
+   - `IMPROVING`: Có tiến triển cải thiện tích cực
+   - `STABILIZED`: Đã ổn định — Sẵn sàng lưu trữ hồ sơ
+   - `NEEDS_FOLLOWUP`: Cần tiếp tục theo dõi / Gia hạn hỗ trợ / Chuyển tuyến
+
+---
+
+## 7. Lộ trình Triển khai Đề xuất (Release Roadmap)
+
+| Giai đoạn | Phạm vi bàn giao chính | Mục tiêu kiểm chứng |
+|---|---|---|
+| **Milestone 1 — Core Foundation & Privacy Firewall** | Xác thực Email/Mật khẩu, Import CSV gán cứng Tâm lý viên chính + dự phòng, Mã mời 72h + Consent, Hệ thống RBAC & Tường lửa dữ liệu, Cấu trúc DB & Audit Log. | Đảm bảo phân quyền tuyệt đối và luồng kích hoạt tài khoản hoạt động trơn tru. |
+| **Milestone 2 — AI Counselor, Assessment & SOS** | Chat AI theo `TÀI LIỆU ĐẦU VÀO` (Lưu nội bộ / Gửi Tâm lý viên / Thu hồi), Bộ lọc từ cấm 5 nhóm, Ngoại lệ SOS Nhóm 1 (hiện khối SOS ngay, AI xác nhận ngữ cảnh, tự gửi full chat + Email khẩn chỉ có link, leo thang TLV dự phòng -> thông báo không nội dung cho Quản trị), Tự đánh giá 2 câu mở + 12 câu trắc nghiệm. | Kiểm thử chặt chẽ AI Guardrails, tỷ lệ phát hiện Nhóm 1 và SLA cảnh báo SOS. |
+| **Milestone 3 — Psychologist Portal, Analytics & Notifications** | Cổng Tâm lý viên đầy đủ (4 tab, Phiếu đánh giá chuẩn hóa, Lịch hẹn, Kế hoạch 2 chiều, Check-in, Lưu trữ/Offboarding 12 tháng + xóa sớm), Dashboard Quản lý định lượng ($k \ge 5$ theo từng ô, xuất PDF/CSV), Thông báo In-app & Email đầu ca sáng/chiều. | Kiểm thử tính chính xác thống kê, *k-anonymity* và quy trình hỗ trợ End-to-End. |
+| **Milestone 4 — Wellness & 6 Mini-Games** | 3 bài thư giãn 1 phút + Chứng chỉ PNG; *Dear Little Me* (AI sinh ảnh, quota 3/ngày, TTL $\le 15$ phút); *Khu vườn bí mật* (DB ẩn danh, tự động ẩn sau 3 report); *Gieo quẻ* (46 câu + rung mobile); *Blend Your Mood*; *Bản đồ năng lượng*; *Khu vườn nhỏ*. | Nghiệm thu trải nghiệm người dùng, kiểm duyệt game tự động và tối ưu hiệu năng đa thiết bị. |
+
+---
+
+## 8. Rủi ro đã Chấp nhận, Giả định & Câu hỏi Còn mở
+
+### 8.1. Rủi ro đã chấp nhận (có chủ đích)
+| Mã | Rủi ro | Biện pháp giảm thiểu |
+|---|---|---|
+| `RK-01` | Ngoại lệ SOS làm lộ chat riêng tư cho Tâm lý viên nội bộ nếu AI xác nhận sai (báo động giả) hoặc bỏ sót ca thật | AI xác nhận ngữ cảnh, khối SOS luôn hiện ngay, Red-Team ưu tiên recall, công bố trung thực ở màn hình Đồng thuận (D2) |
+| `RK-02` | Ngoài giờ làm việc có thể không ai mở ca SOS tới đầu ca kế tiếp (đồng hồ leo thang tính theo giờ làm việc) | Email SOS vẫn gửi ngay; khối SOS nêu thời điểm phản hồi và hotline 115/Ngày Mai; không cam kết 24/7 (D3) |
+| `RK-03` | Ảnh khuôn mặt (dữ liệu sinh trắc học) và nội dung chat được xử lý bởi nhà cung cấp AI bên ngoài | Zero-retention, đồng thuận riêng, không gửi định danh, đánh giá tác động dữ liệu cá nhân, lộ trình chuyển sang mô hình local (D7, D8) |
+| `RK-04` | Khu vườn bí mật: 3 tài khoản phối hợp báo cáo có thể ẩn bài của người khác; không khiếu nại; công ty không truy được tác giả quấy rối qua kênh này | Khóa báo cáo bất thường 7 ngày; tác giả thấy bài bị ẩn; chỉ xóa/ẩn bài (D9, D12, D15) |
+| `RK-05` | Xóa sớm theo yêu cầu làm mất bằng chứng nếu sau này có tranh chấp về cách xử lý ca SOS | Ngoại lệ giữ lại theo luật do pháp chế xác nhận (D13) |
+| `RK-06` | Tâm lý viên nội bộ làm giảm niềm tin của nhân viên | Quy tắc chống xung đột lợi ích (`BR-07`), minh bạch phạm vi xem, không dùng dữ liệu cho nhân sự (D1) |
+
+### 8.2. Giả định do BA đặt (cần Stakeholder xác nhận)
+- X = 30 phút làm việc cho mỗi bước leo thang SOS; `working_hours` theo ca sáng/chiều của công ty.
+- `sos_ai_confirm_timeout_action` mặc định `SEND_TO_PSYCHOLOGIST` khi AI không chắc/lỗi.
+- Ngưỡng phát hiện "báo cáo bất thường" và thời hạn khóa 7 ngày (cấu hình được).
+- Dashboard Quản lý không hiển thị "thời gian phản hồi trung bình của Tâm lý viên" để tránh suy ra khối lượng theo từng TLV.
+- Chỉ số quy mô mục tiêu 100–500 nhân viên (đang dùng giả định để dựng `NFR-PERF`).
+
+### 8.3. Câu hỏi còn mở
+- Nhà cung cấp chính thức của mô hình ảnh và mô hình ngôn ngữ, cùng hợp đồng zero-retention — cần quyết định kỹ thuật + pháp lý trước khi triển khai.
+- Danh mục dữ liệu phải giữ theo luật khi xóa sớm (ghi chú chuyên môn, ca SOS) — cần pháp chế xác nhận; mặc định 0 cho tới khi có xác nhận.
+- Cơ chế phát hiện báo cáo bất thường (ngưỡng số lần, cửa sổ thời gian) — chọn giá trị mặc định khi triển khai, cấu hình được.
+

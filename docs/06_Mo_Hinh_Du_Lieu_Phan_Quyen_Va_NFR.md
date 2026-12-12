@@ -1,0 +1,364 @@
+# 06. Mô hình Dữ liệu, Ma trận Phân quyền & Yêu cầu Phi chức năng (Data Model, RBAC & NFR)
+
+> **Mã tài liệu:** `WW-ARCH-06` | **Phiên bản:** `1.1` *(đã đồng bộ D1–D16 từ phiên vấn đáp BA: 4 vai trò, TLV chính + dự phòng, SOS có xác nhận AI & leo thang, k-anonymity theo từng ô, xóa sớm khi nghỉ việc)* | **Liên kết:** [← 05. SRS Thư giãn & 6 Trò chơi](./05_SRS_Thu_Gian_Va_Tro_Choi.md) · [Mục lục](./README.md)
+
+Tài liệu này mô tả **Mô hình Dữ liệu Khái niệm (ERD)**, **Từ điển thực thể cốt lõi**, **Ma trận Phân quyền RBAC & Tường lửa Quyền riêng tư** và toàn bộ **Yêu cầu Phi chức năng (NFR)** làm nền tảng thiết kế kiến trúc kỹ thuật và kiểm thử bảo mật.
+
+---
+
+## 1. Mô hình Dữ liệu Khái niệm (Conceptual ERD)
+
+### 1.1. Sơ đồ Thực thể — Quan hệ (Core Clinical, Auth & Analytics)
+
+```mermaid
+erDiagram
+    DEPARTMENT_GROUP ||--o{ DEPARTMENT : "groups"
+    DEPARTMENT ||--o{ USER : "contains"
+    USER ||--o{ USER : "primary_psychologist"
+    USER ||--o{ USER : "backup_psychologist"
+    USER ||--o{ MANAGER_SCOPE : "manages_scope"
+    DEPARTMENT_GROUP ||--o{ MANAGER_SCOPE : "scoped_to"
+    AI_CHAT_SESSION ||--o{ SOS_ESCALATION : "may_escalate"
+    USER ||--o{ SOS_ESCALATION : "routed_to"
+    USER ||--o{ ERASURE_REQUEST : "requests_erasure"
+    USER ||--o{ INVITE_CODE : "receives"
+    USER ||--o{ AI_CHAT_SESSION : "owns"
+    AI_CHAT_SESSION ||--o{ AI_CHAT_MESSAGE : "has"
+    USER ||--o{ ASSESSMENT_SUBMISSION : "submits"
+    USER ||--o| PSYCHOLOGY_CASE : "has_case"
+    PSYCHOLOGY_CASE ||--o{ AI_CHAT_SESSION : "links_submitted"
+    PSYCHOLOGY_CASE ||--o{ ASSESSMENT_SUBMISSION : "links_assessment"
+    PSYCHOLOGY_CASE ||--o{ PSYCHOLOGIST_EVALUATION : "has_evaluations"
+    PSYCHOLOGY_CASE ||--o{ APPOINTMENT : "has_appointments"
+    PSYCHOLOGY_CASE ||--o{ SUPPORT_PLAN : "has_plans"
+    SUPPORT_PLAN ||--o{ PROGRESS_CHECKIN : "receives_checkins"
+    PSYCHOLOGY_CASE ||--o{ AUDIT_LOG : "records"
+    USER ||--o{ NOTIFICATION : "receives"
+
+    DEPARTMENT_GROUP {
+        uuid id PK
+        string name
+        boolean is_active
+    }
+    DEPARTMENT {
+        uuid id PK
+        string code UK
+        string name
+        uuid group_id FK "Khối do Quản trị cấu hình (D16)"
+        boolean is_active
+    }
+    MANAGER_SCOPE {
+        uuid id PK
+        uuid manager_user_id FK
+        uuid department_id FK "NULL nếu gán theo Khối"
+        uuid group_id FK "NULL nếu gán theo phòng ban"
+    }
+    SOS_ESCALATION {
+        uuid id PK
+        uuid session_id FK
+        uuid primary_psychologist_id FK
+        uuid backup_psychologist_id FK
+        enum state "PENDING_AI_CONFIRM_DISMISSED_SENT_PRIMARY_ESCALATED_BACKUP_UNOPENED_ADMIN_NOTIFIED_ACKNOWLEDGED"
+        timestamp keyword_matched_at
+        timestamp ai_confirmed_at
+        timestamp sent_at
+        timestamp escalated_at
+        timestamp acknowledged_at
+    }
+    ERASURE_REQUEST {
+        uuid id PK
+        uuid user_id FK
+        enum status "RECEIVED_IN_PROGRESS_COMPLETED_PARTIALLY_RETAINED"
+        text legal_retention_note "Do pháp chế xác nhận; không chứa nội dung cá nhân"
+        timestamp requested_at
+        timestamp completed_at
+    }
+    USER {
+        uuid id PK
+        string email UK
+        string full_name
+        string password_hash
+        enum roles "EMPLOYEE_PSYCHOLOGIST_ADMIN_MANAGER (tập vai trò; cấm ADMIN+PSYCHOLOGIST đồng thời)"
+        uuid department_id FK
+        uuid primary_psychologist_id FK
+        uuid backup_psychologist_id FK
+        boolean is_absent "TLV vắng mặt do Quản trị đánh dấu"
+        enum status "PENDING_ACTIVE_DEACTIVATED"
+        timestamp consent_at
+        int failed_login_count
+        timestamp locked_until
+    }
+    INVITE_CODE {
+        uuid id PK
+        uuid user_id FK
+        string code_hash UK
+        timestamp expires_at
+        boolean is_used
+    }
+    AI_CHAT_SESSION {
+        uuid id PK
+        uuid employee_id FK
+        uuid case_id FK
+        string title
+        enum visibility "PRIVATE_SUBMITTED_SOS_PENDING_CONFIRM_SOS_ESCALATED"
+        text ai_signal_summary
+        timestamp submitted_at
+        timestamp reviewed_at
+        timestamp created_at
+    }
+    AI_CHAT_MESSAGE {
+        uuid id PK
+        uuid session_id FK
+        enum sender "EMPLOYEE_AI"
+        text content_encrypted
+        boolean triggered_sos
+        timestamp created_at
+    }
+    ASSESSMENT_SUBMISSION {
+        uuid id PK
+        uuid employee_id FK
+        uuid case_id FK
+        json open_answers_encrypted
+        json quiz_choices
+        int not_ready_count
+        boolean triggered_sos
+        timestamp submitted_at
+        timestamp reviewed_at
+    }
+    PSYCHOLOGY_CASE {
+        uuid id PK
+        uuid employee_id FK
+        uuid psychologist_id FK "TLV chính; TLV dự phòng chỉ có quyền đầy đủ khi Quản trị chuyển giao"
+        enum status "OPEN_REVIEWED_SCHEDULED_PLAN_ACTIVE_ARCHIVED_FROZEN"
+        text reason_for_contact
+        text private_notes_encrypted
+        timestamp archived_at
+        timestamp purge_scheduled_at
+    }
+    PSYCHOLOGIST_EVALUATION {
+        uuid id PK
+        uuid case_id FK
+        uuid psychologist_id FK
+        json issue_category_codes
+        enum severity_level "L1_to_L5"
+        enum progress_status "NEW_INPROGRESS_IMPROVING_STABILIZED_FOLLOWUP"
+        timestamp evaluated_at
+    }
+    APPOINTMENT {
+        uuid id PK
+        uuid case_id FK
+        timestamp scheduled_at
+        text details
+        timestamp created_at
+    }
+    SUPPORT_PLAN {
+        uuid id PK
+        uuid case_id FK
+        text goal
+        text employee_actions
+        text specialist_support
+        date review_date
+        timestamp updated_at
+    }
+    PROGRESS_CHECKIN {
+        uuid id PK
+        uuid plan_id FK
+        text progress_note
+        text barriers_note
+        timestamp created_at
+    }
+    NOTIFICATION {
+        uuid id PK
+        uuid recipient_id FK
+        enum channel "IN_APP_EMAIL_DIGEST_EMAIL_IMMEDIATE"
+        enum priority "NORMAL_HIGH_SOS_ADMIN_NO_CONTENT"
+        string neutral_title
+        boolean is_read
+        timestamp email_sent_at
+    }
+    AUDIT_LOG {
+        uuid id PK
+        uuid case_id FK
+        uuid actor_id FK
+        string action_code
+        timestamp created_at
+    }
+```
+
+### 1.2. Sơ đồ Thực thể — Phân hệ Thư giãn, Trò chơi, Cấu hình & Thống kê Ẩn danh
+
+```mermaid
+erDiagram
+    USER ||--o{ RELAX_CERTIFICATE : "earns"
+    USER ||--o{ AI_GENERATION_QUOTA : "tracks_daily_limit"
+    USER ||--o{ SECRET_GARDEN_FLOWER : "plants_anonymously"
+    SECRET_GARDEN_FLOWER ||--o{ SECRET_GARDEN_REPLY : "receives"
+    SECRET_GARDEN_FLOWER ||--o{ SECRET_GARDEN_REPORT : "flagged_by"
+    SECRET_GARDEN_FLOWER ||--o{ SECRET_GARDEN_HEART : "liked_by"
+
+    USER ||--o{ REPORT_RESTRICTION : "may_be_restricted"
+
+    REPORT_RESTRICTION {
+        uuid id PK
+        uuid user_id FK
+        timestamp blocked_until "Tự động khóa quyền Báo cáo 7 ngày (D15)"
+        string reason_code "Chỉ mã kỹ thuật, không chứa thông tin tác giả bài"
+    }
+    RELAX_CERTIFICATE {
+        uuid id PK
+        uuid user_id FK
+        enum activity_type "BREATH_SENSES_WRITING"
+        date completed_date
+    }
+    AI_GENERATION_QUOTA {
+        uuid id PK
+        uuid user_id FK
+        date quota_date
+        int used_count
+    }
+    SECRET_GARDEN_FLOWER {
+        uuid id PK
+        uuid author_id FK
+        enum flower_type "5_types"
+        string content
+        int heart_count
+        int report_count
+        enum status "VISIBLE_AUTO_HIDDEN (tác giả vẫn thấy bài mình bị ẩn - D12)"
+        timestamp created_at
+    }
+    SECRET_GARDEN_REPLY {
+        uuid id PK
+        uuid flower_id FK
+        uuid author_id FK
+        string content
+        int report_count
+        enum status "VISIBLE_AUTO_HIDDEN"
+        timestamp created_at
+    }
+    SECRET_GARDEN_REPORT {
+        uuid id PK
+        uuid target_id FK
+        enum target_type "FLOWER_REPLY"
+        uuid reporter_id FK
+        string reason
+        timestamp created_at
+    }
+    SECRET_GARDEN_HEART {
+        uuid flower_id FK
+        uuid user_id FK
+        timestamp created_at
+    }
+    ANONYMIZED_STAT_EVENT {
+        uuid id PK
+        uuid department_id FK
+        uuid group_id FK
+        string employee_anon_hash
+        enum event_type "AI_SESSION_SENT_SOS_ASSESSMENT_EVAL_GAME"
+        json metadata_codes
+        date event_date
+    }
+    BANNED_KEYWORD {
+        uuid id PK
+        int group_number "1_to_5"
+        string normalized_term
+        boolean is_active
+    }
+    FORTUNE_QUOTE {
+        uuid id PK
+        int group_number "1_to_4"
+        text content
+        boolean is_active
+    }
+    SYSTEM_CONFIG {
+        string config_key PK
+        string config_value
+        timestamp updated_at
+    }
+```
+
+### 1.3. Giải thích Thiết kế Tách lớp Bảo vệ Quyền riêng tư (Data Separation)
+- **`ANONYMIZED_STAT_EVENT` (Tầng Thống kê Định lượng Ẩn danh):**
+  - Lưu sự kiện phục vụ Dashboard **Quản lý** tách biệt khỏi dữ liệu nội dung chat/hồ sơ.
+  - Dùng `employee_anon_hash` (mã băm một chiều theo chu kỳ kỳ thống kê với salt bí mật không thể dịch ngược về `user_id`) để đếm chính xác **Unique Employees** và kiểm tra **k-anonymity (k cấu hình được, mặc định $\ge 5$) cho TỪNG Ô số liệu** (theo `department_id` / `group_id` × nhóm vấn đề × mức độ) mà **không lưu danh tính nhân viên**, đồng thời bảo toàn số đếm ngay cả khi nhân viên bấm xóa vĩnh viễn (`hard delete`) phiên chat nội bộ, khi hồ sơ bị xóa sạch dữ liệu định danh sau 12 tháng Offboarding hoặc khi người nghỉ việc yêu cầu xóa sớm.
+  - **Không có chiều phân tích theo từng Tâm lý viên** trong bất kỳ bảng tổng hợp nào (chặn suy ra danh tính qua khối lượng ca của TLV).
+- **`SOS_ESCALATION` (D2, D3, D5):** Quản lý trạng thái ca SOS tách khỏi nội dung chat. Vai trò Quản trị chỉ được đọc các trường **trạng thái và mốc thời gian** (để nhận thông báo không nội dung), tuyệt đối không join sang `AI_CHAT_MESSAGE`.
+- **`ERASURE_REQUEST` (D13):** Quản trị chỉ thấy trạng thái yêu cầu (không thấy nội dung hồ sơ); TLV thực hiện xóa/ẩn danh. Trường `legal_retention_note` chỉ ghi nhận loại dữ liệu được pháp chế xác nhận giữ lại, mặc định rỗng.
+- **`SECRET_GARDEN_FLOWER.author_id` / `SECRET_GARDEN_REPLY.author_id` / `SECRET_GARDEN_REPORT.reporter_id` (D9):** Chỉ dùng cho truy vấn nội bộ trả về tab *"Lịch sử hoa đã trồng"* và *"Hộp thư lời đáp"* của chính nhân viên đang đăng nhập, và để chặn báo cáo trùng. API hái hoa/đọc lời đáp **tuyệt đối không bao giờ chọn (SELECT) hoặc trả về `author_id`**. **Không có vai trò nào (kể cả Quản trị, Quản lý, TLV) có API hoặc giao diện tra ngược tác giả/người báo cáo**; truy xuất chỉ qua quy trình ngoài hệ thống khi có yêu cầu của cơ quan chức năng và phải được khai báo trung thực ở màn hình Đồng thuận bảo mật.
+- **`REPORT_RESTRICTION` (D15):** Khóa quyền Báo cáo tự động, không phát sinh thông báo/cờ cho bất kỳ vai trò nào.
+- **Ảnh *Dear Little Me* gửi nhà cung cấp AI ngoài (D7):** Ảnh chỉ được gửi sau khi nhân viên bấm đồng thuận riêng; việc gọi nhà cung cấp đi qua một **lớp trừu tượng (`ImageGenerationProvider`)** để thay bằng mô hình chạy local ở giai đoạn sau mà không đổi nghiệp vụ.
+- **Ảnh *Dear Little Me*:** Không lưu bảng CSDL lâu dài; lưu trên vùng Object Storage tạm có chính sách tự động xóa (`Lifecycle Expiration / Scheduled Purge Job`) với **TTL tối đa 15 phút**.
+
+---
+
+## 2. Ma trận Phân quyền RBAC & Tường lửa Dữ liệu (Access Control Matrix)
+
+Ký hiệu: **C** = Tạo (Create), **R** = Xem (Read), **U** = Sửa (Update), **D** = Xóa (Delete), **✕** = **Cấm tuyệt đối (HTTP 403 Forbidden)**.
+
+| Tài nguyên / Dữ liệu | Nhân viên (`EMPLOYEE`) | Tâm lý viên (`PSYCHOLOGIST`) | Quản trị (`ADMIN`) | Quản lý (`MANAGER`) | Ghi chú & Ràng buộc Tường lửa |
+|---|---|---|---|---|---|
+| **Phiên Chat AI — Lưu nội bộ (`PRIVATE`)** | **C, R, U, D** *(chỉ của mình; Hard Delete)* | **✕** | **✕** | **✕** | Chỉ chuyển quyền `R` cho TLV nếu nhân viên bấm Gửi hoặc ca SOS được AI xác nhận. |
+| **Phiên Chat AI — Đã gửi (`SUBMITTED`)** | **R** *(Thu hồi nếu TLV chưa đọc)* | **R, U** *(đánh dấu đã đọc — chỉ NV mình là TLV chính)* | **✕** | **✕** | Quản trị/Quản lý không bao giờ thấy nội dung hay danh tính. |
+| **Phiên Chat AI — SOS chờ xác nhận (`SOS_PENDING_CONFIRM`)** | **R** *(vẫn thấy khối SOS; không thu hồi)* | **✕** *(chưa được gửi)* | **✕** | **✕** | Chỉ hệ thống (AI xác nhận ngữ cảnh) mới đổi sang `SOS_ESCALATED` hoặc trả về `PRIVATE`. |
+| **Phiên Chat AI — Khẩn cấp (`SOS_ESCALATED`)** | **R** *(không được thu hồi)* | **R, U** *(TLV chính; **TLV dự phòng** chỉ thấy đúng phiên SOS được định tuyến cho mình)* | **✕** | **✕** | Email SOS chỉ chứa liên kết đăng nhập, không có nội dung/tên (D14). |
+| **Trạng thái ca SOS & thông báo leo thang (`SOS_ESCALATION`)** | **✕** | **R, U** *(ca của mình)* | **R** *(chỉ trạng thái & mốc thời gian, không nội dung/danh tính)* | **✕** | Quản trị nhận thông báo "có ca SOS chưa xử lý" khi cả TLV chính và dự phòng quá X phút giờ làm việc. |
+| **Bài Tự đánh giá (2 mở + 12 trắc nghiệm)** | **C, R** | **R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** | TLV khác không xem được. |
+| **Phiếu Đánh giá chuẩn hóa (chi tiết theo NV)** | **✕** | **C, R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** *(chỉ số liệu gộp ẩn danh)* | Bắt buộc $\ge 1$ phiếu trước khi lưu trữ hồ sơ. |
+| **Lịch hẹn & Kế hoạch hỗ trợ 2 chiều** | **R** *(chỉ của mình)* | **C, R, U** *(TLV chính)* | **✕** | **✕** | Đồng bộ real-time giữa TLV và NV. |
+| **Cập nhật tiến trình (Check-in)** | **C, R** *(khi có Kế hoạch Active)* | **R** *(TLV chính)* | **✕** | **✕** | Khóa tạo mới khi hồ sơ lưu trữ/đóng băng. |
+| **Ghi chú chuyên môn của Tâm lý viên** | **✕** | **C, R, U** *(chỉ của mình)* | **✕** | **✕** | Mã hóa at-rest; chuyển giao chỉ khi Quản trị đổi TLV chính. |
+| **Nâng quyền TLV dự phòng lên đầy đủ (chuyển giao)** | **✕** | **✕** | **U** *(đánh dấu TLV chính vắng / chuyển giao)* | **✕** | Mỗi lần nâng quyền ghi `AUDIT_LOG`; Quản trị không nhận thêm quyền xem hồ sơ. |
+| **Dashboard Thống kê Định lượng Ẩn danh & Xuất PDF/CSV** | **✕** | **✕** | **✕** | **R** *(chỉ phạm vi phòng ban/Khối được gán; 100% định lượng; k từng ô)* | Chỉ Tháng/Quý khi lọc phòng ban/Khối; không phân tích theo TLV; chặn trừ chéo kỳ. |
+| **Danh sách nhân viên toàn công ty** | **✕** | **R** *(chỉ NV mình phụ trách)* | **C, R, U** *(khóa tài khoản; không xóa cứng khi chưa hết hạn)* | **✕** | Quản lý không thấy danh sách nhân viên. |
+| **Tạo tài khoản, Import CSV, Gán TLV chính + dự phòng, Offboarding** | **✕** | **R** *(danh sách NV mình phụ trách; cấp lại mã mời)* | **C, R, U** | **✕** | Nhân viên không thể tự đổi TLV. Không cho gán đồng thời vai trò `ADMIN` và `PSYCHOLOGIST` cho một tài khoản (D11). |
+| **Phân quyền Quản lý theo phòng ban/Khối (`MANAGER_SCOPE`)** | **✕** | **✕** | **C, R, U, D** | **R** *(phạm vi của mình)* | Ghi Audit Log. |
+| **Yêu cầu xóa sớm (`ERASURE_REQUEST`)** | **C, R** *(người đã nghỉ gửi qua kênh được cấp)* | **R, U** *(thực hiện xóa/ẩn danh)* | **R, U** *(tiếp nhận & theo dõi trạng thái; không xem nội dung)* | **✕** | Ngoại lệ giữ lại theo luật do pháp chế xác nhận (D13). |
+| **Cấu hình Từ cấm, Câu hỏi AI, Câu Quẻ, Lịch Email, Hạn mức AI, Khối, X phút leo thang, k** | **✕** | **R** *(tham khảo bộ câu hỏi/từ cấm)* | **C, R, U, D** *(cảnh báo 2 bước nếu sửa Nhóm 1)* | **✕** | Mọi thay đổi ghi Audit Log. |
+| **Thư giãn 1 phút, Chứng chỉ & 6 Mini-games** | **C, R, U, D** *(cá nhân; Khu vườn bí mật ẩn danh)* | **✕** | **✕** *(chỉ cấu hình)* | **✕** *(chỉ tổng lượt ẩn danh trên Dashboard)* | Tách biệt 100% với hồ sơ tâm lý. |
+| **Truy tác giả/người báo cáo Khu vườn bí mật** | **✕** | **✕** | **✕** | **✕** | Không vai trò nào có chức năng này (D9). |
+
+---
+
+## 3. Yêu cầu Phi chức năng (Non-Functional Requirements — NFR)
+
+### 3.1. Bảo mật & Quyền riêng tư (`NFR-SEC`)
+
+| Mã | Yêu cầu chi tiết | Tiêu chuẩn kiểm chứng |
+|---|---|---|
+| `NFR-SEC-01` | **Mã hóa đường truyền & lưu trữ:** Toàn bộ lưu lượng bắt buộc qua **HTTPS / TLS 1.3**. Dữ liệu nhạy cảm trong CSDL (`content_encrypted`, `open_answers_encrypted`, `private_notes_encrypted`) mã hóa ở tầng ứng dụng hoặc CSDL bằng **AES-256-GCM** kèm quản lý khóa tách biệt (KMS). | Quét SSL Labs đạt hạng A+; kiểm tra trực tiếp bản ghi DB không thấy văn bản rõ của nội dung chat/ghi chú. |
+| `NFR-SEC-02` | **Bảo vệ mật khẩu & phiên đăng nhập:** Mật khẩu tối thiểu 12 ký tự, băm bằng **Argon2id** (hoặc PBKDF2-HMAC-SHA256 $\ge 180.000$ vòng kèm salt ngẫu nhiên riêng biệt). Cookie phiên đặt cờ `HttpOnly`, `Secure`, `SameSite=Lax/Strict`. Khóa tạm 15 phút sau 5 lần sai mật khẩu. Idle timeout 30 phút (TLV/Quản trị/Quản lý) và 60 phút (Nhân viên). | Kiểm thử xâm nhập (Pentest) Brute-force & Session Hijacking đạt 100%. |
+| `NFR-SEC-03` | **Kiểm soát phân quyền tầng API (Anti-IDOR):** Mọi API truy xuất hồ sơ, phiên chat, bài đánh giá đều bắt buộc xác thực quyền sở hữu (`employee_id == current_user.id` hoặc `primary_psychologist_id == current_user.id`; riêng TLV dự phòng chỉ qua `sos_escalation.backup_psychologist_id == current_user.id` cho đúng phiên SOS được định tuyến) ở tầng server; tuyệt đối không chỉ ẩn trên giao diện. | Automated Security Tests kiểm thử truy cập chéo ID giữa 2 nhân viên, giữa 2 Tâm lý viên, từ TLV dự phòng sang hồ sơ không được định tuyến, và từ Quản trị/Quản lý sang API Chat đều trả `HTTP 403`. |
+| `NFR-SEC-04` | **Tuân thủ *k-Anonymity theo từng ô* & Zero Free-text (D6):** API Dashboard Quản lý kiểm tra cứng ngưỡng k (mặc định 5, không cho đặt dưới 5) trên **từng ô số liệu** (phòng ban/Khối × nhóm vấn đề × mức độ), không chỉ trên quy mô phòng ban; ô $< k$ trả về "<5" hoặc gộp vào "Khác / Toàn công ty" kèm **ẩn bù (complementary suppression)** để chặn suy ra bằng phép trừ giữa các ô. Lọc phòng ban/Khối chỉ cho phép kỳ **Tháng/Quý**; từ chối kỳ Tuần/Tùy chọn ngắn ở cấp này. Chặn phép trừ chéo giữa các kỳ chồng lấn (kỳ ngắn lồng trong kỳ dài). Không có chiều phân tích theo TLV. Lược bỏ mọi trường text tự do trong JSON trả về. | Unit/Integration tests với ô có 1, 2, 3, 4 và 5 nhân viên; test truy vấn Quý 3 trừ tuần cuối; test lọc Tuần + phòng ban bị từ chối; test không tồn tại tham số `psychologist_id` trong API Dashboard. |
+| `NFR-SEC-05` | **Vòng đời Ảnh Sinh trắc học (*Dear Little Me*):** Ảnh upload và ảnh kết quả AI bắt buộc lưu tại bucket riêng có cơ chế tự động xóa vĩnh viễn sau **tối đa 15 phút** (`TTL <= 900s`), không để lộ URL công khai (dùng Signed URL hết hạn $\le 15$ phút gắn với `user_id`). Ảnh chỉ được gửi tới **nhà cung cấp mô hình ảnh bên ngoài (ví dụ Gemini) sau khi nhân viên đồng thuận riêng**; hợp đồng với nhà cung cấp bắt buộc **không lưu và không dùng để huấn luyện** (zero-retention); việc gọi qua lớp trừu tượng `ImageGenerationProvider` để chuyển sang mô hình local ở giai đoạn sau. Nhân viên từ chối đồng thuận thì **không phát sinh request** tới nhà cung cấp. Cần hoàn tất **đánh giá tác động xử lý dữ liệu cá nhân** (dữ liệu sinh trắc học, chuyển dữ liệu ra nước ngoài) trước khi bật tính năng. | Kiểm thử tự động xác nhận ảnh trả `HTTP 404` và không còn trên Object Storage sau 15 phút; test từ chối consent -> không có outbound request tới nhà cung cấp. |
+| `NFR-SEC-06` | **Offboarding, Retention & Xóa sớm (D13):** Tác vụ chạy hằng ngày (Daily Cron) quét các hồ sơ `FROZEN_OFFBOARDED` đã đến mốc `purge_scheduled_at` (mặc định 12 tháng sau khi khóa tài khoản) -> tự động xóa sạch tin nhắn chat, bài tự đánh giá, ghi chú chuyên môn, lịch hẹn và ẩn danh hóa PII, đồng thời bảo toàn `ANONYMIZED_STAT_EVENT`. **Yêu cầu xóa sớm:** người đã nghỉ việc gửi yêu cầu -> `ERASURE_REQUEST` (`RECEIVED`) -> TLV thực hiện xóa/ẩn danh **toàn bộ dữ liệu định danh** (kể cả ca SOS, ghi chú chuyên môn, phiếu đánh giá) trong thời hạn xử lý cấu hình được -> `COMPLETED`; chỉ giữ thống kê ẩn danh. Ngoại lệ giữ lại theo luật chỉ khi pháp chế xác nhận (tham số `erasure_legal_retention_months` mặc định **0**) và ghi `PARTIALLY_RETAINED`. | Giả lập mốc 12 tháng và test yêu cầu xóa sớm sau 2 ngày: PII/Chat/ghi chú bị xóa sạch, Dashboard không đổi; mặc định không còn dữ liệu định danh nào sau khi `COMPLETED`. |
+| `NFR-SEC-07` | **Nhật ký kiểm toán (Immutable Audit Log):** Ghi nhận đầy đủ mọi hành vi nhạy cảm (đồng thuận, đọc báo cáo, kích hoạt/leo thang SOS, nâng quyền TLV dự phòng, chuyển giao TLV, xuất báo cáo Dashboard, thay đổi từ cấm, xử lý yêu cầu xóa sớm) ở chế độ chỉ thêm mới (append-only), lưu tối thiểu 24 tháng. | Không có API cho phép sửa hoặc xóa bản ghi Audit Log. |
+| `NFR-SEC-08` | **Nhà cung cấp mô hình ngôn ngữ ngoài (D8):** Chat AI gọi LLM bên ngoài với điều kiện hợp đồng **zero-retention, không dùng nội dung chat để huấn luyện**; chỉ gửi nội dung cần thiết cho lượt hội thoại, không gửi `user_id`/email/họ tên; nhà cung cấp truy cập qua lớp trừu tượng để thay thế được. | Rà soát payload outbound xác nhận không chứa định danh; chặn gửi nếu cấu hình zero-retention chưa bật. |
+| `NFR-SEC-09` | **Không truy ngược Khu vườn bí mật (D9):** Không có endpoint, báo cáo, truy vấn quản trị hay công cụ giao diện nào trả về `author_id` hoặc `reporter_id`; mọi truy xuất ngoài hệ thống theo yêu cầu cơ quan chức năng phải qua quy trình pháp lý riêng và ghi nhận ngoài hệ thống. | Security test: mọi API ở mọi vai trò đều không trả `author_id`/`reporter_id`; review schema API. |
+| `NFR-SEC-10` | **Phân tách vai trò (D11):** Một tài khoản có thể giữ `EMPLOYEE` + `MANAGER`; không được đồng thời `ADMIN` + `PSYCHOLOGIST`. Kiểm tra ở tầng server khi gán vai trò. | Test gán đồng thời hai vai trò bị cấm -> báo lỗi `409/422`. |
+
+### 3.2. Hiệu năng & Khả năng Mở rộng (`NFR-PERF`)
+
+| Mã | Yêu cầu chi tiết | Mục tiêu SLA |
+|---|---|---|
+| `NFR-PERF-01` | Thời gian tải trang & phản hồi API nghiệp vụ thông thường (95th percentile). | $\le 1.5$ giây tải trang; $\le 400$ ms cho API CRUD |
+| `NFR-PERF-02` | Độ trễ phản hồi **Trợ lý Hội thoại AI** (Time-to-First-Token khi bật Streaming). | $\le 2.5$ giây tới token đầu tiên |
+| `NFR-PERF-03` | Độ trễ **Bộ lọc Từ cấm 5 nhóm & Kích hoạt SOS** (khớp từ khóa sơ lọc -> hiện khối SOS cho nhân viên; sau đó AI xác nhận ngữ cảnh -> gửi In-app & Email khẩn). | $< 200$ ms chặn tiền xử lý và hiện khối SOS (không chờ AI); AI xác nhận ngữ cảnh $\le 10$ giây; $< 10$ giây từ lúc xác nhận tới khi gửi cảnh báo SOS cho Tâm lý viên; nếu AI xác nhận lỗi/quá hạn $\to$ áp dụng tham số `sos_ai_confirm_timeout_action` (mặc định `SEND_TO_PSYCHOLOGIST`, ưu tiên an toàn) |
+| `NFR-PERF-04` | Thời gian xử lý AI tạo ảnh lúc nhỏ trong game *Dear Little Me*. | Mục tiêu $\le 30$ giây (timeout cứng 60 giây kèm thông báo lỗi thân thiện & fallback tải ảnh thủ công) |
+| `NFR-PERF-05` | Thời gian tải Dashboard Thống kê Quản lý (kỳ 12 tháng với quy mô mục tiêu 100–500 nhân viên). | $\le 2.0$ giây (sử dụng bảng tổng hợp/index tối ưu) |
+| `NFR-PERF-06` | Khả năng chịu tải đồng thời (Concurrency). | Hỗ trợ tối thiểu **100 người dùng đồng thời** ở quy mô mục tiêu 100–500 nhân viên (có thể mở rộng ngang với kiến trúc stateless khi tăng quy mô). |
+
+### 3.3. Khả năng Sử dụng, Giao diện & Truy cập (`NFR-UX`)
+
+| Mã | Yêu cầu chi tiết |
+|---|---|
+| `NFR-UX-01` | **Thiết kế Thân thiện Tâm lý (Calming UI):** Kế thừa hệ màu pastel dịu mắt từ Prototype (`WorkWell-prototype-cap-nhat.html`: sage green, warm cream, peach, lavender, soft yellow), hỗ trợ đầy đủ **Light Mode & Dark Mode** (tự nhận theo hệ điều hành và cho phép chuyển đổi thủ công). |
+| `NFR-UX-02` | **Đa thiết bị (Responsive):** Tương thích hoàn chỉnh Desktop ($\ge 1024\text{px}$), Tablet và Mobile ($\ge 360\text{px}$); các thao tác di động như lắc ống xăm (*Gieo quẻ*) và bấm dầm (*Blend Your Mood*) tối ưu vùng chạm tối thiểu `44 × 44 px`. |
+| `NFR-UX-03` | **Chuẩn Trợ năng WCAG 2.1 Level AA:** Điều hướng được hoàn toàn bằng bàn phím (`focus-visible`), hỗ trợ thuộc tính ARIA (`role="alert"`, `role="status"`, `aria-current="page"`), tương phản màu đạt chuẩn $\ge 4.5:1$, tôn trọng `prefers-reduced-motion` cho các hoạt ảnh thở chậm/dầm sinh tố/hoa đung đưa. |
+| `NFR-UX-04` | **Ngôn ngữ & Múi giờ:** Giao diện 100% tiếng Việt tự nhiên, không phán xét; toàn bộ thời điểm lịch hẹn, ngày rà soát, hạn mức AI và lịch gửi Email đầu ca chuẩn hóa theo múi giờ Việt Nam (`Asia/Ho_Chi_Minh`, `UTC+7`). |
+
+### 3.4. Vận hành, Tin cậy & Bảo trì (`NFR-OPS`)
+
+| Mã | Yêu cầu chi tiết |
+|---|---|
+| `NFR-OPS-01` | **Độ sẵn sàng (Availability):** Đạt tối thiểu **99.5%** uptime trong giờ hành chính và khung giờ hỗ trợ; cơ chế dự phòng mượt (graceful degradation) khi API AI bên thứ 3 gặp sự cố (các tính năng hồ sơ, lịch hẹn, bài tự đánh giá, SOS và 5 trò chơi không dùng AI vẫn vận hành bình thường). |
+| `NFR-OPS-02` | **Sao lưu & Khôi phục (Backup & DR):** Sao lưu CSDL tự động hằng ngày (mã hóa bản sao lưu), RPO $\le 24$ giờ, RTO $\le 4$ giờ. |
+| `NFR-OPS-03` | **Giám sát & Bảo mật Log:** Thu thập log lỗi ứng dụng/hạ tầng nhưng **bắt buộc che/lọc sạch (redaction)** nội dung tin nhắn chat AI, câu trả lời tự đánh giá, ghi chú chuyên môn và ảnh người dùng khỏi mọi hệ thống log giám sát (Sentry/Datadog/CloudWatch). |
