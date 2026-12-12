@@ -1,6 +1,6 @@
 # 02. Quy trình Nghiệp vụ & Luồng Hệ thống (Business Processes & Workflows)
 
-> **Mã tài liệu:** `WW-WF-02` | **Phiên bản:** `1.1` *(đồng bộ D1–D16)* | **Liên kết:** [← 01. BRD Tổng quan](./01_BRD_Tong_Quan_Du_An.md) · [Mục lục](./README.md) · [03. SRS Phân hệ Chính →](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)
+> **Mã tài liệu:** `WW-WF-02` | **Phiên bản:** `1.2` *(đồng bộ D1–D22)* | **Liên kết:** [← 01. BRD Tổng quan](./01_BRD_Tong_Quan_Du_An.md) · [Mục lục](./README.md) · [03. SRS Phân hệ Chính →](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)
 
 Tài liệu này mô tả chi tiết **8 luồng nghiệp vụ End-to-End** của hệ thống **WorkWell**, đóng vai trò cầu nối giữa yêu cầu nghiệp vụ (BRD) và đặc tả chức năng (SRS) / thiết kế kỹ thuật.
 
@@ -9,7 +9,7 @@ Tài liệu này mô tả chi tiết **8 luồng nghiệp vụ End-to-End** củ
 ## 1. Luồng 1: Khởi tạo Nhân sự, Gán Tâm lý viên & Kích hoạt Tài khoản (Onboarding)
 
 ### 1.1. Mô tả nghiệp vụ
-1. **Quản trị** tạo tài khoản nhân viên mới (tạo lẻ hoặc Import hàng loạt từ file CSV/Excel) với các thông tin bắt buộc: Họ tên, Email công ty, Phòng ban, và **gán cứng Tâm lý viên chính + Tâm lý viên dự phòng** (hai người khác nhau, đều là nhân sự nội bộ đang `ACTIVE`). Nếu người đó đồng thời là trưởng phòng/quản lý, Quản trị gán thêm vai trò `MANAGER` và phạm vi phòng ban/Khối được xem Dashboard.
+1. **Quản trị** tạo tài khoản nhân viên mới (tạo lẻ hoặc Import hàng loạt từ file CSV/Excel) với các thông tin bắt buộc: Họ tên, Email công ty, Phòng ban, **Số điện thoại & Email liên hệ riêng** (tùy chọn — phục vụ liên lạc khẩn ca nặng, D17), và **gán cứng Tâm lý viên chính + Tâm lý viên dự phòng** (hai người khác nhau, đều là nhân sự nội bộ đang `ACTIVE`). Nếu người đó đồng thời là trưởng phòng/quản lý, Quản trị gán thêm vai trò `MANAGER` và phạm vi phòng ban/Khối được xem Dashboard.
 2. Hệ thống tự động tạo **Mã mời kích hoạt dùng 1 lần** (`WW-XXXXXXXXXX`) có hiệu lực **72 giờ** gắn duy nhất với địa chỉ email đó, đồng thời gửi email kích hoạt ngay lập tức tới nhân viên.
 3. Nhân viên truy cập Trang chủ WorkWell, chọn **"Tôi có mã mời"**, nhập Email công ty + Mã mời + Đặt mật khẩu mới ($\ge 12$ ký tự).
 4. Nhân viên bắt buộc đọc và tích xác nhận **Điều khoản Bảo mật & Cách xử lý thông tin** (trong đó nêu rõ quyền riêng tư phiên chat nội bộ, phạm vi gửi Tâm lý viên, vai trò của Tâm lý viên dự phòng, nguyên tắc không dùng dữ liệu để kỷ luật, **Ngoại lệ an toàn SOS Nhóm 1 (có bước AI xác nhận, không thu hồi, không theo dõi 24/7)**, việc Trợ lý AI dùng mô hình ngôn ngữ bên ngoài không lưu/không huấn luyện, và việc **Khu vườn bí mật không có chức năng tra ngược tác giả**).
@@ -48,16 +48,16 @@ sequenceDiagram
 ## 2. Luồng 2: Chat Tự vấn Tâm lý với AI — Lưu nội bộ, Gửi Tâm lý viên & Ngoại lệ SOS
 
 ### 2.1. Mô tả nghiệp vụ
-1. Nhân viên mở phân hệ **Trò chuyện với AI**, chọn tạo phiên chat mới (hoặc tiếp tục một phiên đang ở trạng thái **Lưu nội bộ**). Hệ thống hiển thị thông điệp minh bạch vai trò AI và các **câu hỏi gợi mở mẫu** để nhân viên dễ bắt đầu.
+1. Nhân viên mở phân hệ **Trò chuyện với AI**, chọn tạo phiên chat mới (hoặc tiếp tục một phiên đang ở trạng thái **Lưu nội bộ**). **Mỗi phiên chat độc lập hoàn toàn về ngữ cảnh** (AI không tự lấy trí nhớ từ phiên cũ) và giới hạn an toàn tối đa **50 lượt nhắn/phiên** (D17). Hệ thống hiển thị thông điệp minh bạch vai trò AI và các **câu hỏi gợi mở mẫu** để nhân viên dễ bắt đầu.
 2. Ở mỗi lượt nhân viên gửi tin nhắn, hệ thống thực thi **Bộ lọc An toàn & Từ cấm 5 nhóm** **trước** khi chuyển ngữ cảnh sang mô hình AI:
    - **Trường hợp A — Dính Từ khóa Nhóm 1 (Tự hại / Nguy cơ an toàn) — bước sơ lọc:**
      - Tạm dừng luồng hội thoại AI ngay lập tức; phiên chuyển `SOS_PENDING_CONFIRM`.
      - **Hiển thị ngay** màn hình **Hỗ trợ trực tiếp khẩn cấp (SOS)** gồm số cấp cứu **115**, **Đường dây nóng Ngày Mai (`0963.061.414` — 13:00–20:30 Thứ 4–CN)**, thông báo dịu dàng + miễn trừ WorkWell không theo dõi 24/7 và thông điệp trung thực về thời điểm Tâm lý viên phản hồi (trong giờ làm việc kế tiếp nếu ngoài giờ).
      - **AI xác nhận ngữ cảnh (D2):** bộ phân loại AI đánh giá toàn bộ phiên: `HIGH_RISK` / `LOW_RISK` / `UNCERTAIN`.
-       - `HIGH_RISK` (hoặc `UNCERTAIN`/AI lỗi theo cấu hình mặc định `SEND_TO_PSYCHOLOGIST`): **kích hoạt Ngoại lệ an toàn** — phiên `SOS_ESCALATED`, gắn vào hồ sơ **Tâm lý viên chính**, chuyển **toàn bộ đoạn chat** kèm cờ **Ưu tiên khẩn cấp (SOS)**, phát **In-app real-time** + **Email khẩn tức thì chỉ chứa liên kết đăng nhập** (D14). Phiên này bị khóa thu hồi.
+       - `HIGH_RISK` (hoặc `UNCERTAIN`/AI lỗi theo cấu hình mặc định `SEND_TO_PSYCHOLOGIST`): **kích hoạt Ngoại lệ an toàn** — phiên `SOS_ESCALATED`, gắn vào hồ sơ đang mở của **Tâm lý viên chính** *(hoặc tự sinh hồ sơ độc lập mới nếu hồ sơ cũ đã lưu trữ, D18)*, chuyển **toàn bộ đoạn chat** kèm cờ **Ưu tiên khẩn cấp (SOS)**, phát **In-app real-time** + **tối đa 01 Email khẩn tức thì cho mỗi cấp nhận trên phiên SOS** (chỉ chứa liên kết đăng nhập, D14 & D19; tin nhắn bổ sung trong cùng phiên chỉ cập nhật real-time vào hồ sơ + In-app để tránh spam). Phiên này bị khóa thu hồi.
        - `LOW_RISK`: phiên trả về `PRIVATE`, **không gửi gì cho Tâm lý viên**; nhân viên vẫn thấy khối SOS và có thể tiếp tục chat; ghi sự kiện ẩn danh `SOS_KEYWORD_DISMISSED` (không nội dung).
-     - **Leo thang (D3, xem 2.3):** TLV chính chưa mở sau X phút giờ làm việc -> TLV dự phòng -> vẫn chưa mở -> Quản trị chỉ nhận thông báo **không nội dung**.
-     - Ghi nhận bộ đếm thống kê ẩn danh (tăng lượt phiên & lượt SOS ẩn danh; **tuyệt đối không gửi tên nhân viên hay nội dung chat sang Quản trị/Quản lý**).
+     - **Leo thang (D3, xem 2.3):** TLV chính chưa mở sau X phút giờ làm việc -> TLV dự phòng -> vẫn chưa mở -> Quản trị chỉ nhận thông báo **không nội dung**. Khi TLV mở kiểm tra sẽ chọn **Xác nhận kiểm tra SOS** (`CONFIRMED_RISK` hoặc `FALSE_POSITIVE`, D19).
+     - Ghi nhận bộ đếm thống kê ẩn danh (tăng lượt phiên; số liệu SOS thực tế loại trừ `FALSE_POSITIVE`; **tuyệt đối không gửi tên nhân viên hay nội dung chat sang Quản trị/Quản lý**).
    - **Trường hợp B — Dính Từ khóa Nhóm 2, 3, 4, 5 (Xúc phạm, Thô tục, 18+/Bạo lực, Spam/Lừa đảo):**
      - Không chặn cứng gây phản cảm; hiển thị nhắc nhở nhẹ nhàng *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* và giữ nguyên nội dung để nhân viên sửa lại trước khi gửi.
    - **Trường hợp C — Tin nhắn hợp lệ:**
@@ -158,33 +158,36 @@ flowchart LR
 ## 4. Luồng 4: Vòng đời Hồ sơ Chuyên môn của Tâm lý viên (Case Lifecycle)
 
 ### 4.1. Mô tả nghiệp vụ
-Mỗi nhân viên có một **Hồ sơ hỗ trợ (`PsychologyCase`)** thuộc quyền quản lý của **Tâm lý viên chính được phân công phụ trách** (TLV dự phòng chỉ thấy phiên SOS được định tuyến, trừ khi Quản trị chuyển giao), vận hành qua các giai đoạn chặt chẽ:
-1. **Tiếp nhận (`OPEN` / `PENDING_REVIEW`):** Hồ sơ có phiên chat AI mới gửi (thường hoặc `SOS_ESCALATED`) hoặc bài Tự đánh giá mới nộp. Các ca `SOS_ESCALATED` được ghim ưu tiên trên cùng bảng điều khiển.
-2. **Đọc & Đánh giá ban đầu (`REVIEWED`):** Tâm lý viên đọc toàn văn phiên chat (kèm AI Signal Summary tham khảo) hoặc báo cáo 2+12 câu (có thống kê số câu *"Chưa sẵn sàng trả lời"*), bấm **"Đánh dấu đã đọc"** (khóa quyền thu hồi của nhân viên).
-3. **Ghi nhận Phiếu Đánh giá chuẩn hóa (`EVALUATED`):** Tâm lý viên chọn Nhóm vấn đề (multi-tag), Mức độ cần hỗ trợ (`L1`–`L5`) và Trạng thái tiến triển. Mỗi lần lưu tạo một bản ghi mốc thời gian (`PsychologistEvaluation`) để đồng bộ định lượng ẩn danh sang Dashboard của Quản lý.
-4. **Đặt lịch trao đổi (`SCHEDULED`):** Tâm lý viên chọn ngày giờ trao đổi (giờ Việt Nam, bắt buộc ở tương lai) và ghi hướng dẫn/địa điểm/link họp -> Nhân viên thấy ngay tại mục **Lịch hẹn và tiến trình**.
-5. **Lập Kế hoạch Hỗ trợ hai chiều (`PLAN_ACTIVE`):** Sau buổi trao đổi trực tiếp, Tâm lý viên lập kế hoạch gồm: *Mục tiêu hỗ trợ*, *Việc nhân viên sẽ làm*, *Cách chuyên viên/tổ chức sẽ hỗ trợ*, và *Ngày rà soát*. Hệ thống tự động cảnh báo trạng thái kế hoạch: `Đang thực hiện`, `Rà soát hôm nay`, hoặc `Quá hạn rà soát`.
-6. **Theo dõi Check-in & Rà soát định kỳ:** Nhân viên gửi cập nhật tiến trình (thay đổi & rào cản); Tâm lý viên đọc check-in, ghi **Ghi chú chuyên môn riêng tư** (chỉ Tâm lý viên thấy) và cập nhật **Phiếu Đánh giá chuẩn hóa** đợt mới để ghi nhận sự cải thiện.
-7. **Lưu trữ (`ARCHIVED`) & Khôi phục:** Tâm lý viên chỉ được chọn **"Lưu trữ hồ sơ"** khi hồ sơ đã có **ít nhất 1 Phiếu Đánh giá chuẩn hóa**. Hồ sơ lưu trữ vẫn giữ nguyên lịch sử, có thể xem lại hoặc **"Đưa về hồ sơ đang phụ trách"** bất kỳ lúc nào.
-8. **Đóng băng Offboarding (`FROZEN_OFFBOARDED`):** Khi Quản trị khóa tài khoản nhân viên nghỉ việc, hồ sơ tự động chuyển trạng thái đóng băng (chỉ đọc), và sau thời hạn cấu hình (**mặc định 12 tháng**) hệ thống tự động ẩn danh hóa / xóa sạch toàn bộ dữ liệu định danh & nội dung chat/ghi chú, chỉ giữ lại số liệu thống kê ẩn danh.
-9. **Xóa sớm theo yêu cầu (D13):** Trong thời gian đóng băng, người đã nghỉ việc có thể gửi **yêu cầu xóa sớm**; luồng xử lý xem **Luồng 8**.
+Hệ thống áp dụng mô hình **Hồ sơ độc lập theo từng đợt hỗ trợ (`USER 1 - 0..N PSYCHOLOGY_CASE`, D18)** thuộc quyền quản lý của **Tâm lý viên chính được phân công phụ trách** (TLV dự phòng chỉ thấy phiên SOS được định tuyến, trừ khi Quản trị chuyển giao):
+- Tại một thời điểm, mỗi nhân viên có tối đa **01 Hồ sơ đang mở**; mọi phiên chat AI gửi lên / bài tự đánh giá nộp lên trong khi đang có hồ sơ mở đều gắn vào hồ sơ đó.
+- Khi Tâm lý viên bấm **Lưu trữ (`ARCHIVED`)**, hồ sơ đó **đóng cứng vĩnh viễn ở chế độ chỉ đọc** (không khôi phục mở lại; vẫn tra cứu được tiền sử các đợt trước). Nếu về sau nhân viên gửi vấn đề mới, hệ thống **tự động sinh mã Hồ sơ độc lập mới** cho đợt mới.
 
-### 4.2. Sơ đồ Trạng thái Hồ sơ (State Diagram)
+Các giai đoạn trong vòng đời 1 Hồ sơ độc lập:
+1. **Khởi tạo & Tiếp nhận (`PENDING_REVIEW`):** Tự động sinh mã hồ sơ đợt mới (nếu chưa có hồ sơ mở) khi nhân viên gửi phiên chat AI (thường hoặc `SOS_ESCALATED`) hoặc nộp bài Tự đánh giá (hoặc TLV chủ động mở đợt mời đánh giá). Các ca `SOS_ESCALATED` chưa xác nhận được ghim ưu tiên đỏ trên cùng bảng điều khiển.
+2. **Đọc & Xác nhận kiểm tra SOS (`REVIEWED`):** Tâm lý viên đọc toàn văn phiên chat (kèm AI Signal Summary tham khảo) hoặc báo cáo 2+12 câu, bấm **"Đánh dấu đã đọc"** (khóa quyền thu hồi của nhân viên). Với phiên `SOS_ESCALATED`, Tâm lý viên thực hiện **"Xác nhận kiểm tra SOS"** chọn `CONFIRMED_RISK` (xác nhận nguy cơ thật — chủ động liên hệ qua **SĐT/Email liên hệ** trên hồ sơ nếu cần) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ, dừng leo thang & loại trừ khỏi số liệu SOS thực tế trên Dashboard, D19).
+3. **Gửi Lời khuyên & Nhắn nhủ + Phiếu Đánh giá chuẩn hóa (D17):**
+   - Tâm lý viên có thể gửi ngay **"Lời khuyên & Nhắn nhủ"** một chiều (tùy chọn, không tạo khung chat 1-1) hiển thị tại mục *Tiến trình* của nhân viên — phù hợp cho ca nhẹ hoặc phản hồi nhanh.
+   - Tâm lý viên điền **Phiếu Đánh giá chuẩn hóa** (Nhóm vấn đề, Mức độ `L1`–`L5`, Trạng thái tiến triển) để đồng bộ định lượng ẩn danh sang Dashboard của Quản lý. Với ca quá nặng/nghiêm trọng (`L4`/`L5`), Tâm lý viên xem **SĐT & Email liên hệ** của nhân viên ngay trên hồ sơ để chủ động liên lạc trực tiếp ngoài hệ thống.
+4. **Đặt lịch trao đổi (`SCHEDULED` — tùy chọn khi cần gặp trực tiếp):** Tâm lý viên chọn ngày giờ trao đổi (giờ Việt Nam, bắt buộc ở tương lai) và ghi hướng dẫn/địa điểm/link họp -> Nhân viên thấy ngay tại mục **Lịch hẹn và tiến trình**.
+5. **Lập Kế hoạch Hỗ trợ hai chiều (`PLAN_ACTIVE` — tùy chọn sau buổi trao đổi):** Ghi *Mục tiêu hỗ trợ*, *Việc nhân viên sẽ làm*, *Hỗ trợ từ chuyên viên/tổ chức*, *Ngày rà soát*. Theo dõi Check-in của nhân viên, Ghi chú chuyên môn bảo mật và cập nhật Phiếu Đánh giá đợt mới.
+6. **Lưu trữ đóng cứng (`ARCHIVED`, D18):** Tâm lý viên chỉ được chọn **"Lưu trữ hồ sơ"** khi hồ sơ đã có **ít nhất 1 Phiếu Đánh giá chuẩn hóa**. Hồ sơ lưu trữ **đóng cứng vĩnh viễn ở chế độ chỉ đọc** (không khôi phục mở lại; đợt mới sẽ tạo hồ sơ độc lập mới).
+7. **Đóng băng Offboarding (`FROZEN_OFFBOARDED`):** Khi Quản trị khóa tài khoản nhân viên nghỉ việc, toàn bộ hồ sơ của nhân viên chuyển trạng thái đóng băng (chỉ đọc), và sau thời hạn cấu hình (**mặc định 12 tháng**) hệ thống tự động ẩn danh hóa / xóa sạch toàn bộ dữ liệu định danh & nội dung chat/ghi chú, chỉ giữ lại số liệu thống kê ẩn danh.
+8. **Xóa sớm theo yêu cầu (D13):** Trong thời gian đóng băng, người đã nghỉ việc có thể gửi **yêu cầu xóa sớm**; luồng xử lý xem **Luồng 8**.
+
+### 4.2. Sơ đồ Trạng thái của 01 Hồ sơ Độc lập (State Diagram)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ActiveUnassigned: "Quản trị tạo nhân viên & gán cứng TLV chính + dự phòng"
-    ActiveUnassigned --> PendingReview: "NV gửi Chat AI / Nộp bài đánh giá / SOS tự gửi"
-    PendingReview --> Reviewed: "TLV bấm Đánh dấu đã đọc (Khóa thu hồi NV)"
-    Reviewed --> Scheduled: "TLV đặt lịch trao đổi (Giờ VN tương lai)"
+    [*] --> PendingReview: "Tự sinh Mã hồ sơ đợt mới khi NV gửi Chat AI / SOS / Tự đánh giá"
+    PendingReview --> Reviewed: "TLV đọc báo cáo / Xác nhận kiểm tra SOS (CONFIRMED_RISK hoặc FALSE_POSITIVE)"
+    Reviewed --> Reviewed: "TLV gửi Lời khuyên & Nhắn nhủ / Lưu Phiếu Đánh giá chuẩn hóa"
+    Reviewed --> Scheduled: "TLV đặt lịch trao đổi (khi cần gặp trực tiếp)"
     Scheduled --> PlanActive: "TLV lập Kế hoạch hỗ trợ 2 chiều + Ngày rà soát"
-    PlanActive --> PlanActive: "NV gửi Check-in / TLV cập nhật Phiếu Đánh giá & Kế hoạch"
-    Reviewed --> Archived: "TLV lưu trữ (Điều kiện >= 1 Phiếu Đánh giá)"
-    PlanActive --> Archived: "TLV lưu trữ (Điều kiện >= 1 Phiếu Đánh giá)"
-    Archived --> Reviewed: "TLV khôi phục về danh sách đang phụ trách"
-    Archived --> PendingReview: "NV gửi phiên Chat AI / Bài đánh giá mới"
+    PlanActive --> PlanActive: "NV gửi Check-in / TLV cập nhật Phiếu Đánh giá & Lời khuyên"
+    Reviewed --> Archived: "TLV lưu trữ đóng cứng (Điều kiện >= 1 Phiếu Đánh giá)"
+    PlanActive --> Archived: "TLV lưu trữ đóng cứng (Điều kiện >= 1 Phiếu Đánh giá)"
+    Archived --> [*]: "Đóng cứng chỉ đọc (Vấn đề mới về sau tự tạo Hồ sơ độc lập mới)"
 
-    ActiveUnassigned --> FrozenOffboarded: "Quản trị khóa tài khoản (NV nghỉ việc)"
     PendingReview --> FrozenOffboarded: "Quản trị khóa tài khoản (NV nghỉ việc)"
     Reviewed --> FrozenOffboarded: "Quản trị khóa tài khoản (NV nghỉ việc)"
     Scheduled --> FrozenOffboarded: "Quản trị khóa tài khoản (NV nghỉ việc)"

@@ -1,6 +1,6 @@
 # 06. Mô hình Dữ liệu, Ma trận Phân quyền & Yêu cầu Phi chức năng (Data Model, RBAC & NFR)
 
-> **Mã tài liệu:** `WW-ARCH-06` | **Phiên bản:** `1.1` *(đã đồng bộ D1–D16 từ phiên vấn đáp BA: 4 vai trò, TLV chính + dự phòng, SOS có xác nhận AI & leo thang, k-anonymity theo từng ô, xóa sớm khi nghỉ việc)* | **Liên kết:** [← 05. SRS Thư giãn & 6 Trò chơi](./05_SRS_Thu_Gian_Va_Tro_Choi.md) · [Mục lục](./README.md)
+> **Mã tài liệu:** `WW-ARCH-06` | **Phiên bản:** `1.2` *(đã đồng bộ D1–D22: 4 vai trò, hồ sơ độc lập từng đợt 1-N, lời khuyên TLV, SĐT liên hệ ca nặng, xác nhận SOS CONFIRMED/FALSE_POSITIVE, công thức biên Dashboard, chống spam game, Single-Tenant)* | **Liên kết:** [← 05. SRS Thư giãn & 6 Trò chơi](./05_SRS_Thu_Gian_Va_Tro_Choi.md) · [Mục lục](./README.md) · [07. Screen Spec & API Contract →](./07_Screen_Spec_Va_API_Contract.md)
 
 Tài liệu này mô tả **Mô hình Dữ liệu Khái niệm (ERD)**, **Từ điển thực thể cốt lõi**, **Ma trận Phân quyền RBAC & Tường lửa Quyền riêng tư** và toàn bộ **Yêu cầu Phi chức năng (NFR)** làm nền tảng thiết kế kiến trúc kỹ thuật và kiểm thử bảo mật.
 
@@ -25,9 +25,10 @@ erDiagram
     USER ||--o{ AI_CHAT_SESSION : "owns"
     AI_CHAT_SESSION ||--o{ AI_CHAT_MESSAGE : "has"
     USER ||--o{ ASSESSMENT_SUBMISSION : "submits"
-    USER ||--o| PSYCHOLOGY_CASE : "has_case"
+    USER ||--o{ PSYCHOLOGY_CASE : "has_independent_cases"
     PSYCHOLOGY_CASE ||--o{ AI_CHAT_SESSION : "links_submitted"
     PSYCHOLOGY_CASE ||--o{ ASSESSMENT_SUBMISSION : "links_assessment"
+    PSYCHOLOGY_CASE ||--o{ PSYCHOLOGIST_ADVICE : "has_advice"
     PSYCHOLOGY_CASE ||--o{ PSYCHOLOGIST_EVALUATION : "has_evaluations"
     PSYCHOLOGY_CASE ||--o{ APPOINTMENT : "has_appointments"
     PSYCHOLOGY_CASE ||--o{ SUPPORT_PLAN : "has_plans"
@@ -58,7 +59,10 @@ erDiagram
         uuid session_id FK
         uuid primary_psychologist_id FK
         uuid backup_psychologist_id FK
-        enum state "PENDING_AI_CONFIRM_DISMISSED_SENT_PRIMARY_ESCALATED_BACKUP_UNOPENED_ADMIN_NOTIFIED_ACKNOWLEDGED"
+        enum state "PENDING_AI_CONFIRM_DISMISSED_SENT_PRIMARY_ESCALATED_BACKUP_ADMIN_NOTIFIED_ACKNOWLEDGED"
+        enum review_outcome "NULL_CONFIRMED_RISK_FALSE_POSITIVE"
+        boolean primary_email_sent
+        boolean backup_email_sent
         timestamp keyword_matched_at
         timestamp ai_confirmed_at
         timestamp sent_at
@@ -77,8 +81,10 @@ erDiagram
         uuid id PK
         string email UK
         string full_name
+        string phone_number "SĐT liên hệ khẩn cho TLV khi ca nặng (D17)"
+        string personal_email "Email riêng tùy chọn (D17)"
         string password_hash
-        enum roles "EMPLOYEE_PSYCHOLOGIST_ADMIN_MANAGER (tập vai trò; cấm ADMIN+PSYCHOLOGIST đồng thời)"
+        enum roles "EMPLOYEE_PSYCHOLOGIST_ADMIN_MANAGER (cấm ADMIN+PSYCHOLOGIST)"
         uuid department_id FK
         uuid primary_psychologist_id FK
         uuid backup_psychologist_id FK
@@ -127,13 +133,21 @@ erDiagram
     }
     PSYCHOLOGY_CASE {
         uuid id PK
+        string case_code UK "Mã hồ sơ độc lập từng đợt (D18)"
         uuid employee_id FK
         uuid psychologist_id FK "TLV chính; TLV dự phòng chỉ có quyền đầy đủ khi Quản trị chuyển giao"
-        enum status "OPEN_REVIEWED_SCHEDULED_PLAN_ACTIVE_ARCHIVED_FROZEN"
+        enum status "PENDING_REVIEW_REVIEWED_SCHEDULED_PLAN_ACTIVE_ARCHIVED_FROZEN"
         text reason_for_contact
         text private_notes_encrypted
-        timestamp archived_at
+        timestamp archived_at "Đóng cứng chỉ đọc khi ARCHIVED"
         timestamp purge_scheduled_at
+    }
+    PSYCHOLOGIST_ADVICE {
+        uuid id PK
+        uuid case_id FK
+        uuid psychologist_id FK
+        text content_encrypted "Lời khuyên & nhắn nhủ 1 chiều tới NV (D17)"
+        timestamp created_at
     }
     PSYCHOLOGIST_EVALUATION {
         uuid id PK
@@ -223,7 +237,7 @@ erDiagram
         string content
         int heart_count
         int report_count
-        enum status "VISIBLE_AUTO_HIDDEN (tác giả vẫn thấy bài mình bị ẩn - D12)"
+        enum status "VISIBLE_AUTO_HIDDEN_DELETED_BY_AUTHOR"
         timestamp created_at
     }
     SECRET_GARDEN_REPLY {
@@ -250,10 +264,11 @@ erDiagram
     }
     ANONYMIZED_STAT_EVENT {
         uuid id PK
-        uuid department_id FK
-        uuid group_id FK
+        uuid department_id FK "Snapshot phòng ban tại thời điểm phát sinh (D20)"
+        uuid group_id FK "Snapshot Khối tại thời điểm phát sinh (D20)"
         string employee_anon_hash
-        enum event_type "AI_SESSION_SENT_SOS_ASSESSMENT_EVAL_GAME"
+        string case_anon_hash "Phục vụ lấy Phiếu đánh giá mới nhất/hồ sơ trong kỳ (D20)"
+        enum event_type "AI_SESSION_SENT_SOS_CONFIRMED_SOS_FALSE_POS_ASSESSMENT_EVAL_GAME"
         json metadata_codes
         date event_date
     }
@@ -303,6 +318,8 @@ Ký hiệu: **C** = Tạo (Create), **R** = Xem (Read), **U** = Sửa (Update), 
 | **Trạng thái ca SOS & thông báo leo thang (`SOS_ESCALATION`)** | **✕** | **R, U** *(ca của mình)* | **R** *(chỉ trạng thái & mốc thời gian, không nội dung/danh tính)* | **✕** | Quản trị nhận thông báo "có ca SOS chưa xử lý" khi cả TLV chính và dự phòng quá X phút giờ làm việc. |
 | **Bài Tự đánh giá (2 mở + 12 trắc nghiệm)** | **C, R** | **R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** | TLV khác không xem được. |
 | **Phiếu Đánh giá chuẩn hóa (chi tiết theo NV)** | **✕** | **C, R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** *(chỉ số liệu gộp ẩn danh)* | Bắt buộc $\ge 1$ phiếu trước khi lưu trữ hồ sơ. |
+| **Lời khuyên & Nhắn nhủ của Tâm lý viên (`PSYCHOLOGIST_ADVICE`, D17)** | **R** *(chỉ của mình, 1 chiều)* | **C, R** *(chỉ NV mình là TLV chính; khóa khi hồ sơ đóng)* | **✕** | **✕** | Không mở chat 1-1 trên web. |
+| **SĐT & Email liên hệ khẩn của Nhân viên (D17)** | **R, U** *(cập nhật của chính mình)* | **R** *(chỉ NV mình là TLV chính, hoặc trên ca SOS định tuyến cho TLV dự phòng)* | **C, R, U** *(quản trị nhân sự)* | **✕** | Dùng để TLV chủ động gọi/nhắn ngoài hệ thống với ca nặng; không bao giờ lộ lên Dashboard. |
 | **Lịch hẹn & Kế hoạch hỗ trợ 2 chiều** | **R** *(chỉ của mình)* | **C, R, U** *(TLV chính)* | **✕** | **✕** | Đồng bộ real-time giữa TLV và NV. |
 | **Cập nhật tiến trình (Check-in)** | **C, R** *(khi có Kế hoạch Active)* | **R** *(TLV chính)* | **✕** | **✕** | Khóa tạo mới khi hồ sơ lưu trữ/đóng băng. |
 | **Ghi chú chuyên môn của Tâm lý viên** | **✕** | **C, R, U** *(chỉ của mình)* | **✕** | **✕** | Mã hóa at-rest; chuyển giao chỉ khi Quản trị đổi TLV chính. |

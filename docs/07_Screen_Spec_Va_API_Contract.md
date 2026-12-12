@@ -1,0 +1,259 @@
+# 07. Đặc tả Màn hình & Hợp đồng API (Screen Spec & API Contract)
+
+> **Mã tài liệu:** `WW-SPEC-07` | **Phiên bản:** `1.2` *(Build-Ready Baseline — Single-Tenant · 4 vai trò · D1–D22)* | **Liên kết:** [← 06. Mô hình Dữ liệu, Phân quyền & NFR](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) · [Mục lục](./README.md)
+
+Tài liệu này là đầu vào trực tiếp cho đội ngũ **UI/UX, Frontend, Backend, AI Engineer và QA** nhằm thống nhất danh mục màn hình (`SCR-*`), các trạng thái giao diện bắt buộc, hợp đồng REST/SSE API (`/api/v1/...`) và mã lỗi nghiệp vụ (`ERR-*`).
+
+---
+
+## 1. Sơ đồ Điều hướng (Sitemap theo 4 Vai trò)
+
+```mermaid
+flowchart TD
+    Root["SCR-PUB-01 Cổng Đăng nhập 4 Vai trò"] --> Act["SCR-PUB-02 Kích hoạt Mã mời 72h & Đồng thuận"]
+    Root --> Forgot["SCR-PUB-03 Quên & Đặt lại Mật khẩu"]
+    Root -.->|"Luôn mở được từ Header"| SOS["SCR-PUB-04 Hỗ trợ Khẩn cấp SOS (115 / Ngày Mai)"]
+
+    Root -->|"EMPLOYEE"| EmpHome["SCR-EMP-01 Trang chủ Nhân viên"]
+    EmpHome --> EmpChat["SCR-EMP-02 Chat Tự vấn AI (Lưu nội bộ / Gửi TLV / SOS)"]
+    EmpHome --> EmpQuiz["SCR-EMP-03 Bài Tự đánh giá (2 mở + 12 trắc nghiệm)"]
+    EmpHome --> EmpProg["SCR-EMP-04 Lời khuyên, Lịch hẹn, Kế hoạch & Check-in"]
+    EmpHome --> EmpRelax["SCR-EMP-05 Thư giãn 1 phút & Chứng chỉ PNG"]
+    EmpRelax --> EmpGames["SCR-EMP-06..11 Sáu Trò chơi Giải trí Tâm lý"]
+    EmpHome --> EmpSet["SCR-EMP-12 Cài đặt cá nhân (SĐT liên hệ / Đổi MK)"]
+
+    Root -->|"PSYCHOLOGIST"| PsyDash["SCR-PSY-01 Bảng điều khiển 4 Tab + Ca SOS định tuyến"]
+    PsyDash --> PsyCase["SCR-PSY-02 Chi tiết Hồ sơ Độc lập + Tiền sử đợt cũ"]
+    PsyCase --> PsyRead["SCR-PSY-03 Đọc Chat AI (Xác nhận SOS) & Báo cáo đánh giá"]
+    PsyCase --> PsyEval["SCR-PSY-04 Phiếu Đánh giá chuẩn hóa, Lời khuyên, Lịch & Kế hoạch"]
+    PsyDash --> PsyErase["SCR-PSY-05 Xử lý Yêu cầu Xóa sớm (D13)"]
+
+    Root -->|"MANAGER"| MgrDash["SCR-MGR-01 Dashboard Định lượng Ẩn danh (k từng ô)"]
+    MgrDash --> MgrExp["SCR-MGR-02 Xuất Báo cáo PDF / CSV Ẩn danh"]
+
+    Root -->|"ADMIN"| AdmSOS["SCR-ADM-01 Giám sát Ca SOS quá hạn (Không nội dung)"]
+    Root -->|"ADMIN"| AdmUsers["SCR-ADM-02 Quản trị Nhân sự, Import CSV & Gán TLV"]
+    Root -->|"ADMIN"| AdmDepts["SCR-ADM-03 Phòng ban, Khối & MANAGER_SCOPE"]
+    Root -->|"ADMIN"| AdmErase["SCR-ADM-04 Tiếp nhận Yêu cầu Xóa sớm"]
+    Root -->|"ADMIN"| AdmCfg["SCR-ADM-05 Cấu hình Hệ thống & Audit Log"]
+```
+
+---
+
+## 2. Danh mục Đặc tả Màn hình (`SCR-*`)
+
+### 2.1. Nhóm Công khai & Xác thực (`SCR-PUB`)
+
+| Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
+|---|---|---|---|
+| `SCR-PUB-01` | `/login` | Chọn 1 trong 4 vai trò (`Nhân viên`, `Tâm lý viên`, `Quản lý`, `Quản trị`), nhập Email công ty + Mật khẩu; nút **"Tôi có mã mời"**; nút **"Quên mật khẩu"**; Header cố định nút **"Hỗ trợ ngay"**. | Sai thông tin hoặc sai vai trò trả thông báo trung tính; khóa 15 phút hiện đếm ngược khi sai 5 lần liên tiếp; tài khoản giữ cả `EMPLOYEE` + `MANAGER` đăng nhập theo khu vực đã chọn. |
+| `SCR-PUB-02` | `/activate` | Nhập Email + Mã mời (`WW-...`) + Mật khẩu mới ($\ge 12$ ký tự) + Xác nhận mật khẩu; hộp **Điều khoản Bảo mật & Cách xử lý thông tin** (8 mục đầy đủ theo `FR-AUTH-02`); ô tích đồng ý bắt buộc. | Nút **Tiếp tục** bị `disabled` cho tới khi tích đồng thuận; báo lỗi rõ nếu mã sai/hết hạn 72h/đã dùng. |
+| `SCR-PUB-03` | `/forgot-password` & `/reset-password` | Gửi email yêu cầu đặt lại mật khẩu (token 30 phút dùng 1 lần) & màn hình đặt mật khẩu mới ($\ge 12$ ký tự). | Luôn trả thông báo trung tính *"Nếu email tồn tại, hướng dẫn đã được gửi"* (chống dò tài khoản). |
+| `SCR-PUB-04` | `/support` | Màn hình **Hỗ trợ trực tiếp khẩn cấp**: nút gọi `tel:115`, `tel:+84963061414` (Ngày Mai 13:00–20:30 T4–CN), link `duongdaynongngaymai.vn`, miễn trừ không theo dõi 24/7 và thông điệp thời điểm phản hồi theo `working_hours`. | Truy cập được ngay cả khi chưa đăng nhập; tương phản cao; tập trung bàn phím (`tabindex="-1"`) khi tự động mở do SOS. |
+
+### 2.2. Nhóm Cổng Nhân viên (`SCR-EMP`)
+
+| Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
+|---|---|---|---|
+| `SCR-EMP-01` | `/employee` | Lời chào thân thiện; 3 thẻ điều hướng lớn (*Trò chuyện & Tự đánh giá*, *Thư giãn & Trò chơi*, *Lịch hẹn & Tiến trình*); thẻ thông tin tên **Tâm lý viên chính** & **Tâm lý viên dự phòng** (kèm chú thích quyền TLV dự phòng, không có nút đổi). | Thanh điều hướng dưới cùng (Mobile) / trên cùng (Desktop); chuông thông báo real-time; nút chuyển Dark/Light mode. |
+| `SCR-EMP-02` | `/employee/chat` | Sidebar lịch sử 2 tab (*Lưu nội bộ* / *Đã gửi TLV*); khung chat chính hiển thị banner minh bạch AI, 3–5 thẻ câu hỏi gợi ý mẫu, vùng hội thoại streaming, bộ đếm lượt nhắn (`x/50`), nút **"Gửi cho Tâm lý viên"** (mở modal xác nhận đồng thuận), nút **"Xóa vĩnh viễn"** (phiên `PRIVATE`), nút **"Thu hồi"** (chỉ khi `SUBMITTED` & chưa đọc & không phải SOS). | Khi dính Nhóm 1: khóa ô nhập, nhúng ngay khối SOS (`SCR-PUB-04`), hiện trạng thái *"Đang xử lý an toàn"*, nút *"Tiếp tục khi bạn thấy an toàn"*. Khi dính Nhóm 2–5: hiện toast dịu dàng, giữ nguyên text để sửa. Khi đạt 50 lượt: khóa gửi thêm, gợi ý lưu/gửi/mở phiên mới. |
+| `SCR-EMP-03` | `/employee/assessment` | Màn hình giới thiệu -> 2 câu mở (có nút *"Bỏ qua câu này"*, chạy lọc Nhóm 1) -> 12 câu trắc nghiệm từng câu một (5 mức Likert + 2 tùy chọn đặc biệt) -> Màn hình xác nhận **"Nộp bài"** -> Popup hoàn tất. | Cho phép làm nhiều đợt theo thời gian; lưu nháp tạm trong phiên; chặn nộp khi thiếu câu trắc nghiệm. |
+| `SCR-EMP-04` | `/employee/progress` | Hiển thị **Hồ sơ đợt hiện tại**: trạng thái các phiên chat/bài đánh giá đã gửi, mục **Lời khuyên & Nhắn nhủ từ Tâm lý viên** (1 chiều, không có ô reply chat), **Lịch trao đổi** (giờ VN), **Kế hoạch hỗ trợ 2 chiều** & biểu mẫu **Gửi cập nhật tiến trình (Check-in)**; mục thu gọn xem lịch sử các đợt trước (chỉ đọc). | Empty State thân thiện khi chưa từng gửi phiên nào; khóa form Check-in khi hồ sơ đã `ARCHIVED`. |
+| `SCR-EMP-05` | `/employee/relax` & `/certificates` | 3 thẻ bài tập 1 phút (*Thở chậm* có vòng tròn nhịp thở, *Để ý xung quanh*, *Viết tự do* chỉ ở màn hình) + bộ đếm 60s + nút xác nhận; trang quản lý & tải Chứng chỉ PNG + xóa chứng chỉ. | Tắt hoạt ảnh thở chậm khi bật `prefers-reduced-motion`; nút *"Xác nhận hoàn thành"* chỉ mở khi đếm về `0s`. |
+| `SCR-EMP-06` | `/employee/games/dear-little-me` | Album film hoài cổ 2 khung ảnh Polaroid + lời nhắn viết tay ($\le 600$ ký tự) + sticker; **Modal đồng thuận riêng trước lần đầu dùng AI** (D7); hiển thị số lượt AI còn lại (`x/3`), thanh tiến trình sinh ảnh, fallback *"Tải ảnh ngày bé thủ công"*, nút **"Tải bưu thiếp PNG"** & **"Làm lại"**. | Nếu từ chối đồng thuận AI: không gọi bất kỳ API AI nào, chuyển thẳng chế độ tự tải 2 ảnh; hiện nhãn *"Ảnh tự động xóa trên máy chủ sau tối đa 15 phút"*. |
+| `SCR-EMP-07` | `/employee/games/blend-your-mood` | 6 thẻ trái cây + ô nhập cảm xúc ($\le 50$ ký tự) + bình xay tương tác + đồng hồ 60s + nút START / Dầm tiếp -> thành phẩm ly sinh tố. | Nút START `disabled` khi chưa chọn trái cây; hỗ trợ click/touch/phím Space. |
+| `SCR-EMP-08` | `/employee/games/fortune` | 4 màn hình nối tiếp (Mở đầu -> Nhập tên, ngày sinh tự tính Cung hoàng đạo & Con giáp, tâm trạng, nỗi lo -> Lắc ống xăm 3 lần nút bấm / cảm biến `DeviceMotion` -> Thẻ gỗ vàng kết quả + Tải PNG / Gieo lại). | Xin quyền cảm biến trên iOS Safari; fallback mượt sang nút *"Lắc!"* nếu không có cảm biến. |
+| `SCR-EMP-09` | `/employee/games/secret-garden` | Đồng cỏ 2D pastel, bộ đếm hoa nở real-time, icon *Hộp thư lời đáp* & *Lịch sử hoa đã trồng* (có nút *"Xóa bông hoa"* & nhãn *"Bài này đã bị ẩn khỏi khu vườn chung"*), 2 nút *Trồng bông hoa* (5 loài, $\le 280$ ký tự, hiện lượt còn lại `x/3`) và *Hái bông hoa* (Thả tim, Gửi lời đáp tối đa 1 lần/hoa & 10 lần/ngày, Hái bông khác, Báo cáo). | Bộ lọc 5 nhóm + Regex liên hệ; dính Nhóm 1 hiện popup dịu dàng + SOS (ẩn danh); bị khóa báo cáo 7 ngày hiện *"Tính năng báo cáo tạm thời không khả dụng"*. |
+| `SCR-EMP-10` | `/employee/games/energy-map` | Khung ngang 16:9 (dọc trên Mobile): vòng tròn bản đồ + avatar chibi + tối đa 12 bong bóng bấm sửa/xóa; bảng điều khiển thêm bong bóng ($\le 24$ ký tự, 6 màu), modal *Gợi ý ngẫu nhiên*, nút *Lưu bản đồ PNG* & *Làm lại*. | Khóa nút `+ Thổi bong bóng` khi đủ 12 bong bóng. |
+| `SCR-EMP-11` | `/employee/games/mini-garden` | Chậu cây 4 giai đoạn (Mầm -> Thêm lá -> Lớn lên -> Nở hoa) + nút *Tưới nước* / *Trồng cây mới*. | Tối giản, phản hồi tức thì client-side. |
+| `SCR-EMP-12` | `/employee/settings` | Cập nhật **Số điện thoại liên hệ** & **Email liên hệ riêng (tùy chọn)** (ghi chú chỉ hiển thị cho Tâm lý viên khi cần liên lạc khẩn/ca nặng); Đổi mật khẩu; Xem lại Điều khoản bảo mật đã đồng thuận. | Validate định dạng SĐT Việt Nam/quốc tế; đổi MK hủy phiên thiết bị khác. |
+
+### 2.3. Nhóm Cổng Tâm lý viên (`SCR-PSY`)
+
+| Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
+|---|---|---|---|
+| `SCR-PSY-01` | `/psychologist` | Banner đỏ ghim trên cùng nếu có ca `SOS_ESCALATED` chưa xác nhận; 4 thẻ KPI tổng quan; 4 Tab (**Tổng quan / Hồ sơ đang mở**, **Báo cáo & Phiên chat**, **Kế hoạch hỗ trợ** [tự gắn nhãn *Quá hạn / Rà soát hôm nay / Đang thực hiện*], **Hồ sơ lưu trữ & Đóng băng**) + mục riêng **"Ca SOS được định tuyến"** (cho vai trò TLV dự phòng). | Chỉ hiển thị nhân viên mình là TLV chính; mục dự phòng chỉ hiển thị đúng phiên SOS được định tuyến (không lộ hồ sơ khác). |
+| `SCR-PSY-02` | `/psychologist/cases/:caseId` | Header hiển thị tên NV, phòng ban, mã hồ sơ đợt hiện tại, **Thông tin liên hệ trực tiếp (Email công ty, SĐT, Email riêng)** nổi bật khi ca nặng/SOS; nút *"Cấp lại mã mời"* (nếu `PENDING`), *"Mời làm bài Tự đánh giá"*; các khối: Phiên chat & Bài đánh giá thuộc đợt này, **Lời khuyên & Nhắn nhủ**, Lịch trao đổi, Kế hoạch 2 chiều, Check-in, Ghi chú chuyên môn bảo mật, Nhật ký hồ sơ (Audit Log), nút **"Lưu trữ hồ sơ (Đóng cứng)"**; Tab/Drawer **"Tiền sử các hồ sơ đợt trước (Chỉ đọc)"**. | Hồ sơ `ARCHIVED` hoặc `FROZEN_OFFBOARDED` chuyển toàn bộ form sang chế độ **Chỉ đọc (Read-only)**; nút *"Lưu trữ hồ sơ"* bị khóa hoặc cảnh báo nếu chưa có ít nhất 1 Phiếu Đánh giá chuẩn hóa. |
+| `SCR-PSY-03` | `/psychologist/cases/:caseId/submissions/:id` | Xem toàn văn Phiên chat AI (highlight tin nhắn kích hoạt Nhóm 1) + khung **AI Signal Summary** (kèm miễn trừ) HOẶC Báo cáo 2 câu mở + 12 câu trắc nghiệm (hiển thị số câu *"Chưa sẵn sàng trả lời"*); nút **"Đánh dấu đã đọc"**; với phiên `SOS_ESCALATED`, khối bắt buộc **"Xác nhận kiểm tra SOS"** (`CONFIRMED_RISK` vs. `FALSE_POSITIVE`). | Khi TLV dự phòng mở ca SOS định tuyến: chỉ xem được đúng phiên chat này + thông tin SĐT/Email liên hệ + nút Xác nhận SOS (không thấy tab tiền sử/ghi chú khác). |
+| `SCR-PSY-04` | *(Tích hợp trên `SCR-PSY-02` / Modal)* | Biểu mẫu **Phiếu Đánh giá chuẩn hóa** (9 Nhóm vấn đề multi-select, 5 Mức độ `L1`–`L5`, 5 Trạng thái tiến triển — không có ô văn bản tự do đồng bộ lên Dashboard) kèm lịch sử các đợt đánh giá trong hồ sơ; Biểu mẫu gửi **Lời khuyên & Nhắn nhủ**; Biểu mẫu **Đặt lịch trao đổi** (giờ VN tương lai) & **Kế hoạch hỗ trợ 2 chiều**. | Validate ngày lịch hẹn $> \text{now()}$; validate chọn ít nhất 1 Nhóm vấn đề trước khi lưu Phiếu đánh giá. |
+| `SCR-PSY-05` | `/psychologist/erasure-requests` | Danh sách `ERASURE_REQUEST` được Quản trị chuyển sang; nút **"Thực hiện xóa/ẩn danh dữ liệu định danh"** (kèm xác nhận 2 bước & tùy chọn `PARTIALLY_RETAINED` nếu có xác nhận pháp chế). | Chỉ hiển thị yêu cầu thuộc hồ sơ mình phụ trách (hoặc đã được Quản trị chuyển giao). |
+
+### 2.4. Nhóm Cổng Quản lý (`SCR-MGR`)
+
+| Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
+|---|---|---|---|
+| `SCR-MGR-01` | `/manager/dashboard` | Bộ lọc **Phạm vi** (theo `MANAGER_SCOPE` được gán: Toàn công ty / Khối / Phòng ban) & bộ lọc **Kỳ** (Toàn công ty: *Tuần/Tháng/Quý/Tùy chọn*; Phòng ban/Khối: **chỉ *Tháng/Quý***); KPI Cards (*Unique Employees*, *% Độ phủ*, *Total AI Sessions*, *Lượt gửi TLV chủ động*, *Ca SOS xác nhận*, *Bài Tự đánh giá*); Biểu đồ Top 9 Nhóm vấn đề, Donut 5 Mức độ hỗ trợ (Phiếu mới nhất/hồ sơ), Trendline Tiến triển, Thẻ phụ Thư giãn/Game. | Ô có $< k$ nhân viên hiển thị **`<5`** kèm tooltip giải thích *k-anonymity* và **ẩn bù** ô liền kề; tuyệt đối **không** có bộ lọc/biểu đồ theo Tâm lý viên, **không** có danh sách nhân viên, **không** có văn bản tự do. |
+| `SCR-MGR-02` | *(Modal từ `SCR-MGR-01`)* | Chọn định dạng **PDF** hoặc **CSV**, xem trước phạm vi kỳ/phòng ban và tải tệp báo cáo ẩn danh. | Áp dụng chính xác cùng quy tắc *k-anonymity* từng ô & ghi Audit Log mỗi lần xuất. |
+
+### 2.5. Nhóm Cổng Quản trị (`SCR-ADM`)
+
+| Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
+|---|---|---|---|
+| `SCR-ADM-01` | `/admin/sos-monitor` | Danh sách **Ca SOS quá hạn chưa được mở** (chỉ hiển thị: số lượng ca chờ, thời gian đã chờ theo giờ làm việc, trạng thái leo thang chính/dự phòng, nút nhắc/liên hệ TLV & đánh dấu TLV vắng mặt). | **Zero-PII & Zero-Content:** Tuyệt đối không hiển thị tên nhân viên, email nhân viên, phòng ban hay nội dung chat. |
+| `SCR-ADM-02` | `/admin/users` | Bảng quản trị nhân sự; nút **Tạo tài khoản lẻ**; nút **Import CSV/Excel** (tải file mẫu -> upload -> bảng xem trước kiểm lỗi từng dòng -> xác nhận); nút **Chuyển giao TLV chính/dự phòng** (lẻ hoặc hàng loạt); nút **Đánh dấu TLV vắng mặt (`is_absent`)**; nút **Khóa tài khoản (Offboarding)**; nút **Cấp lại mã mời**. | Chặn chọn trùng TLV chính & dự phòng; chặn gán `ADMIN` + `PSYCHOLOGIST`; chặn khóa TLV khi còn nhân sự phụ trách (chính hoặc dự phòng). |
+| `SCR-ADM-03` | `/admin/departments` | Quản lý **Phòng ban** & **Khối (`DEPARTMENT_GROUP`)**; gán/chỉnh sửa **`MANAGER_SCOPE`** cho các tài khoản `MANAGER`. | Chặn xóa phòng ban đang có nhân sự Active; một phòng ban thuộc tối đa 1 Khối. |
+| `SCR-ADM-04` | `/admin/erasure-requests` | Tạo mới `ERASURE_REQUEST` khi nhận email yêu cầu từ người nghỉ việc, gán sang TLV thực hiện và theo dõi tiến độ (`RECEIVED` → `IN_PROGRESS` → `COMPLETED`/`PARTIALLY_RETAINED`). | Không có nút hay liên kết mở xem nội dung hồ sơ nhân viên. |
+| `SCR-ADM-05` | `/admin/config` & `/admin/audit-logs` | 5 tab cấu hình động: (1) Danh sách từ cấm 5 nhóm (cảnh báo 2 bước nếu xóa Nhóm 1), (2) Câu hỏi gợi ý AI, (3) 46 Câu luận quẻ, (4) Đường dây nóng SOS, (5) Thông số vận hành (`working_hours`, lịch gửi Email 08:00/13:30, hạn mức AI *Dear Little Me* 3/ngày, chống spam *Khu vườn bí mật* 3 hoa/10 lời đáp, khóa báo cáo 7 ngày, thời gian leo thang SOS X=30p, `sos_ai_confirm_timeout_action`, ngưỡng `k >= 5`, Offboarding 12 tháng, giới hạn 50 lượt chat AI); trang tra cứu Audit Log (chỉ đọc, không chứa nội dung chat). | Validate `k >= 5`; mọi thay đổi cấu hình tự động ghi Audit Log. |
+
+---
+
+## 3. Hợp đồng API Chuẩn hóa (`/api/v1`)
+
+### 3.1. Quy ước Kỹ thuật Chung
+- **Giao thức & Xác thực:** HTTPS/TLS 1.3; phiên xác thực bằng `HttpOnly; Secure; SameSite=Lax` Cookie + `X-CSRF-Token` header cho mọi request thay đổi dữ liệu (`POST`/`PUT`/`PATCH`/`DELETE`).
+- **Múi giờ:** Mọi timestamp lưu `UTC` và trả chuẩn ISO-8601 (`2026-12-12T08:00:00+07:00` hoặc `Z`); mọi tính toán ngày/ca/quota theo `Asia/Ho_Chi_Minh (UTC+7)`.
+- **Cấu trúc phản hồi thống nhất:**
+  - Thành công: `{ "data": { ... }, "meta": { "page": 1, "limit": 20, "total": 100 } }`
+  - Lỗi: `{ "error": { "code": "ERR-...", "message": "Thông báo tiếng Việt thân thiện", "details": [] } }`
+
+### 3.2. Danh mục Endpoints Theo Phân hệ
+
+#### A. Xác thực, Công khai & Thông báo (`AUTH`, `PUBLIC`, `NOTIF`)
+| Method | Endpoint | Roles cho phép | Mô tả & Ràng buộc chính |
+|---|---|---|---|
+| `GET` | `/api/v1/public/sos-hotlines` | Public (All) | Lấy danh sách hotline SOS (115, Ngày Mai) & thông điệp khung giờ làm việc. |
+| `POST` | `/api/v1/auth/login` | Public | Body: `{ email, password, portalRole }`. Kiểm tra brute-force (5 lần/15p), khớp vai trò. |
+| `POST` | `/api/v1/auth/activate` | Public | Body: `{ email, inviteCode, password, consentAccepted: true, consentVersion }`. Hủy mã mời 1 lần, ghi `consent_at`. |
+| `POST` | `/api/v1/auth/forgot-password` | Public | Gửi email reset (token 30p); luôn trả `200 OK` trung tính. |
+| `POST` | `/api/v1/auth/reset-password` | Public | Đặt mật khẩu mới ($\ge 12$ ký tự), hủy mọi phiên cũ. |
+| `POST` | `/api/v1/auth/logout` | Authenticated | Hủy session phía server. |
+| `GET` | `/api/v1/me` | Authenticated | Lấy thông tin người dùng hiện tại, vai trò, thông tin TLV chính/dự phòng (nếu `EMPLOYEE`). |
+| `PATCH` | `/api/v1/me/contact` | `EMPLOYEE` | Cập nhật `{ phoneNumber, personalEmail }` phục vụ liên lạc khẩn ca nặng (D17). |
+| `POST` | `/api/v1/me/change-password` | Authenticated | Đổi mật khẩu & hủy phiên các thiết bị khác. |
+| `GET` | `/api/v1/notifications` | Authenticated | Danh sách thông báo In-app + số lượng chưa đọc (hỗ trợ SSE/WebSocket push). |
+| `PATCH` | `/api/v1/notifications/:id/read` | Authenticated | Đánh dấu đã đọc 1 thông báo (hoặc `POST .../read-all`). |
+
+#### B. Cổng Nhân viên — Chat AI, Tự đánh giá & Tiến trình (`EMP`)
+| Method | Endpoint | Roles | Mô tả & Ràng buộc Bảo mật |
+|---|---|---|---|
+| `GET` | `/api/v1/chat/quick-prompts` | `EMPLOYEE` | Lấy danh sách câu hỏi gợi mở mẫu cho khung chat AI. |
+| `GET` | `/api/v1/chat/sessions` | `EMPLOYEE` | Danh sách phiên chat của **chính mình** (`?visibility=PRIVATE\|SUBMITTED`). |
+| `POST` | `/api/v1/chat/sessions` | `EMPLOYEE` | Tạo phiên chat `PRIVATE` mới (ngữ cảnh độc lập). |
+| `GET` | `/api/v1/chat/sessions/:id` | `EMPLOYEE` | Chi tiết lịch sử tin nhắn của chính mình (Anti-IDOR: 403 nếu không phải chủ phiên). |
+| `PATCH` | `/api/v1/chat/sessions/:id` | `EMPLOYEE` | Đổi tiêu đề phiên `PRIVATE`. |
+| `DELETE` | `/api/v1/chat/sessions/:id` | `EMPLOYEE` | **Hard Delete** phiên `PRIVATE` (từ chối `409` nếu đã `SUBMITTED`/`SOS_ESCALATED`; giữ nguyên `ANONYMIZED_STAT_EVENT`). |
+| `POST` | `/api/v1/chat/sessions/:id/messages` | `EMPLOYEE` | Gửi tin nhắn -> Pre-filter 5 nhóm -> Stream phản hồi AI qua **SSE** (`text/event-stream`). Kiểm tra giới hạn $\le 50$ lượt/phiên; dính Nhóm 1 trả sự kiện `sos_triggered` ngay $< 200$ms rồi chạy AI xác nhận ngữ cảnh (`FR-SOS-02`). |
+| `POST` | `/api/v1/chat/sessions/:id/submit` | `EMPLOYEE` | Body: `{ consentConfirmed: true }`. Chuyển `PRIVATE -> SUBMITTED`, tự gắn vào hồ sơ đang mở (hoặc tạo hồ sơ đợt mới nếu đã lưu trữ), sinh `ai_signal_summary`, thông báo TLV chính. |
+| `POST` | `/api/v1/chat/sessions/:id/retract` | `EMPLOYEE` | Thu hồi phiên `SUBMITTED -> PRIVATE`. Chặn `409 ERR-CHAT-004` nếu `reviewed_at != null` hoặc là phiên `SOS_ESCALATED`. |
+| `POST` | `/api/v1/assessments` | `EMPLOYEE` | Nộp bài Tự đánh giá 2 câu mở + 12 câu trắc nghiệm (2 câu mở chạy qua bộ lọc Nhóm 1 + SOS 2 bước). |
+| `GET` | `/api/v1/employee/progress` | `EMPLOYEE` | Trả về hồ sơ đợt hiện tại (trạng thái phiên gửi, **Lời khuyên & Nhắn nhủ**, Lịch hẹn, Kế hoạch, Check-in) + danh sách rút gọn hồ sơ đợt cũ (chỉ đọc). **Tuyệt đối không trả `private_notes_encrypted` hay `PSYCHOLOGIST_EVALUATION`.** |
+| `POST` | `/api/v1/employee/plans/:planId/checkins` | `EMPLOYEE` | Gửi cập nhật tiến trình `{ progressNote, barriersNote }` (chặn nếu hồ sơ đã `ARCHIVED`/`FROZEN`). |
+
+#### C. Cổng Tâm lý viên (`PSY`)
+| Method | Endpoint | Roles | Mô tả & Ràng buộc Bảo mật |
+|---|---|---|---|
+| `GET` | `/api/v1/psychologist/dashboard` | `PSYCHOLOGIST` | KPI 4 thẻ, banner SOS chưa xác nhận, danh sách hồ sơ đang mở (chỉ NV mình là TLV chính) & danh sách **"Ca SOS được định tuyến"** (vai trò TLV dự phòng). |
+| `GET` | `/api/v1/psychologist/cases` | `PSYCHOLOGIST` | Lọc hồ sơ theo tab (`active`, `plans`, `archived`, `frozen`) & tìm kiếm. |
+| `GET` | `/api/v1/psychologist/cases/:caseId` | `PSYCHOLOGIST` | Chi tiết hồ sơ độc lập kèm **SĐT/Email liên hệ khẩn**, các phiên chat/bài đánh giá đợt này, lời khuyên, lịch hẹn, kế hoạch, check-in, ghi chú chuyên môn, Audit Log và danh sách link **Tiền sử hồ sơ đợt cũ (chỉ đọc)**. *(403 nếu không phải TLV chính — TLV dự phòng dùng endpoint SOS riêng bên dưới).* |
+| `GET` | `/api/v1/psychologist/sos/:escalationId` | `PSYCHOLOGIST` | Xem **duy nhất phiên SOS được định tuyến** (dành cho TLV chính hoặc TLV dự phòng đang phụ trách leo thang) + SĐT/Email liên hệ khẩn của NV đó. |
+| `POST` | `/api/v1/psychologist/sos/:escalationId/acknowledge` | `PSYCHOLOGIST` | Body: `{ outcome: "CONFIRMED_RISK" \| "FALSE_POSITIVE" }`. Tắt cờ đỏ, dừng đồng hồ leo thang; nếu `FALSE_POSITIVE` -> loại trừ khỏi số liệu SOS Dashboard Quản lý (D19). |
+| `POST` | `/api/v1/psychologist/cases/:caseId/submissions/:subId/read` | `PSYCHOLOGIST` | Đánh dấu đã đọc phiên chat / bài tự đánh giá -> khóa quyền thu hồi của nhân viên. |
+| `POST` | `/api/v1/psychologist/cases/:caseId/advice` | `PSYCHOLOGIST` | Gửi **Lời khuyên & Nhắn nhủ một chiều** `{ content }` cho nhân viên (D17). |
+| `POST` | `/api/v1/psychologist/cases/:caseId/evaluations` | `PSYCHOLOGIST` | Lưu **Phiếu Đánh giá chuẩn hóa** `{ issueCategoryCodes[], severityLevel, progressStatus, sources[] }` (Zero Free-text) -> đồng bộ `ANONYMIZED_STAT_EVENT`. |
+| `PUT` | `/api/v1/psychologist/cases/:caseId/appointment` | `PSYCHOLOGIST` | Đặt/cập nhật lịch hẹn `{ scheduledAt, details }` (validate `scheduledAt > now()`). |
+| `PUT` | `/api/v1/psychologist/cases/:caseId/plan` | `PSYCHOLOGIST` | Lập/cập nhật Kế hoạch 2 chiều `{ goal, employeeActions, specialistSupport, reviewDate }`. |
+| `PUT` | `/api/v1/psychologist/cases/:caseId/notes` | `PSYCHOLOGIST` | Lưu Ghi chú chuyên môn bảo mật (mã hóa AES-256). |
+| `POST` | `/api/v1/psychologist/cases/:caseId/archive` | `PSYCHOLOGIST` | Lưu trữ **đóng cứng vĩnh viễn** hồ sơ (chặn `422 ERR-CASE-001` nếu chưa có $\ge 1$ Phiếu Đánh giá chuẩn hóa; D18). |
+| `POST` | `/api/v1/psychologist/employees/:empId/invite-assessment` | `PSYCHOLOGIST` | Gửi lời mời làm bài Tự đánh giá chủ động (kèm `reasonForContact`) hoặc `POST .../reissue-invite` cấp lại mã mời 72h nếu NV `PENDING`. |
+| `POST` | `/api/v1/psychologist/erasure-requests/:reqId/execute` | `PSYCHOLOGIST` | Thực thi xóa/ẩn danh toàn bộ dữ liệu định danh cho người nghỉ việc (`COMPLETED` hoặc `PARTIALLY_RETAINED`, D13). |
+
+#### D. Cổng Quản lý — Dashboard Ẩn danh (`MGR`)
+| Method | Endpoint | Roles | Mô tả & Ràng buộc Tường lửa |
+|---|---|---|---|
+| `GET` | `/api/v1/manager/scopes` | `MANAGER` | Lấy danh sách Phòng ban / Khối thuộc `MANAGER_SCOPE` của người xem. |
+| `GET` | `/api/v1/manager/dashboard/overview` | `MANAGER` | Query: `periodType` (`WEEK\|MONTH\|QUARTER\|CUSTOM`), `from`, `to`, `scopeType` (`COMPANY\|GROUP\|DEPARTMENT`), `scopeId`. **Kiểm tra cứng:** chặn `WEEK`/`CUSTOM` khi lọc `GROUP`/`DEPARTMENT`; không nhận tham số `psychologistId`; áp dụng **k-anonymity từng ô ($\ge k$) + ẩn bù**; lấy **Phiếu đánh giá mới nhất/hồ sơ**; loại `FALSE_POSITIVE` khỏi SOS; **Zero Free-text & Zero PII**. |
+| `POST` | `/api/v1/manager/dashboard/export` | `MANAGER` | Body: `{ format: "PDF" \| "CSV", ...filters }`. Trả tệp đã ẩn danh hóa & ẩn bù giống hệt màn hình; ghi Audit Log. |
+
+#### E. Cổng Quản trị (`ADM`)
+| Method | Endpoint | Roles | Mô tả & Ràng buộc Tường lửa |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/sos-monitor` | `ADMIN` | Trả danh sách ca SOS quá hạn leo thang (**chỉ trạng thái & thời gian chờ — tuyệt đối không có tên NV, email, phòng ban, nội dung chat**). |
+| `GET/POST/PATCH` | `/api/v1/admin/users` | `ADMIN` | Tạo lẻ / xem danh sách / cập nhật (bao gồm `phoneNumber`, `personalEmail`, `isAbsent`, `departmentId`). **Chặn `422 ERR-AUTH-005` nếu gán `ADMIN` + `PSYCHOLOGIST` hoặc TLV chính == TLV dự phòng.** |
+| `POST` | `/api/v1/admin/users/import/preview` & `/commit` | `ADMIN` | Import CSV/Excel 2 bước (Dry-run kiểm lỗi từng dòng -> Xác nhận tạo + gửi mã mời 72h). |
+| `POST` | `/api/v1/admin/users/handover` | `ADMIN` | Chuyển giao TLV chính/dự phòng (lẻ hoặc hàng loạt), nâng quyền TLV dự phòng, ghi Audit Log. |
+| `POST` | `/api/v1/admin/users/:id/deactivate` | `ADMIN` | Khóa Offboarding (chặn nếu TLV còn nhân sự phụ trách; chuyển hồ sơ NV sang `FROZEN_OFFBOARDED` 12 tháng). |
+| `GET/POST/PATCH` | `/api/v1/admin/departments` & `/department-groups` | `ADMIN` | Quản trị Phòng ban, Khối (`DEPARTMENT_GROUP`) và `MANAGER_SCOPE`. |
+| `GET/POST` | `/api/v1/admin/erasure-requests` | `ADMIN` | Tạo mới & theo dõi trạng thái `ERASURE_REQUEST` (không xem nội dung hồ sơ). |
+| `GET/PUT` | `/api/v1/admin/config/*` | `ADMIN` | Quản trị cấu hình động (`banned-keywords`, `quick-prompts`, `fortune-quotes`, `sos-hotlines`, `system-params`). Validate `k >= 5`. |
+| `GET` | `/api/v1/admin/audit-logs` | `ADMIN` | Tra cứu nhật ký kiểm toán hệ thống (chỉ đọc, đã lọc sạch nội dung chat/ghi chú). |
+
+#### F. Phân hệ Thư giãn & Trò chơi (`RLX`, `GAME`)
+| Method | Endpoint | Roles | Mô tả & Ràng buộc Bảo mật |
+|---|---|---|---|
+| `GET/POST/DELETE` | `/api/v1/relax/certificates` | `EMPLOYEE` | Lấy, ghi nhận hoàn thành 1 phút & xóa chứng chỉ cá nhân. |
+| `POST` | `/api/v1/games/dear-little-me/consent` | `EMPLOYEE` | Ghi nhận đồng thuận riêng (D7) trước khi dùng AI sinh ảnh. |
+| `GET` | `/api/v1/games/dear-little-me/quota` | `EMPLOYEE` | Lấy số lượt còn lại hôm nay (`used`, `limit = 3`, `resetsAt`). |
+| `POST` | `/api/v1/games/dear-little-me/generate` | `EMPLOYEE` | Upload ảnh (`multipart/form-data`, $\le 10$MB) -> Kiểm tra consent D7 & quota -> Gọi `ImageGenerationProvider` (không kèm PII) -> Trả Signed URL có **TTL $\le 15$ phút**. **Lỗi kỹ thuật/timeout từ AI không trừ quota (D21).** |
+| `GET` | `/api/v1/games/fortune/bank` | `EMPLOYEE` | Lấy danh mục 46 câu luận quẻ đang `is_active = true` theo 4 nhóm. |
+| `GET` | `/api/v1/games/secret-garden/stats` | `EMPLOYEE` | Đếm số hoa `VISIBLE` real-time + hạn mức trồng/đáp còn lại trong ngày (`3 hoa`, `10 lời đáp`). |
+| `POST` | `/api/v1/games/secret-garden/flowers` | `EMPLOYEE` | Trồng hoa -> Kiểm tra chống spam (3/ngày) + Bộ lọc 5 nhóm + Regex liên hệ -> Lưu DB ẩn danh. |
+| `GET` | `/api/v1/games/secret-garden/flowers/random` | `EMPLOYEE` | Hái ngẫu nhiên 1 hoa `VISIBLE` không phải của mình & chưa báo cáo. **Schema trả về tuyệt đối không có `author_id`.** |
+| `GET` | `/api/v1/games/secret-garden/my-flowers` & `/my-inbox` | `EMPLOYEE` | Lịch sử hoa của chính mình (hiển thị nhãn `AUTO_HIDDEN` nếu bị ẩn) & Hộp thư lời đáp. |
+| `DELETE` | `/api/v1/games/secret-garden/flowers/:id` | `EMPLOYEE` | Tác giả tự xóa bông hoa của chính mình (`DELETED_BY_AUTHOR`, D21). |
+| `POST` | `/api/v1/games/secret-garden/flowers/:id/heart` | `EMPLOYEE` | Toggle thả tim (tối đa 1 tim/người/hoa). |
+| `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Gửi lời đáp (tối đa 1 lời đáp/người/hoa, 10 lời đáp/ngày, lọc 5 nhóm + Regex liên hệ; D21). |
+| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp -> Kiểm tra khóa 7 ngày (D15) -> 1 lần/người/mục -> `>= 3` tự ẩn `AUTO_HIDDEN`. |
+
+---
+
+### 3.3. Payload JSON Mẫu cho các API Trọng yếu
+
+#### 1. Phản hồi Dashboard Quản lý với *k-Anonymity* từng ô & Ẩn bù (`GET /api/v1/manager/dashboard/overview`)
+```json
+{
+  "data": {
+    "scope": { "type": "GROUP", "id": "grp-tech", "name": "Khối Công nghệ", "activeEmployees": 64 },
+    "period": { "type": "MONTH", "from": "2026-11-01", "to": "2026-11-30" },
+    "kThreshold": 5,
+    "summary": {
+      "uniqueAiEmployees": 26,
+      "aiAdoptionRatePercent": 40.6,
+      "totalAiSessions": 49,
+      "submittedChatSessions": 14,
+      "confirmedSosSessions": "<5",
+      "structuredAssessments": 11
+    },
+    "severityDistributionLatestPerCase": [
+      { "level": "L1_STABLE", "count": 6, "suppressed": false },
+      { "level": "L2_MILD", "count": 8, "suppressed": false },
+      { "level": "L3_MODERATE", "count": "<5", "suppressed": true, "reason": "BELOW_K_THRESHOLD" },
+      { "level": "L4_HIGH", "count": "<5", "suppressed": true, "reason": "COMPLEMENTARY_SUPPRESSION" },
+      { "level": "L5_CRITICAL", "count": 0, "suppressed": false }
+    ]
+  }
+}
+```
+
+#### 2. Sự kiện SSE khi tin nhắn Chat AI chạm từ khóa Nhóm 1 (`POST /api/v1/chat/sessions/:id/messages`)
+```text
+event: sos_triggered
+data: {"sessionId":"sess-901","state":"SOS_PENDING_CONFIRM","message":"Có vẻ bạn đang trải qua khoảng thời gian khó khăn. Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!","hotlines":[{"label":"Cấp cứu y tế 115","phone":"115"},{"label":"Đường dây nóng Ngày Mai","phone":"+84963061414","hours":"13:00–20:30, Thứ 4 – Chủ Nhật"}],"responseNotice":"Đội ngũ Tâm lý viên sẽ phản hồi trong giờ làm việc kế tiếp."}
+
+event: sos_confirmation_result
+data: {"sessionId":"sess-901","state":"SOS_ESCALATED","retractable":false}
+```
+
+---
+
+## 4. Bảng Mã lỗi Nghiệp vụ Chuẩn hóa (`ERR-*`)
+
+| Mã lỗi | HTTP | Điều kiện kích hoạt | Thông điệp hiển thị đề xuất |
+|---|---|---|---|
+| `ERR-AUTH-001` | `401` | Sai email, sai mật khẩu hoặc chọn sai khu vực vai trò | *"Thư điện tử hoặc mật khẩu chưa đúng cho khu vực này."* |
+| `ERR-AUTH-002` | `423` | Đăng nhập sai 5 lần liên tiếp trong 15 phút | *"Tài khoản tạm khóa 15 phút để bảo vệ an toàn. Vui lòng thử lại sau [X] phút."* |
+| `ERR-AUTH-003` | `400` | Mã mời sai, đã dùng hoặc quá hạn 72 giờ | *"Mã mời không hợp lệ, đã được sử dụng hoặc đã hết hạn. Vui lòng liên hệ quản trị hoặc tâm lý viên để cấp mã mới."* |
+| `ERR-AUTH-004` | `422` | Chưa tích ô Đồng thuận bảo mật hoặc mật khẩu $< 12$ ký tự | *"Bạn cần đặt mật khẩu tối thiểu 12 ký tự và đồng ý với điều khoản bảo mật."* |
+| `ERR-AUTH-005` | `422` | Gán đồng thời `ADMIN` + `PSYCHOLOGIST`, hoặc TLV chính == TLV dự phòng | *"Phân quyền không hợp lệ: không thể gán đồng thời Quản trị và Tâm lý viên, và TLV dự phòng phải khác TLV chính."* |
+| `ERR-AUTH-006` | `409` | Cố khóa tài khoản Tâm lý viên đang còn nhân sự phụ trách | *"Vui lòng chuyển giao toàn bộ nhân viên do Tâm lý viên này phụ trách trước khi khóa tài khoản."* |
+| `ERR-CHAT-001` | `422` | Tin nhắn dính từ khóa Nhóm 2–5 | *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* |
+| `ERR-CHAT-002` | `422` | Phiên chat đã chạm giới hạn 50 lượt nhắn (D17) | *"Phiên trò chuyện này đã đủ dài (50 lượt). Bạn có thể lưu lại, gửi cho Tâm lý viên hoặc mở phiên mới nhé."* |
+| `ERR-CHAT-003` | `409` | Cố xóa cứng phiên chat đã gửi Tâm lý viên | *"Phiên trò chuyện đã gửi cho Tâm lý viên không thể xóa trực tiếp."* |
+| `ERR-CHAT-004` | `409` | Cố thu hồi phiên khi TLV đã đọc hoặc phiên `SOS_ESCALATED` | *"Không thể thu hồi phiên đã được Tâm lý viên tiếp nhận hoặc phiên cảnh báo an toàn."* |
+| `ERR-CASE-001` | `422` | Bấm Lưu trữ hồ sơ khi chưa có Phiếu Đánh giá chuẩn hóa nào | *"Vui lòng hoàn tất ít nhất 01 Phiếu Đánh giá chuẩn hóa trước khi lưu trữ hồ sơ."* |
+| `ERR-CASE-002` | `409` | Thao tác ghi trên hồ sơ đã `ARCHIVED` hoặc `FROZEN_OFFBOARDED` | *"Hồ sơ này đã đóng ở chế độ chỉ đọc và không thể chỉnh sửa."* |
+| `ERR-MGR-001` | `422` | Quản lý lọc kỳ `WEEK`/`CUSTOM` ở cấp Phòng ban/Khối hoặc kỳ chồng lấn | *"Để bảo vệ quyền riêng tư, thống kê theo Phòng ban/Khối chỉ hỗ trợ kỳ Tháng hoặc Quý."* |
+| `ERR-GAME-001` | `403` | Gọi AI *Dear Little Me* khi chưa bấm đồng thuận riêng (D7) | *"Vui lòng xác nhận đồng thuận xử lý ảnh trước khi dùng tính năng AI, hoặc chọn tự tải 2 ảnh thủ công."* |
+| `ERR-GAME-002` | `429` | Hết hạn mức 3 lượt tạo ảnh AI/ngày (*Dear Little Me*) | *"Bạn đã dùng hết 3 lượt tạo ảnh AI hôm nay. Bạn vẫn có thể tự tải ảnh ngày bé thủ công hoặc quay lại vào ngày mai."* |
+| `ERR-GAME-003` | `503` | Lỗi kỹ thuật/timeout từ nhà cung cấp AI tạo ảnh (đã hoàn quota, D21) | *"Dịch vụ tạo ảnh tạm thời bận. Lượt sử dụng của bạn không bị trừ; bạn có thể thử lại hoặc tự tải 2 ảnh thủ công."* |
+| `ERR-GAME-004` | `429` | Vượt hạn mức *Khu vườn bí mật* (3 hoa/ngày, 10 lời đáp/ngày hoặc đã trả lời hoa này) | *"Bạn đã đạt giới hạn chia sẻ hôm nay (hoặc đã gửi lời đáp cho bông hoa này). Hẹn gặp lại bạn vào ngày mai nhé!"* |
+| `ERR-GAME-005` | `403` | Tài khoản đang bị tự động tạm khóa quyền Báo cáo 7 ngày (D15) | *"Tính năng báo cáo tạm thời không khả dụng."* |

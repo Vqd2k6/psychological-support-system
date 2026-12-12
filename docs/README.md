@@ -9,9 +9,10 @@ Chào mừng đến với kho tài liệu đặc tả chính thức của dự �
 | Thuộc tính | Thông tin |
 |---|---|
 | **Tên dự án** | WorkWell — Workplace Psychological Support System |
-| **Phiên bản** | `v1.1` (Baseline + D1–D16 từ phiên vấn đáp BA) |
+| **Phiên bản** | `v1.2` (Build-Ready Baseline + D1–D22 từ 2 vòng vấn đáp BA) |
 | **Ngày lập** | 12/12/2026 |
 | **Vai trò biên soạn** | Senior Business Analyst (BA) |
+| **Mô hình triển khai** | Single-Tenant (1 doanh nghiệp nội bộ, quy mô 100–500 nhân sự) · Cloud AI API (Zero Data Retention) |
 | **Trạng thái** | Đã thống nhất phạm vi nghiệp vụ; còn các giả định BA cần Stakeholder xác nhận và câu hỏi pháp lý (xem [01 mục 8](./01_BRD_Tong_Quan_Du_An.md)) |
 | **Tài liệu nguồn đầu vào** | `PPT - Idea Web.pdf`, `WorkWell-prototype-cap-nhat.html`, `TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf` (xem [drive.md](./hcmou/drive.md)) |
 
@@ -27,7 +28,8 @@ Chào mừng đến với kho tài liệu đặc tả chính thức của dự �
 | **03** | [03_SRS_Chuc_Nang_Phan_He_Chinh.md](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) | Đặc tả chức năng chi tiết (`FR-AUTH`, `FR-EMP`, `FR-PSY`, `FR-MGR`, `FR-ADM`, `FR-NOTIF`, `FR-SOS`), Business Rules, Validation & Acceptance Criteria | UI/UX, Frontend, Backend, QA |
 | **04** | [04_SRS_Tro_Ly_AI_Va_An_Toan.md](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) | Nguyên tắc đạo đức AI, 4 giới hạn bắt buộc, 5 khung lý thuyết, ngân hàng câu hỏi, 12 câu trắc nghiệm, 9 nhóm từ khóa, bộ lọc từ cấm 5 nhóm & bộ phân loại AI xác nhận ngữ cảnh SOS | Kỹ sư AI, Backend, Tâm lý viên, QA |
 | **05** | [05_SRS_Thu_Gian_Va_Tro_Choi.md](./05_SRS_Thu_Gian_Va_Tro_Choi.md) | Đặc tả 3 bài tập thư giãn 1 phút (+ chứng chỉ PNG) và 6 mini-game (*Dear Little Me*, *Blend Your Mood*, *Gieo quẻ*, *Khu vườn bí mật*, *Bản đồ năng lượng*, *Khu vườn nhỏ*) | UI/UX, Frontend, Backend, AI, QA |
-| **06** | [06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) | Sơ đồ thực thể ERD, từ điển dữ liệu, ma trận phân quyền RBAC 4 vai trò & tường lửa dữ liệu, Yêu cầu phi chức năng (NFR) | Tech Lead, Backend, Security, DevOps, QA |
+| **06** | [06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) | Sơ đồ thực thể ERD (`USER 1-N CASE`), từ điển dữ liệu, ma trận phân quyền RBAC 4 vai trò & tường lửa dữ liệu, Yêu cầu phi chức năng (NFR) | Tech Lead, Backend, Security, DevOps, QA |
+| **07** | [07_Screen_Spec_Va_API_Contract.md](./07_Screen_Spec_Va_API_Contract.md) | Sitemap & Danh mục toàn bộ màn hình (`SCR-*`), trạng thái UI, Hợp đồng REST/SSE API cho 4 vai trò & Bảng mã lỗi nghiệp vụ (`ERR-*`) | UI/UX, Frontend, Backend, QA |
 
 ---
 
@@ -50,6 +52,8 @@ Mọi yêu cầu trong bộ tài liệu đều được gán mã định danh du
 | `FR-RLX-` | Chức năng Bài tập Thư giãn & Chứng chỉ | `FR-RLX-01` |
 | `FR-GAME-` | Chức năng 6 Trò chơi Giải trí Tâm lý | `FR-GAME-01` |
 | `NFR-` | Yêu cầu Phi chức năng (Bảo mật, Hiệu năng, A11y...) | `NFR-SEC-01` |
+| `SCR-` | Mã đặc tả Màn hình giao diện (Screen Specification) | `SCR-EMP-02` |
+| `ERR-` | Mã lỗi nghiệp vụ chuẩn hóa trên API | `ERR-SOS-001` |
 
 ---
 
@@ -66,7 +70,9 @@ Mọi yêu cầu trong bộ tài liệu đều được gán mã định danh du
 | **Phiên chat nội bộ (Private AI Session)** | Cuộc trò chuyện tự vấn giữa Nhân viên và AI ở trạng thái riêng tư; chỉ Nhân viên đó xem/tiếp tục/xóa được *(trừ ngoại lệ an toàn SOS Nhóm 1)*. |
 | **Phiên chat đã gửi (Submitted AI Session)** | Cuộc trò chuyện tự vấn AI đã được Nhân viên xác nhận đồng thuận gửi lên cho Tâm lý viên phụ trách *(hoặc được hệ thống tự động gửi theo ngoại lệ an toàn SOS Nhóm 1 sau khi AI xác nhận)*. |
 | **Bài tự đánh giá cấu trúc (Structured Assessment)** | Bộ câu hỏi chuẩn hóa gồm 2 câu hỏi mở và 12 câu trắc nghiệm Likert 5 mức (+ 2 lựa chọn đặc biệt) thu thập trải nghiệm công việc 2 tuần gần nhất. |
-| **Hồ sơ hỗ trợ (Psychology Case)** | Hồ sơ theo dõi chuyên môn do Tâm lý viên quản lý cho từng nhân viên phụ trách, bao gồm các phiên chat đã gửi, bài tự đánh giá, phiếu phân loại, lịch hẹn, kế hoạch hỗ trợ, check-in, ghi chú và nhật ký tác động. |
+| **Hồ sơ hỗ trợ (Psychology Case / Episode)** | Hồ sơ theo dõi chuyên môn **độc lập theo từng đợt hỗ trợ** (`USER 1-N CASE`, D18) do Tâm lý viên chính quản lý: tại một thời điểm mỗi nhân viên có tối đa 01 hồ sơ mở; khi đã Lưu trữ (`ARCHIVED`) sẽ đóng cứng chỉ đọc, đợt phát sinh mới tự sinh mã hồ sơ mới độc lập. |
+| **Lời khuyên & Nhắn nhủ (Psychologist Advice)** | Phản hồi một chiều (tùy chọn, D17) từ Tâm lý viên gửi lại cho nhân viên sau khi đọc phiên chat AI hoặc bài tự đánh giá — hiển thị trên màn hình *Lịch hẹn và tiến trình* (không phải khung chat 1-1). |
+| **Xác nhận kiểm tra SOS (SOS Acknowledgement)** | Thao tác bắt buộc của Tâm lý viên khi xử lý phiên `SOS_ESCALATED` (D19), phân loại thành `CONFIRMED_RISK` (xác nhận nguy cơ thật — đã/đang liên hệ qua SĐT/Email) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ, dừng leo thang và loại trừ khỏi số liệu SOS thực tế trên Dashboard Quản lý). |
 | **Phiếu Đánh giá chuẩn hóa (Standardized Evaluation)** | Biểu mẫu định lượng bắt buộc do Tâm lý viên điền (Nhóm vấn đề, Mức độ hỗ trợ, Trạng thái tiến triển — không chứa văn bản tự do gửi lên Dashboard) dùng để đồng bộ số liệu ẩn danh sang Dashboard của Quản lý. |
 | **Ngoại lệ an toàn SOS (SOS Safety Override)** | Cơ chế tạm dừng chat và hiển thị hotline 115 / Đường dây nóng Ngày Mai **ngay** khi khớp từ khóa Nhóm 1 (Tự hại / Nguy cơ an toàn); sau khi **AI xác nhận ngữ cảnh rủi ro cao** mới gửi cảnh báo khẩn kèm toàn bộ đoạn chat phiên đó tới Tâm lý viên chính, leo thang sang dự phòng rồi thông báo **không nội dung** cho Quản trị (đồng hồ tính theo giờ làm việc). |
 | **k-Anonymity ($k \ge 5$)** | Quy tắc bảo vệ ẩn danh thống kê áp cho **từng ô** số liệu trên Dashboard Quản lý: ô có dưới k nhân viên hiện "<5" hoặc gộp vào "Khác / Toàn công ty", kèm ẩn bù; lọc phòng ban/Khối chỉ theo Tháng/Quý. |

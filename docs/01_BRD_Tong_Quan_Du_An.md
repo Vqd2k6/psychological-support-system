@@ -1,6 +1,6 @@
 # 01. Tài liệu Yêu cầu Nghiệp vụ (BRD) — Tổng quan Dự án WorkWell
 
-> **Mã tài liệu:** `WW-BRD-01` | **Phiên bản:** `1.1` *(đồng bộ D1–D16 từ phiên vấn đáp BA)* | **Liên kết:** [Mục lục](./README.md) · [Tiếp theo: Quy trình Nghiệp vụ →](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)
+> **Mã tài liệu:** `WW-BRD-01` | **Phiên bản:** `1.2` *(đồng bộ D1–D22 từ 2 vòng vấn đáp BA)* | **Liên kết:** [Mục lục](./README.md) · [Tiếp theo: Quy trình Nghiệp vụ →](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)
 
 ---
 
@@ -59,19 +59,21 @@ Toàn bộ thiết kế sản phẩm, thuật toán AI và phân quyền kỹ th
 
 ## 4. Phạm vi Dự án (Project Scope)
 
-### 4.1. Trong phạm vi (In-Scope — Release 1.0)
-1. **Xác thực & Quản trị tài khoản doanh nghiệp:** Đăng nhập theo 4 vai trò (Email công ty + Mật khẩu $\ge 12$ ký tự); Quản trị tạo lẻ hoặc Import hàng loạt CSV/Excel kèm gán cứng **Tâm lý viên chính + dự phòng** và phạm vi cho Quản lý; Kích hoạt tài khoản bằng mã mời 1 lần (hạn 72 giờ) kèm màn hình Đồng thuận bảo mật; Khóa tạm chống dò mật khẩu & tự động hết phiên (*idle timeout*).
-2. **Trợ lý Hội thoại AI Tự vấn Tâm lý:** Chat tương tác động theo 6 nguyên tắc đạo đức, 7 kỹ năng tham vấn, 5 khung lý thuyết (Maslow, Herzberg, SDT, Vroom, JD-R), ngân hàng câu hỏi 5 nhóm, nhận diện 9 nhóm từ khóa, trình tự 6 bước phản hồi; Tùy chọn **Lưu nội bộ cá nhân** (xóa vĩnh viễn bất kỳ lúc nào) hoặc **Gửi cho Tâm lý viên phụ trách** (có xác nhận đồng thuận, thu hồi được trước khi đọc); Cơ chế **Ngoại lệ SOS Nhóm 1** (tạm dừng chat + hiện hotline 115 / Ngày Mai + AI xác nhận ngữ cảnh + tự động gửi cảnh báo khẩn kèm toàn bộ đoạn chat phiên đó tới Tâm lý viên chính, leo thang tới dự phòng rồi thông báo không nội dung cho Quản trị).
-3. **Bộ Tự đánh giá Cấu trúc (Hybrid):** 2 câu hỏi mở (có thể bỏ qua) + 12 câu trắc nghiệm Likert 5 mức (+ 2 lựa chọn đặc biệt) nộp trực tiếp vào hồ sơ Tâm lý viên phụ trách.
-4. **Cổng Nghiệp vụ Tâm lý viên:** Bảng điều khiển 4 tab + cảnh báo SOS khẩn; Xem danh sách nhân viên được phân công phụ trách; Gửi lời mời làm bài đánh giá; Đọc phiên chat AI (kèm tóm tắt tín hiệu tham khảo từ AI) & báo cáo tự đánh giá; Điền **Phiếu Đánh giá & Phân loại chuẩn hóa** đa mốc thời gian; Đặt lịch trao đổi; Lập kế hoạch hỗ trợ hai chiều; Theo dõi cập nhật tiến trình (check-in); Ghi chú chuyên môn bảo mật; Nhật ký tác động (Audit log); Lưu trữ & Khôi phục hồ sơ.
-5. **Cổng Quản lý — Dashboard Thống kê Định lượng Ẩn danh (`FR-MGR`):** Thống kê theo phạm vi phòng ban/Khối được gán (Tháng/Quý; toàn công ty còn có Tuần/Tùy chọn) với song song *Unique Employees* và *Total Sessions*, lượt gửi Tâm lý viên (tách chủ động vs. SOS), phân bổ đánh giá vấn đề tâm lý & xu hướng tiến triển (100% định lượng, không văn bản tự do), *k-anonymity* ($\ge 5$) theo từng ô + ẩn bù + chặn trừ chéo kỳ, không phân tích theo Tâm lý viên, xuất báo cáo PDF/CSV ẩn danh.
-5b. **Cổng Quản trị (`FR-ADM`):** Quản trị người dùng, phòng ban & Khối, phạm vi Quản lý, chuyển giao/nâng quyền Tâm lý viên dự phòng, khóa nghỉ việc (Offboarding 12 tháng) và tiếp nhận yêu cầu xóa sớm; nhận thông báo không nội dung về ca SOS chưa xử lý; cấu hình hệ thống (từ cấm, câu hỏi mẫu, ngân hàng quẻ, lịch gửi email, hạn mức AI, thời gian leo thang SOS, ngưỡng k, quy tắc khóa báo cáo).
-6. **Hệ thống Thông báo bảo mật:** In-app real-time liên tục; Email công ty nội dung trung tính gom gửi 2 khung giờ đầu ca sáng/chiều; Email gửi tức thì cho cảnh báo SOS khẩn cấp & xác thực tài khoản.
-7. **Phân hệ Thư giãn & 6 Trò chơi Giải trí Tâm lý:**
+### 4.1. Trong phạm vi (In-Scope — Release 1.0 · Single-Tenant Enterprise)
+1. **Triển khai Single-Tenant & Xác thực doanh nghiệp (D22):** Triển khai riêng cho 01 doanh nghiệp nội bộ (quy mô mục tiêu 100–500 nhân viên); đăng nhập theo 4 vai trò (Email công ty + Mật khẩu $\ge 12$ ký tự); Quản trị tạo lẻ hoặc Import hàng loạt CSV/Excel (bao gồm **Số điện thoại & Email liên hệ riêng tùy chọn** phục vụ liên lạc khẩn ca nặng, D17) kèm gán cứng **Tâm lý viên chính + dự phòng** và phạm vi cho Quản lý; Kích hoạt tài khoản bằng mã mời 1 lần (hạn 72 giờ) kèm màn hình Đồng thuận bảo mật; Khóa tạm chống dò mật khẩu & tự động hết phiên (*idle timeout*).
+2. **Trợ lý Hội thoại AI Tự vấn Tâm lý:** Chat tương tác động (Cloud LLM API cam kết Zero Data Retention); mỗi phiên **độc lập ngữ cảnh** (giới hạn an toàn tối đa **50 lượt nhắn/phiên**, D17); vận hành theo 6 nguyên tắc đạo đức, 7 kỹ năng tham vấn, 5 khung lý thuyết (Maslow, Herzberg, SDT, Vroom, JD-R), ngân hàng câu hỏi 5 nhóm, nhận diện 9 nhóm từ khóa, trình tự 6 bước phản hồi; Tùy chọn **Lưu nội bộ cá nhân** (xóa vĩnh viễn bất kỳ lúc nào) hoặc **Gửi cho Tâm lý viên phụ trách** (có xác nhận đồng thuận, thu hồi được trước khi đọc); Cơ chế **Ngoại lệ SOS Nhóm 1** (tạm dừng chat + hiện hotline 115 / Ngày Mai + AI xác nhận ngữ cảnh + tự động gửi cảnh báo khẩn kèm toàn bộ đoạn chat phiên đó tới Tâm lý viên chính — tối đa 1 Email khẩn/cấp nhận/phiên SOS, leo thang tới dự phòng rồi thông báo không nội dung cho Quản trị).
+3. **Bộ Tự đánh giá Cấu trúc (Hybrid — Đa đợt, D18):** 2 câu hỏi mở (có thể bỏ qua) + 12 câu trắc nghiệm Likert 5 mức (+ 2 lựa chọn đặc biệt) nộp trực tiếp vào hồ sơ đang mở của Tâm lý viên phụ trách, lưu lịch sử nhiều đợt theo thời gian.
+4. **Cổng Nghiệp vụ Tâm lý viên (Hồ sơ độc lập theo từng đợt, D17–D19):** Bảng điều khiển 4 tab + cảnh báo SOS khẩn kèm thao tác **Xác nhận kiểm tra SOS** phân loại `CONFIRMED_RISK` / `FALSE_POSITIVE`; Xem danh sách nhân viên phụ trách kèm **SĐT/Email liên hệ trực tiếp cho ca nặng/nghiêm trọng**; Gửi lời mời làm bài đánh giá; Đọc phiên chat AI (kèm tóm tắt tín hiệu tham khảo) & báo cáo tự đánh giá; Gửi **"Lời khuyên & Nhắn nhủ"** một chiều cho nhân viên (không làm khung chat 1-1); Điền **Phiếu Đánh giá chuẩn hóa** đa mốc thời gian; Đặt lịch trao đổi; Lập kế hoạch hỗ trợ hai chiều; Theo dõi Check-in; Ghi chú chuyên môn bảo mật; Nhật ký tác động; Lưu trữ **đóng cứng vĩnh viễn** hồ sơ (đợt mới tự sinh mã hồ sơ mới độc lập, vẫn xem được tiền sử hồ sơ cũ chỉ đọc).
+5. **Cổng Quản lý — Dashboard Thống kê Định lượng Ẩn danh (`FR-MGR`, D6, D16, D20):** Thống kê theo phạm vi phòng ban/Khối được gán (Tháng/Quý; toàn công ty còn có Tuần/Tùy chọn) với song song *Unique Employees* và *Total Sessions*, lượt gửi Tâm lý viên (tách chủ động vs. SOS xác nhận — loại trừ `FALSE_POSITIVE`), phân bổ đánh giá vấn đề tâm lý & xu hướng tiến triển (100% định lượng, không văn bản tự do; lấy **Phiếu đánh giá mới nhất trong kỳ/hồ sơ**; giữ **Snapshot phòng ban/Khối** theo thời điểm phát sinh), *k-anonymity* ($\ge 5$) theo từng ô + ẩn bù + chặn trừ chéo kỳ, không phân tích theo Tâm lý viên, xuất báo cáo PDF/CSV ẩn danh.
+5b. **Cổng Quản trị (`FR-ADM`):** Quản trị người dùng, phòng ban & Khối, phạm vi Quản lý, chuyển giao/nâng quyền Tâm lý viên dự phòng, khóa nghỉ việc (Offboarding 12 tháng) và tiếp nhận yêu cầu xóa sớm; nhận thông báo không nội dung về ca SOS chưa xử lý; cấu hình hệ thống (từ cấm, câu hỏi mẫu, ngân hàng quẻ, lịch gửi email, hạn mức AI, thời gian leo thang SOS, ngưỡng k, quy tắc khóa báo cáo, chống spam game).
+6. **Hệ thống Thông báo bảo mật:** In-app real-time liên tục; Email công ty nội dung trung tính gom gửi 2 khung giờ đầu ca sáng/chiều; Email gửi tức thì cho cảnh báo SOS khẩn cấp (chỉ chứa link đăng nhập, tối đa 1 email/cấp nhận/phiên SOS) & xác thực tài khoản.
+7. **Phân hệ Thư giãn & 6 Trò chơi Giải trí Tâm lý (D7, D9, D12, D15, D21):**
    - 3 bài tập thư giãn 1 phút (*Thở chậm*, *Để ý xung quanh*, *Viết tự do*) kèm quản lý & xuất **Chứng chỉ tham gia (PNG)**.
-   - 6 trò chơi: *Dear Little Me* (tích hợp AI tạo ảnh lúc nhỏ qua nhà cung cấp bên ngoài có đồng thuận riêng, giới hạn 3 lượt/ngày, xóa ảnh server sau tối đa 15 phút), *Blend Your Mood*, *Gieo quẻ Thầy Mèo* (46 câu, cảm biến rung mobile), *Khu vườn bí mật* (lưu DB tương tác ẩn danh toàn công ty, kiểm duyệt tự động 100% với bộ lọc 5 nhóm + tự ẩn khi đủ 3 lượt báo cáo), *Bản đồ năng lượng*, *Khu vườn nhỏ*.
+   - 6 trò chơi: *Dear Little Me* (tích hợp AI tạo ảnh lúc nhỏ qua nhà cung cấp bên ngoài có đồng thuận riêng, giới hạn 3 lượt/ngày — **hoàn quota khi lỗi kỹ thuật/timeout**, xóa ảnh server sau tối đa 15 phút), *Blend Your Mood*, *Gieo quẻ Thầy Mèo* (46 câu, cảm biến rung mobile), *Khu vườn bí mật* (lưu DB tương tác ẩn danh toàn công ty, **chống spam 3 hoa/ngày & 10 lời đáp/ngày & tối đa 1 lời đáp/người/hoa**, **tác giả tự xóa hoa của mình**, kiểm duyệt tự động 100% với bộ lọc 5 nhóm + tự ẩn khi đủ 3 lượt báo cáo + khóa báo cáo bất thường 7 ngày), *Bản đồ năng lượng*, *Khu vườn nhỏ*.
 
 ### 4.2. Ngoài phạm vi (Out-of-Scope — Dự kiến Phase 2+)
+- Kiến trúc Multi-Tenant SaaS phục vụ nhiều doanh nghiệp khách hàng độc lập trên cùng một hạ tầng (D22).
+- Khung chat 1-1 trực tiếp (Direct Messaging) giữa Nhân viên và Tâm lý viên ngay trên web (D17 — giai đoạn 1 dùng *Lời khuyên & Nhắn nhủ* một chiều, *Lịch hẹn*, *Check-in* và liên hệ trực tiếp qua SĐT/Email khi ca nặng).
 - Xác thực 2 lớp (2FA/OTP) và Đăng nhập một lần doanh nghiệp (SSO Google Workspace / Microsoft Entra ID).
 - Tích hợp gọi Video/Audio trực tuyến ngay trong web (lịch hẹn hiện tại ghi nhận thời gian và hướng dẫn/link phòng họp Google Meet/Teams/Zoom hoặc địa điểm gặp trực tiếp).
 - Chẩn đoán lâm sàng, kê đơn thuốc, hồ sơ bệnh án điện tử (EMR) hoặc thay thế bác sĩ tâm thần.
@@ -162,6 +164,13 @@ Toàn bộ thiết kế sản phẩm, thuật toán AI và phân quyền kỹ th
    - `IMPROVING`: Có tiến triển cải thiện tích cực
    - `STABILIZED`: Đã ổn định — Sẵn sàng lưu trữ hồ sơ
    - `NEEDS_FOLLOWUP`: Cần tiếp tục theo dõi / Gia hạn hỗ trợ / Chuyển tuyến
+
+### 6.3. Quy tắc Tính toán Biên cho Dashboard Quản lý (`BR-10`, D20)
+1. **Không đếm trùng mức độ hỗ trợ trong cùng kỳ:** Biểu đồ phân bổ *Mức độ cần hỗ trợ (`L1`–`L5`)* và *Trạng thái tiến triển* trong kỳ lọc lấy theo **Phiếu Đánh giá chuẩn hóa mới nhất trong kỳ của mỗi hồ sơ** (hồ sơ cập nhật nhiều đợt trong cùng Tháng/Quý chỉ tính theo phiếu mới nhất cuối kỳ).
+2. **Bảo toàn lịch sử phòng ban/Khối (Department Snapshot):** Khi nhân viên điều chuyển phòng ban/Khối, mọi số liệu thống kê phát sinh ở các kỳ trước giữ cố định theo phòng ban/Khối tại thời điểm phát sinh sự kiện.
+3. **Mẫu số phiên tự vấn AI & SOS thực tế:**
+   - Mẫu số `Total AI Sessions` tính mọi phiên chat có $\ge 1$ tin nhắn của nhân viên (kể cả phiên nội bộ sau đó bị nhân viên xóa vĩnh viễn).
+   - Số liệu cảnh báo SOS hiển thị trên Dashboard Quản lý **loại trừ các phiên đã được Tâm lý viên phân loại `FALSE_POSITIVE`** (dương tính giả, D19).
 
 ---
 

@@ -1,6 +1,6 @@
 # 05. Đặc tả Yêu cầu Chức năng (SRS) — Phân hệ Thư giãn & 6 Trò chơi Giải trí Tâm lý
 
-> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.1` *(đồng bộ D7, D9, D12, D15: ảnh gửi nhà cung cấp AI ngoài có đồng thuận riêng, Khu vườn bí mật không tra ngược tác giả, tác giả thấy bài bị ẩn, khóa báo cáo bất thường)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
+> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.2` *(đồng bộ D7, D9, D12, D15, D21: ảnh AI có đồng thuận riêng & hoàn quota khi lỗi kỹ thuật, Khu vườn bí mật chống spam 3 hoa/10 lời đáp/ngày, tác giả tự xóa hoa, không tra ngược tác giả, khóa báo cáo bất thường)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
 
 Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi** dành cho **Nhân viên**, dựa trên `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf`, `DANH SÁCH TỪ CẤM.pdf`, `WorkWell-prototype-cap-nhat.html` và các quyết định đã chốt cùng Stakeholder.
 
@@ -48,6 +48,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
   2. **Tạo ảnh ngày bé bằng AI (Bắt buộc theo phạm vi đã chốt):**
      - Nhân viên bấm **"Tạo ảnh lúc nhỏ bằng AI"**.
      - Hệ thống kiểm tra **Hạn mức sử dụng AI (`AIGenerationQuota`)**: mặc định tối đa **3 lượt tạo ảnh AI / ngày / nhân viên** (Quản trị cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Hiển thị rõ số lượt còn lại (*"Còn 2/3 lượt tạo ảnh AI hôm nay"*).
+     - **Quy tắc trừ & hoàn lượt (D21):** Chỉ trừ 1 lượt khi API tạo ảnh trả kết quả **thành công** (bao gồm trường hợp nhân viên không ưng và bấm tạo lại). Nếu phát sinh **lỗi kỹ thuật hoặc quá hạn (timeout / HTTP 5xx)** từ nhà cung cấp AI -> **KHÔNG trừ lượt (hoàn lại quota)** và thông báo thân thiện.
      - Gọi dịch vụ AI Image Generation (age-regression) với **1 ảnh hiện tại** qua **lớp trừu tượng nhà cung cấp (`ImageGenerationProvider`)**: giai đoạn 1 dùng **API bên ngoài (ví dụ Gemini)**, giai đoạn sau có thể thay bằng mô hình triển khai nội bộ **không đổi nghiệp vụ**. Tạo ảnh phiên bản thời thơ ấu giữ các nét nhận diện tương đồng, kèm thanh trạng thái xử lý (SLA mục tiêu $\le 30$ giây, cho phép hủy). Payload gửi đi **không chứa** `user_id`/email/họ tên.
      - **Chế độ dự phòng (Fallback):** Nếu nhân viên đã hết 3 lượt AI trong ngày, hoặc muốn dùng ảnh thật hồi nhỏ, hoặc dịch vụ AI tạm thời gián đoạn -> luôn cho phép bấm **"Tải ảnh ngày bé từ thiết bị"** để tự ghép 2 ảnh thủ công (xử lý trực tiếp trên trình duyệt).
   3. **Viết lời nhắn & Trang trí:**
@@ -112,20 +113,22 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
   1. **Màn hình chính:**
      - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Gửi điều chưa nói vào gió. Không ai biết đó là bạn."*
      - **Bộ đếm số hoa đang nở thời gian thực** (tổng số hoa có trạng thái `VISIBLE` trong DB của công ty).
-     - Cụm icon quản lý góc phải: **Hộp thư lời đáp** (xem lời đáp ẩn danh người khác gửi cho hoa của mình & lời đáp mình đã gửi) và **Lịch sử hoa đã trồng** (xem lại các bông hoa của chính mình kèm số lượt tim).
+     - Cụm icon quản lý góc phải: **Hộp thư lời đáp** (xem lời đáp ẩn danh người khác gửi cho hoa của mình & lời đáp mình đã gửi) và **Lịch sử hoa đã trồng** (xem lại các bông hoa của chính mình kèm số lượt tim và nút **"Xóa bông hoa này"** cho phép tác giả tự xóa hoa mình đã trồng — D21).
      - 2 nút chính phía dưới: **"Trồng bông hoa"** và **"Hái bông hoa"**.
-  2. **Trồng bông hoa (`Plant Flower`):**
+  2. **Trồng bông hoa (`Plant Flower`) & Chống Spam (D21):**
+     - **Giới hạn chống spam:** Mỗi nhân viên trồng tối đa **3 bông hoa/ngày** và gửi tối đa **10 lời đáp/ngày** (cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Khi chạm giới hạn hiển thị thông báo dịu dàng hẹn quay lại ngày mai.
      - Chọn 1 trong **5 loài hoa** minh họa (🌼 Cúc vàng, 🌷 Tulip đỏ, 🌻 Chuông xanh / Hướng dương, 🪻 Oải hương, 🌸 Hoa anh đào).
      - Nhập lời nhắn ẩn danh (Bắt buộc, tối đa **280 ký tự**).
      - Bấm **"Gieo xuống vườn"** -> Chạy **Bộ lọc Kiểm duyệt Tự động 5 nhóm + Regex thông tin liên hệ** (`FR-AI-06`):
        - Dính **Nhóm 1 (Tự hại)**: Chặn đăng, hiện popup dịu dàng + nút mở **Hỗ trợ ngay (SOS)** (giữ ẩn danh tuyệt đối; **không** gửi cảnh báo cho Tâm lý viên và **không** ghi nhận nội dung/định danh).
        - Dính **Nhóm 2–5 hoặc Regex URL/Email/SĐT**: Chặn đăng, hiện thông báo nhắc điều chỉnh nhẹ nhàng.
        - Hợp lệ: Lưu DB (`status = VISIBLE`), tăng bộ đếm hoa nở real-time và xuất hiện trong lịch sử trồng hoa của tác giả.
+     - **Quyền tự xóa của tác giả (D21):** Trong tab *Lịch sử hoa đã trồng*, tác giả có thể bấm **"Xóa bông hoa"** (có hộp thoại xác nhận) -> chuyển `status = DELETED_BY_AUTHOR`, lập tức gỡ khỏi khu vườn chung và giảm bộ đếm hoa đang nở.
   3. **Hái bông hoa (`Pick Flower`) & Tương tác:**
      - Hệ thống chọn ngẫu nhiên 1 bông hoa `VISIBLE` trong vườn **không thuộc về chính người đang hái** và **chưa bị người này báo cáo** (ưu tiên không lặp lại bông vừa xem liền trước). Nếu vườn công ty chưa có hoa nào của người khác, sử dụng bộ **hoa mầm mặc định của hệ thống** (seed notes tích cực từ Prototype) để trải nghiệm không bao giờ trống.
      - Trên thẻ lời nhắn ẩn danh, người chơi có 4 thao tác:
        - **Thả tim (`♡`)**: Toggle thích/bỏ thích (tối đa 1 tim/nhân viên/bông hoa), cập nhật bộ đếm lượt tim.
-       - **Gửi lời đáp**: Mở ô viết lời đáp ($\le 280$ ký tự, cũng đi qua Bộ lọc từ cấm 5 nhóm + Regex liên hệ) -> gửi ẩn danh vào **Hộp thư lời đáp** của tác giả bông hoa đó.
+       - **Gửi lời đáp**: Mở ô viết lời đáp ($\le 280$ ký tự, cũng đi qua Bộ lọc từ cấm 5 nhóm + Regex liên hệ) -> gửi ẩn danh vào **Hộp thư lời đáp** của tác giả bông hoa đó. Một bông hoa có thể nhận nhiều lời đáp từ nhiều đồng nghiệp khác nhau, nhưng **mỗi nhân viên chỉ được gửi tối đa 01 lời đáp trên cùng 01 bông hoa** (D21).
        - **Hái bông khác**: Tải ngẫu nhiên một bông hoa khác.
        - **Báo cáo (`Report`)**: Mở hộp thoại xác nhận lý do nhanh (Nội dung tiêu cực / Quấy rối / Spam / Không phù hợp).
   4. **Cơ chế Kiểm duyệt Tự động 100% bằng Báo cáo (`Auto-Hide Moderation` — Đã chốt với Stakeholder):**

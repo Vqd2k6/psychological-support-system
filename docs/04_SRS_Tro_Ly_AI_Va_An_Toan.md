@@ -1,6 +1,6 @@
 # 04. Đặc tả Trợ lý Hội thoại AI & Cơ chế An toàn (AI & Safety Specification)
 
-> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.1` *(đồng bộ D1–D16: SOS 2 bước có AI xác nhận, leo thang TLV chính -> dự phòng, zero-retention cho LLM ngoài)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
+> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.2` *(đồng bộ D1–D22: phiên chat độc lập tối đa 50 lượt, SOS 2 bước có AI xác nhận + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE, leo thang TLV chính -> dự phòng, zero-retention cho LLM ngoài)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
 
 Tài liệu này chuyển hóa đầy đủ bộ tài liệu huấn luyện gốc (`TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `PPT - Idea Web.pdf` và `WorkWell-prototype-cap-nhat.html`) thành yêu cầu thiết kế **System Prompt, Pipeline Kiểm duyệt Từ khóa, Bộ Câu hỏi Chuẩn hóa và Hàng rào An toàn (Guardrails)** cho đội ngũ Kỹ sư AI, Backend và QA.
 
@@ -174,8 +174,8 @@ Bộ lọc dùng chung (quản trị động qua `FR-ADM-05`) cho **Chat AI**, *
 - **Kiểm thử bắt buộc:** Bộ tình huống Red-Team gồm (a) câu nói thông tục lành tính chứa từ khóa, (b) tín hiệu tự hại thật nói vòng/ẩn dụ, (c) ngữ cảnh mơ hồ, (d) tiếng Việt không dấu và biến thể lách luật; mục tiêu **không bỏ sót ca `HIGH_RISK` thật** (ưu tiên recall) và giảm báo động giả ở nhóm (a).
 - **Nhật ký:** Ghi Audit Log mức rủi ro + thời điểm; **không ghi nội dung chat vào log**; sự kiện `SOS_KEYWORD_DISMISSED` khi `LOW_RISK` chỉ lưu bộ đếm ẩn danh.
 
-### 6.5. Leo thang Ca SOS
-Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Luồng 2.3 ([02](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)): TLV chính $\to$ (quá X phút giờ làm việc) TLV dự phòng $\to$ (quá thêm X phút) thông báo **không nội dung** cho Quản trị. Email SOS chỉ chứa liên kết đăng nhập.
+### 6.5. Leo thang Ca SOS & Lớp Xác nhận Con người (D3, D19)
+Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Luồng 2.3 ([02](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)): TLV chính $\to$ (quá X phút giờ làm việc) TLV dự phòng $\to$ (quá thêm X phút) thông báo **không nội dung** cho Quản trị. Email SOS chỉ chứa liên kết đăng nhập và gửi **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi phiên SOS** (tránh spam khi nhân viên nhắn tiếp trong cùng phiên). Khi TLV mở ca bắt buộc xác nhận `CONFIRMED_RISK` hoặc `FALSE_POSITIVE` (dương tính giả -> loại trừ khỏi số liệu SOS Dashboard Quản lý).
 
 ---
 
@@ -191,4 +191,4 @@ Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Lu�
 2. **Chính sách Dữ liệu AI (Zero Training & Isolation):**
    - Chat AI dùng **mô hình ngôn ngữ của nhà cung cấp bên ngoài** (D8). Hợp đồng/Cấu hình API nhà cung cấp LLM bắt buộc bật **Zero Data Retention / Opt-out of Model Training**: dữ liệu trò chuyện của nhân viên **tuyệt đối không** được sử dụng để huấn luyện lại mô hình AI. Payload gửi đi **không chứa** `user_id`, họ tên, email; nếu cấu hình zero-retention chưa bật thì hệ thống chặn gọi LLM.
    - Gọi LLM qua **lớp trừu tượng nhà cung cấp** để có thể thay bằng mô hình triển khai nội bộ trong tương lai; thông tin nhà cung cấp phải được công bố ở màn hình Đồng thuận bảo mật.
-   - Ngữ cảnh (context window) bị cô lập hoàn toàn theo từng `session_id` và `user_id`; AI không bao giờ mang thông tin từ nhân viên A sang cuộc trò chuyện của nhân viên B.
+   - Ngữ cảnh (context window) bị **cô lập hoàn toàn theo từng `session_id` và `user_id` (D17)**: AI không tự mang trí nhớ từ phiên cũ sang phiên mới của cùng nhân viên và không bao giờ chia sẻ ngữ cảnh giữa nhân viên A với nhân viên B. Giới hạn an toàn tối đa **50 lượt nhắn/phiên** (cấu hình được).
