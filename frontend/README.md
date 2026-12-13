@@ -17,6 +17,8 @@ Tài khoản Quản trị đầu tiên tạo bằng lệnh `create-admin` của 
 
 Qua Nginx như bản thật thì chỉ cần `docker compose --project-directory infra up -d --build` rồi mở `http://localhost:8080`.
 
+Thử cả hệ thống trước khi push: `infra/test-local.sh`. Script chạy các bước kiểm như CI, dựng Compose, tạo sẵn tài khoản thử cho từng vai trò rồi mở Vite. `infra/test-local.sh down` để tắt.
+
 ## Lệnh
 
 | Lệnh                | Việc                                                                                                           |
