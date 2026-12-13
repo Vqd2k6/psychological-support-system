@@ -9,13 +9,13 @@ Cập nhật: 2026-12-14
 Bản demo đầu tiên là bản chạy trên máy chủ staging để mọi người vào dùng thử. Bản này có đăng nhập, chat AI và SOS, tự đánh giá, cổng Tâm lý viên, trang Quản trị và dashboard Quản lý, nhưng chưa có trò chơi. Chưa có ngày dự kiến.
 
 ```
-Tổng        ███████░░░░░░░░░░░░░   33%
+Tổng        ████████░░░░░░░░░░░░   41%
 Backend     ████████████████████  100%
-Giao diện   ░░░░░░░░░░░░░░░░░░░░    0%
+Giao diện   ███░░░░░░░░░░░░░░░░░   14%
 Triển khai  ░░░░░░░░░░░░░░░░░░░░    0%
 ```
 
-Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 9/27 điểm.
+Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 11/27 điểm.
 
 **Backend** (9/9)
 
@@ -23,9 +23,9 @@ Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 
 - [x] M2: chat AI, tự đánh giá, SOS (L)
 - [x] M3: cổng Tâm lý viên, dashboard, thông báo, xóa dữ liệu (L)
 
-**Giao diện web** (0/14)
+**Giao diện web** (2/14)
 
-- [ ] Khung Vite + React, client sinh từ openapi, đăng nhập và đồng thuận (M)
+- [x] Khung Vite + React, client sinh từ openapi, đăng nhập và đồng thuận (M)
 - [ ] Chat AI và khối SOS (L)
 - [ ] Tự đánh giá (M)
 - [ ] Cổng Tâm lý viên và ca SOS (L)
@@ -52,6 +52,7 @@ M4          ███░░░░░░░░░░░░░░░░░   14%
 
 - Đặc tả nghiệp vụ và thiết kế: [docs/README.md](docs/README.md)
 - Chạy backend và test trên máy: [backend/README.md](backend/README.md)
+- Chạy giao diện và quy ước frontend: [frontend/README.md](frontend/README.md)
 
 ## Cập nhật thanh tiến độ
 

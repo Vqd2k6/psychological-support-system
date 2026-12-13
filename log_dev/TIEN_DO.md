@@ -15,9 +15,22 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
 | Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) xong, đã merge; chưa có code | PR #5 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
-| Frontend (Vite + React) | Chưa bắt đầu | thư mục `frontend/` chưa có |
+| Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, chưa push | nhánh `feat/frontend-skeleton` |
+| Frontend: các màn hình nghiệp vụ | Chưa bắt đầu | trang tạm theo mã `SCR-*` |
 
 ## Nhật ký
+
+### 2026-12-14: Bộ khung frontend
+
+Nhánh `feat/frontend-skeleton`. Thư mục `frontend/`: Vite 8, React 19, TypeScript 7, Tailwind 4, shadcn/ui (Radix), React Router 8, TanStack Query 5, openapi-fetch.
+
+- Kiểu sinh từ `docs/openapi.yaml` (`npm run gen:api`), có commit; CI báo đỏ nếu lệch. `openapi-typescript` chưa chạy với TypeScript 7 nên được gọi qua `npx` kèm TypeScript 5.9.
+- Client tự gắn `X-CSRF-Token` cho thao tác ghi; `401` giữa chừng đưa về `/login?next=`. Loader chặn cổng theo vai trò bằng `GET /me`.
+- Màn hình thật: đăng nhập (khóa 15 phút có đếm ngược), kích hoạt có điều khoản 8 mục (`consentVersion` = `v1`), quên và đặt lại mật khẩu (token đọc từ `#token=` rồi xóa khỏi URL), hỗ trợ khẩn cấp (115 luôn hiện), trang chủ nhân viên, cảnh báo hết phiên trước 2 phút. Các trang khác là trang tạm ghi mã `SCR-*`.
+- Màu sáng/tối lấy từ prototype; chỉnh chữ phụ và viền ô nhập để đạt WCAG AA. Nút và ô nhập cao 44 px.
+- Lint bằng oxlint (có `jsx-a11y`) thay cho ESLint: template Vite mặc định dùng oxlint.
+- Nginx phục vụ bản build (`frontend/Dockerfile` build nhiều tầng), `index.html` không cache, `/assets/` cache lâu. Header bảo mật tách ra `infra/nginx/security-headers.conf`, thêm CSP `script-src 'self'`.
+- CI thêm job Frontend; smoke test kiểm SPA, CSP, cache và JSON 404 của API.
 
 ### 2026-12-14: Frontend đổi sang Vite + React (D47)
 

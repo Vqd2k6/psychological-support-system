@@ -1,0 +1,196 @@
+@import 'tailwindcss';
+
+/*
+ * Màu lấy từ prototype (docs/hcmou/WorkWell-prototype-cap-nhat.html), NFR-UX-01.
+ * Đổi so với prototype để đạt WCAG AA (NFR-UX-03):
+ *   --muted-foreground sáng #66766A -> #5F6F63 (4.47 -> 4.96 trên nền);
+ *   --input là viền ô nhập, cần >= 3:1 với nền (#7E8E82 sáng, #66786B tối).
+ * Sáng/tối: mặc định theo hệ điều hành; chọn tay thì ghi data-theme lên <html> (src/lib/theme.ts).
+ */
+
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  --radius: 0.875rem;
+
+  --background: #f7f7f1;
+  --foreground: #44574b;
+  --card: #fffefa;
+  --card-foreground: #44574b;
+  --popover: #fffefa;
+  --popover-foreground: #44574b;
+  --primary: #4f7358;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f0e7;
+  --secondary-foreground: #3e5c46;
+  --muted: #eff4e9;
+  --muted-foreground: #5f6f63;
+  --accent: #e8f0e7;
+  --accent-foreground: #3e5c46;
+  --destructive: #a23b5b;
+  --destructive-foreground: #ffffff;
+  --border: #e9e9df;
+  --input: #7e8e82;
+  --ring: #4f7358;
+
+  /* Màu riêng của WorkWell */
+  --sos: #a23b5b;
+  --sos-bg: #fde6ee;
+  --peach: #f8eee7;
+  --peach-foreground: #7a5a47;
+  --lavender: #f1ecf6;
+  --lavender-foreground: #6b5a82;
+  --sunny: #f8f0d9;
+  --sunny-foreground: #75642f;
+  --sky: #edf3f5;
+  --sky-foreground: #4f6b7c;
+
+  color-scheme: light;
+}
+
+/* Bảng màu tối viết hai lần (chọn tay và theo hệ điều hành): CSS không gộp được hai điều kiện này. */
+[data-theme='dark'] {
+  --background: #141a16;
+  --foreground: #e6efe8;
+  --card: #1b231e;
+  --card-foreground: #e6efe8;
+  --popover: #1b231e;
+  --popover-foreground: #e6efe8;
+  --primary: #8dbf98;
+  --primary-foreground: #14201a;
+  --secondary: #26352b;
+  --secondary-foreground: #bfe0c6;
+  --muted: #223027;
+  --muted-foreground: #a9baae;
+  --accent: #26352b;
+  --accent-foreground: #bfe0c6;
+  --destructive: #f4a9c0;
+  --destructive-foreground: #14201a;
+  --border: #2d3a31;
+  --input: #66786b;
+  --ring: #8dbf98;
+  --sos: #f4a9c0;
+  --sos-bg: #432838;
+  --peach: #3a2e28;
+  --peach-foreground: #e8c9b6;
+  --lavender: #31293d;
+  --lavender-foreground: #d2c3e6;
+  --sunny: #3a3520;
+  --sunny-foreground: #e6d79a;
+  --sky: #22313a;
+  --sky-foreground: #b7d0de;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --background: #141a16;
+    --foreground: #e6efe8;
+    --card: #1b231e;
+    --card-foreground: #e6efe8;
+    --popover: #1b231e;
+    --popover-foreground: #e6efe8;
+    --primary: #8dbf98;
+    --primary-foreground: #14201a;
+    --secondary: #26352b;
+    --secondary-foreground: #bfe0c6;
+    --muted: #223027;
+    --muted-foreground: #a9baae;
+    --accent: #26352b;
+    --accent-foreground: #bfe0c6;
+    --destructive: #f4a9c0;
+    --destructive-foreground: #14201a;
+    --border: #2d3a31;
+    --input: #66786b;
+    --ring: #8dbf98;
+    --sos: #f4a9c0;
+    --sos-bg: #432838;
+    --peach: #3a2e28;
+    --peach-foreground: #e8c9b6;
+    --lavender: #31293d;
+    --lavender-foreground: #d2c3e6;
+    --sunny: #3a3520;
+    --sunny-foreground: #e6d79a;
+    --sky: #22313a;
+    --sky-foreground: #b7d0de;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Nunito', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sos: var(--sos);
+  --color-sos-bg: var(--sos-bg);
+  --color-peach: var(--peach);
+  --color-peach-foreground: var(--peach-foreground);
+  --color-lavender: var(--lavender);
+  --color-lavender-foreground: var(--lavender-foreground);
+  --color-sunny: var(--sunny);
+  --color-sunny-foreground: var(--sunny-foreground);
+  --color-sky: var(--sky);
+  --color-sky-foreground: var(--sky-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    line-height: 1.65;
+  }
+  /* Vòng focus rõ ràng khi dùng bàn phím (NFR-UX-03). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Tôn trọng thiết lập giảm chuyển động (NFR-UX-03, docs/05). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,70 @@
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { vi } from 'vitest'
+
+import type { UserProfile } from '@/lib/roles'
+import { createQueryClient } from '@/lib/query'
+import { createRoutes } from '@/router'
+
+type Handler = (request: Request) => Response | Promise<Response>
+
+export function json(status: number, body?: unknown, headers: Record<string, string> = {}): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  })
+}
+
+export function apiError(status: number, code: string, message: string, headers: Record<string, string> = {}) {
+  return json(status, { error: { code, message, details: [] } }, headers)
+}
+
+/**
+ * Thay `fetch` bằng bảng trả lời theo "METHOD /đường-dẫn" (bỏ tiền tố /api/v1).
+ * Request không có trong bảng làm test hỏng ngay, để không gọi nhầm ra ngoài.
+ */
+export function mockApi(routes: Record<string, Handler>) {
+  const calls: Request[] = []
+  const fetch = vi.fn<(input: RequestInfo | URL) => Promise<Response>>(async (input) => {
+    const request = input instanceof Request ? input : new Request(input)
+    calls.push(request.clone())
+    const key = `${request.method} ${new URL(request.url).pathname.replace(/^\/api\/v1/, '')}`
+    const handler = routes[key]
+    if (!handler) throw new Error(`Chưa giả lập ${key}`)
+    return handler(request)
+  })
+  vi.stubGlobal('fetch', fetch)
+  return { calls, fetch }
+}
+
+export function profile(overrides: Partial<UserProfile> = {}): UserProfile {
+  return {
+    id: '00000000-0000-4000-8000-000000000001',
+    email: 'an@congty.vn',
+    fullName: 'Nguyễn An',
+    role: 'EMPLOYEE',
+    idleTimeoutSeconds: 3600,
+    phoneNumber: null,
+    personalEmail: null,
+    department: null,
+    primaryPsychologist: { id: '00000000-0000-4000-8000-000000000002', fullName: 'Trần Bình' },
+    backupPsychologist: null,
+    ...overrides,
+  }
+}
+
+export const signedOut = () => apiError(401, 'ERR-COMMON-401', 'Phiên đăng nhập đã hết hạn.')
+
+/** Dựng cả ứng dụng (route, loader, layout) ở một đường dẫn, không cần trình duyệt thật. */
+export function renderRoute(path: string, queryClient: QueryClient = createQueryClient()) {
+  const router = createMemoryRouter(createRoutes(queryClient), { initialEntries: [path] })
+  const user = userEvent.setup()
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return { router, user, queryClient }
+}
