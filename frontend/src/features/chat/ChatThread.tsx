@@ -1,21 +1,15 @@
-import { cn } from 'cn'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { MessageBubble } from './MessageBubble'
 import type { ChatMessage } from './queries'
 import type { LiveChat } from './useChatStream'
 
 function Bubble({ mine, children }: { mine: boolean; children: ReactNode }) {
   return (
-    <div
-      className={cn(
-        'w-fit max-w-[90%] rounded-2xl px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere]',
-        mine ? 'ml-auto bg-secondary text-secondary-foreground' : 'bg-card text-card-foreground',
-      )}
-    >
-      <span className="mb-1 block text-xs text-muted-foreground">{mine ? 'Bạn' : 'Trợ lý WorkWell'}</span>
+    <MessageBubble mine={mine} author={mine ? 'Bạn' : 'Trợ lý WorkWell'}>
       {children}
-    </div>
+    </MessageBubble>
   )
 }
 
