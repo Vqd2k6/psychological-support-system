@@ -511,6 +511,7 @@ async def test_submitting_files_the_session_under_the_open_case(scene: Scene) ->
     assert session["case_id"] == case["id"]
     [note] = await scene.world.database.run("SELECT * FROM notifications")
     assert (note["recipient_id"], note["priority"]) == (scene.primary.id, "NORMAL")
+    assert note["target_route"] == f"/psychologist/cases/{case['id']}/submissions/{data['id']}"
     assert scene.employee.full_name not in note["neutral_title"]
     [audit] = await scene.world.audit("CHAT_SUBMITTED")
     assert (audit["category"], audit["case_id"]) == ("CLINICAL", case["id"])
