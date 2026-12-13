@@ -88,7 +88,7 @@ layers = [
     "app.asgi | app.cli | app.workers.tasks",
     "app.main",
     "app.container",
-    "app.modules.workforce",
+    "app.modules.workforce | app.modules.care",
     "app.modules.chat | app.modules.assessment",
     "app.modules.safety",
     "app.modules.analytics",
@@ -115,6 +115,7 @@ containers = [
     "app.modules.safety",
     "app.modules.chat",
     "app.modules.assessment",
+    "app.modules.care",
 ]
 layers = [
     "(router)",

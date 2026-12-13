@@ -64,7 +64,7 @@ def test_only_core_turns_errors_into_http() -> None:
 def test_error_catalogue_matches_docs() -> None:
     text = (DOCS / "07_Screen_Spec_Va_API_Contract.md").read_text()
     rows = re.findall(
-        r'^\| `(ERR-(?:AUTH|ADM|CHAT|SOS)-\d+)` \| `(\d+)` \|.*\*"(.+?)"\*', text, re.M
+        r'^\| `(ERR-(?:AUTH|ADM|CHAT|SOS|CASE|MGR|ERA)-\d+)` \| `(\d+)` \|.*\*"(.+?)"\*', text, re.M
     )
     documented = {code: (int(status), message) for code, status, message in rows}
     implemented = {

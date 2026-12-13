@@ -141,6 +141,29 @@ class ErrorCode(Enum):
     SOS_001 = ("ERR-SOS-001", 409, "Ca này đã được một Tâm lý viên khác tiếp nhận.")
     SOS_002 = ("ERR-SOS-002", 409, "Ca này đã có kết luận khác.")
 
+    CASE_001 = (
+        "ERR-CASE-001",
+        422,
+        "Vui lòng hoàn tất ít nhất 01 Phiếu Đánh giá chuẩn hóa trước khi lưu trữ hồ sơ.",
+    )
+    CASE_002 = (
+        "ERR-CASE-002",
+        409,
+        "Hồ sơ này đã đóng ở chế độ chỉ đọc và không thể chỉnh sửa.",
+    )
+    CASE_003 = ("ERR-CASE-003", 422, "Hồ sơ chưa đủ điều kiện cho thao tác này.")
+    CASE_004 = ("ERR-CASE-004", 409, "Nhân viên này chưa thể nhận lời mời.")
+
+    ERA_001 = ("ERR-ERA-001", 409, "Yêu cầu này đã được xử lý xong.")
+    ERA_002 = ("ERR-ERA-002", 409, "Không thể tạo yêu cầu xóa sớm cho người này lúc này.")
+
+    MGR_001 = (
+        "ERR-MGR-001",
+        422,
+        "Để bảo vệ quyền riêng tư, thống kê theo Phòng ban/Khối chỉ hỗ trợ "
+        "kỳ Tháng hoặc Quý theo lịch.",
+    )
+
     def __init__(self, code: str, status: int, message: str) -> None:
         self.code = code
         self.status = status

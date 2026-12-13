@@ -5,6 +5,7 @@ from app.core.db import Base
 from app.modules.analytics import models as analytics_models
 from app.modules.assessment import models as assessment_models
 from app.modules.audit import models as audit_models
+from app.modules.care import models as care_models
 from app.modules.cases import models as cases_models
 from app.modules.chat import models as chat_models
 from app.modules.configuration import models as configuration_models
@@ -20,6 +21,7 @@ __all__ = [
     "analytics_models",
     "assessment_models",
     "audit_models",
+    "care_models",
     "cases_models",
     "chat_models",
     "configuration_models",

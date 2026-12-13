@@ -44,7 +44,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     show_docs = settings.app_env is not AppEnv.PRODUCTION
     app = FastAPI(
         title="WorkWell Psychological Support System API",
-        version="1.6.0",
+        version="1.7.0",
         lifespan=lifespan,
         docs_url=f"{API_PREFIX}/docs" if show_docs else None,
         openapi_url=f"{API_PREFIX}/openapi.json" if show_docs else None,

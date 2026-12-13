@@ -401,20 +401,22 @@ CREATE TABLE psychologist_evaluations (
 
 CREATE TABLE appointments (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    case_id       UUID NOT NULL REFERENCES psychology_cases(id) ON DELETE CASCADE,
+    case_id       UUID NOT NULL UNIQUE REFERENCES psychology_cases(id) ON DELETE CASCADE, -- mỗi hồ sơ một lịch
     scheduled_at  TIMESTAMPTZ NOT NULL,
     details_encrypted TEXT NOT NULL,
+    reminded_on   DATE, -- ngày đã gửi nhắc lịch, tránh nhắc hai lần
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE support_plans (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    case_id             UUID NOT NULL REFERENCES psychology_cases(id) ON DELETE CASCADE,
+    case_id             UUID NOT NULL UNIQUE REFERENCES psychology_cases(id) ON DELETE CASCADE, -- sửa tại chỗ
     goal_encrypted               TEXT NOT NULL,
     employee_actions_encrypted   TEXT NOT NULL,
     specialist_support_encrypted TEXT NOT NULL,
     review_date         DATE NOT NULL,
+    review_notified_on  DATE, -- ngày rà soát đã được nhắc
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -520,6 +522,19 @@ CREATE TABLE erasure_requests (
 -- Quản trị tạo được yêu cầu cho mọi người đã DEACTIVATED, kể cả người không có hồ sơ, nên việc tạo
 -- không cho biết ai có hồ sơ tâm lý. Kết quả do hệ thống quyết: có sos_escalations thì PARTIALLY_RETAINED
 -- (giữ metadata erasure_legal_retention_months tháng), không có thì COMPLETED.
+
+-- Ô Dashboard đã từng bị ẩn thì ẩn mãi (mục 4.1). scope_key: 'COMPANY' | 'GROUP:<id>' | 'DEPARTMENT:<id>';
+-- period_key: 'MONTH:2026-03' | 'QUARTER:2026-Q1' | 'WEEK:2026-03-02' | 'CUSTOM:<từ>:<đến>'.
+CREATE TABLE dashboard_suppressions (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    scope_key   VARCHAR(60) NOT NULL,
+    period_key  VARCHAR(40) NOT NULL,
+    dimension   VARCHAR(30) NOT NULL,
+    code        VARCHAR(40) NOT NULL,
+    reason      VARCHAR(30) NOT NULL CHECK (reason IN ('BELOW_K_THRESHOLD', 'COMPLEMENTARY_SUPPRESSION')),
+    decided_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (scope_key, period_key, dimension, code)
+);
 
 CREATE TABLE anonymized_stat_events (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
