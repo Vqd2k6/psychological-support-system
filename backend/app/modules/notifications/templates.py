@@ -8,6 +8,8 @@ from enum import StrEnum
 class EmailTemplate(StrEnum):
     INVITATION = "INVITATION"
     PASSWORD_RESET = "PASSWORD_RESET"  # noqa: S105
+    SOS_ALERT = "SOS_ALERT"
+    SOS_ESCALATED_NOTICE = "SOS_ESCALATED_NOTICE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,9 +47,37 @@ def _password_reset(values: Mapping[str, str]) -> RenderedEmail:
     )
 
 
+def _sos_alert(values: Mapping[str, str]) -> RenderedEmail:
+    # Hộp thư công ty có thể bị người khác xem: không tên nhân viên, không nội dung, không "SOS".
+    return RenderedEmail(
+        subject="WorkWell: có thông báo cần bạn xem ngay",
+        text=(
+            f"Chào {values['fullName']},\n\n"
+            "Bạn có một thông báo khẩn trong WorkWell. Vui lòng đăng nhập để xem:\n"
+            f"{values['loginUrl']}\n\n"
+            "WorkWell\n"
+        ),
+    )
+
+
+def _sos_escalated_notice(values: Mapping[str, str]) -> RenderedEmail:
+    return RenderedEmail(
+        subject="WorkWell: có việc cần Quản trị chú ý",
+        text=(
+            f"Chào {values['fullName']},\n\n"
+            "Có một việc khẩn trong WorkWell đang chờ người xử lý. "
+            "Vui lòng đăng nhập để xem và nhắc người phụ trách:\n"
+            f"{values['loginUrl']}\n\n"
+            "WorkWell\n"
+        ),
+    )
+
+
 _RENDERERS: Mapping[EmailTemplate, Callable[[Mapping[str, str]], RenderedEmail]] = {
     EmailTemplate.INVITATION: _invitation,
     EmailTemplate.PASSWORD_RESET: _password_reset,
+    EmailTemplate.SOS_ALERT: _sos_alert,
+    EmailTemplate.SOS_ESCALATED_NOTICE: _sos_escalated_notice,
 }
 
 

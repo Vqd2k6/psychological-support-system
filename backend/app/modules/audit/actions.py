@@ -52,9 +52,23 @@ class AuditAction(Enum):
     SYSTEM_CONFIG_CHANGED = (_ADMIN, {"key", "oldValue", "newValue"})
     SOS_HOTLINE_CREATED = (_ADMIN, {"hotlineId"})
     SOS_HOTLINE_UPDATED = (_ADMIN, {"hotlineId", "fields"})
+    BANNED_KEYWORD_CREATED = (_ADMIN, {"keywordId", "groupNumber"})
+    BANNED_KEYWORD_UPDATED = (_ADMIN, {"keywordId", "groupNumber", "fields"})
+    QUICK_PROMPT_CREATED = (_ADMIN, {"promptId"})
+    QUICK_PROMPT_UPDATED = (_ADMIN, {"promptId", "fields"})
 
     CASE_FROZEN = (_CLINICAL, {"purgeScheduledAt"})
     CASE_HANDED_OVER = (_CLINICAL, {"fromPsychologistId", "toPsychologistId"})
+    # Ca SOS đã chốt gửi cho Tâm lý viên. Ca `LOW_RISK` không ghi gì (D43).
+    SOS_ESCALATED = (_CLINICAL, {"aiRiskLevel"})
+    SOS_ESCALATED_TO_BACKUP = (_CLINICAL, set[str]())
+    SOS_ADMIN_NOTIFIED = (_CLINICAL, set[str]())
+    SOS_ACCEPTED = (_CLINICAL, set[str]())
+    SOS_ACKNOWLEDGED = (_CLINICAL, {"outcome"})
+    SOS_REROUTED = (_CLINICAL, {"level"})
+    CHAT_SUBMITTED = (_CLINICAL, set[str]())
+    CHAT_RETRACTED = (_CLINICAL, set[str]())
+    ASSESSMENT_SUBMITTED = (_CLINICAL, set[str]())
 
     category: AuditCategory
     allowed_keys: frozenset[str]

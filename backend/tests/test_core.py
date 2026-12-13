@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.container import build_container
-from app.core.config import DEV_MASTER_KEY, DEV_TOKEN_SECRET, Settings
+from app.core.config import DEV_MASTER_KEY, DEV_STAT_SECRET, DEV_TOKEN_SECRET, Settings
 from app.core.crypto import Cipher, DecryptionError
 from app.core.logging import JsonFormatter
 from app.main import create_app
@@ -26,6 +26,11 @@ SAFE: dict[str, Any] = {
     "public_base_url": "https://workwell.congty.vn",
     "smtp_host": "smtp.congty.vn",
     "smtp_from": "no-reply@congty.vn",
+    "ai_backend": "vertex",
+    "google_cloud_project": "workwell-prod",
+    "google_cloud_location": "europe-west4",
+    "ai_zero_retention_verified": True,
+    "stat_hmac_secret": "s" * 40,
 }
 
 
@@ -46,6 +51,16 @@ def test_production_accepts_safe_settings() -> None:
         {"cookie_secure": False},
         {"smtp_starttls": False},
         {"database_url": "postgresql+asyncpg://ww_app:app-dev-password@db/workwell"},
+        {"stat_hmac_secret": DEV_STAT_SECRET},
+        {"stat_hmac_secret": "ngan"},
+        {"ai_backend": "gemini_api"},
+        {"ai_backend": "fake"},
+        {"gemini_api_key": "AIza-khong-duoc-co-mat"},
+        {"google_cloud_project": None},
+        {"google_cloud_location": None},
+        {"google_cloud_location": "global"},
+        {"google_cloud_location": " Global "},
+        {"ai_zero_retention_verified": False},
     ],
 )
 def test_production_refuses_unsafe_settings(unsafe: dict[str, Any]) -> None:

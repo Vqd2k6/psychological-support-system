@@ -7,23 +7,29 @@ from app.core.auth import Principal, Role, public, require
 from app.core.deps import DbSession
 from app.core.errors import error_responses
 from app.core.idempotency import IdempotencyHeader
-from app.core.pagination import page_envelope
+from app.core.pagination import PageQuery, page_envelope
 from app.core.ratelimit import limit_by_ip
 from app.core.schemas import Envelope, PageEnvelope
 from app.modules.configuration import service
 from app.modules.configuration.schemas import (
+    ChatQuickPrompt,
     ConfigItem,
     ConfigQuery,
     CreateHotline,
+    CreateQuickPrompt,
     Hotline,
     HotlineQuery,
     PublicHotlines,
+    QuickPromptOut,
+    QuickPromptQuery,
     ReplaceConfig,
     UpdateHotline,
+    UpdateQuickPrompt,
 )
 
 router = APIRouter()
 Admin = Annotated[Principal, Depends(require(Role.ADMIN))]
+Employee = Annotated[Principal, Depends(require(Role.EMPLOYEE))]
 
 
 @router.get(
@@ -108,3 +114,57 @@ async def update_hotline(
     actor: Admin, db: DbSession, id: UUID, body: UpdateHotline
 ) -> Envelope[Hotline]:
     return Envelope(data=await service.update_hotline(db, actor, id, body))
+
+
+@router.get(
+    "/admin/quick-prompts",
+    tags=["Admin"],
+    operation_id="listQuickPrompts",
+    responses=error_responses(401, 403, 422),
+)
+async def list_quick_prompts(
+    _: Admin, db: DbSession, query: Annotated[QuickPromptQuery, Query()]
+) -> PageEnvelope[QuickPromptOut]:
+    page = await service.list_quick_prompts(db, query)
+    return page_envelope(page.items, page.total, query)
+
+
+@router.post(
+    "/admin/quick-prompts",
+    tags=["Admin"],
+    operation_id="createQuickPrompt",
+    status_code=201,
+    response_model=Envelope[QuickPromptOut],
+    responses=error_responses(400, 401, 403, 409, 422),
+)
+async def create_quick_prompt(
+    actor: Admin, db: DbSession, idempotency: IdempotencyHeader, body: CreateQuickPrompt
+) -> Response:
+    return await idempotency.create(
+        db, actor, body, lambda: service.create_quick_prompt(db, actor, body)
+    )
+
+
+@router.patch(
+    "/admin/quick-prompts/{id}",
+    tags=["Admin"],
+    operation_id="updateQuickPrompt",
+    responses=error_responses(400, 401, 403, 404, 422),
+)
+async def update_quick_prompt(
+    actor: Admin, db: DbSession, id: UUID, body: UpdateQuickPrompt
+) -> Envelope[QuickPromptOut]:
+    return Envelope(data=await service.update_quick_prompt(db, actor, id, body))
+
+
+@router.get(
+    "/chat/quick-prompts",
+    tags=["Employee"],
+    operation_id="getChatQuickPrompts",
+    responses=error_responses(401, 403, 422),
+)
+async def get_chat_quick_prompts(
+    _: Employee, db: DbSession, query: Annotated[PageQuery, Query()]
+) -> PageEnvelope[ChatQuickPrompt]:
+    page = await service.chat_quick_prompts(db, query)
+    return page_envelope(page.items, page.total, query)

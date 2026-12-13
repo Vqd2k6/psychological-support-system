@@ -207,6 +207,14 @@ async def departments_by_id(
     return {department.id: _unit(department) for department in found}
 
 
+async def group_ids_of(
+    db: AsyncSession, department_ids: Collection[UUID]
+) -> dict[UUID, UUID | None]:
+    """Khối của từng phòng ban (None nếu phòng ban chưa thuộc Khối nào)."""
+    found = await repository.find_departments(db, department_ids)
+    return {department.id: department.group_id for department in found}
+
+
 async def units_by_code(
     db: AsyncSession, codes: Collection[str]
 ) -> tuple[dict[str, OrgUnit], dict[str, OrgUnit]]:

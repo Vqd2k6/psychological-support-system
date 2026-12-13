@@ -70,7 +70,7 @@ async def test_group_and_department_cannot_take_one_code_together(world: World) 
         ("email_digest_times", ["13:30", "08:00"], 422),
         ("email_digest_times", ["07:00"], 200),
         ("working_hours", {"days": [1]}, 422),
-        ("ai_backend", "gemini_api", 409),
+        ("sos_ai_confirm_timeout_action", "SEND_TO_PSYCHOLOGIST", 409),
         ("khong_co", 1, 404),
     ],
 )

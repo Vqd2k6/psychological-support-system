@@ -25,6 +25,12 @@ x-app-env: &app-env
   SMTP_FROM: ${SMTP_FROM:?}
   SMTP_USERNAME:
   SMTP_PASSWORD:
+  STAT_HMAC_SECRET: ${STAT_HMAC_SECRET:?}
+  AI_BACKEND: ${AI_BACKEND:-vertex}
+  GEMINI_API_KEY:
+  GOOGLE_CLOUD_PROJECT:
+  GOOGLE_CLOUD_LOCATION:
+  AI_ZERO_RETENTION_VERIFIED: ${AI_ZERO_RETENTION_VERIFIED:-false}
 
 x-ready: &ready
   migrate: { condition: service_completed_successfully }

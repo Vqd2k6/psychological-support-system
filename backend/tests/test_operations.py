@@ -3,6 +3,7 @@
 import asyncio
 from datetime import timedelta
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from pydantic import SecretStr
@@ -10,6 +11,9 @@ from typer.testing import CliRunner, Result
 
 from app import cli
 from app.core.config import Settings, get_settings
+from app.core.db import unit_of_work
+from app.modules.chat.models import ChatMessage
+from app.modules.safety.public import SosSource
 from app.workers import tasks, wake
 from tests.support import World
 
@@ -99,3 +103,62 @@ async def test_request_survives_when_the_worker_cannot_be_woken(
     body = {"fullName": "X", "email": "x@congty.vn", "role": "ADMIN"}
     assert (await admin.create("/admin/users", json=body)).status_code == 201
     assert "WW-" in await world.last_email("x@congty.vn")
+
+
+async def test_sos_tick_task_settles_a_case_the_api_left_hanging(
+    deployed: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """API chết trước khi chốt: tác vụ quét gửi ca cho Tâm lý viên và đẩy email đi ngay."""
+    monkeypatch.setattr(tasks, "SmtpMailer", lambda _: deployed.mailbox)
+    primary = await deployed.psychologist()
+    employee = await deployed.employee(primary=primary)
+    session_id = uuid4()
+    await deployed.database.run(
+        "INSERT INTO ai_chat_sessions (id, employee_id, title, visibility) "
+        "VALUES ($1, $2, 'Phiên thử', 'SOS_PENDING_CONFIRM')",
+        session_id,
+        employee.id,
+    )
+    async with deployed.container.session_factory() as db:
+        await deployed.container.sos.open(
+            db, source=SosSource.CHAT, subject_id=session_id, employee_id=employee.id
+        )
+    await asyncio.to_thread(tasks.tick_sos_escalations)
+    assert await deployed.database.value("SELECT count(*) FROM sos_escalations") == 1
+    assert await deployed.database.value("SELECT state FROM sos_escalations") == (
+        "PENDING_AI_CONFIRM"
+    )  # chưa quá 30 giây
+    await deployed.database.run(
+        "UPDATE sos_escalations SET keyword_matched_at = now() - interval '1 minute'"
+    )
+    await asyncio.to_thread(tasks.tick_sos_escalations)
+    assert await deployed.database.value("SELECT state FROM sos_escalations") == "SENT_PRIMARY"
+    assert [to for to, _, _ in deployed.mailbox.sent] == [primary.email]
+    assert await deployed.database.value("SELECT visibility FROM ai_chat_sessions") == (
+        "SOS_ESCALATED"
+    )
+
+
+async def test_summary_task_fills_in_missing_summaries(deployed: World) -> None:
+    employee = await deployed.employee()
+    session_id = uuid4()
+    await deployed.database.run(
+        "INSERT INTO ai_chat_sessions (id, employee_id, title, visibility, message_count) "
+        "VALUES ($1, $2, 'Phiên thử', 'SUBMITTED', 1)",
+        session_id,
+        employee.id,
+    )
+    async with deployed.container.session_factory() as db, unit_of_work(db):
+        message = ChatMessage(id=uuid4(), session_id=session_id, sender="EMPLOYEE")
+        message.content_encrypted = deployed.container.cipher.encrypt(
+            "Mình hơi mệt.",
+            table="ai_chat_messages",
+            column="content_encrypted",
+            record_id=message.id,
+        )
+        db.add(message)
+    await asyncio.to_thread(tasks.generate_signal_summaries)
+    summary = await deployed.database.value(
+        "SELECT ai_signal_summary_encrypted FROM ai_chat_sessions"
+    )
+    assert summary is not None

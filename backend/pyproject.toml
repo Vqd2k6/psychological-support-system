@@ -11,6 +11,7 @@ dependencies = [
     "celery>=5.4,<6",
     "cryptography>=51.0.1",
     "fastapi>=0.168.0",
+    "google-genai>=3.9.0",
     "openpyxl>=3.1.5",
     # kombu dùng gói này cho Redis nhưng không khai báo.
     "packaging>=26.4",
@@ -88,9 +89,12 @@ layers = [
     "app.main",
     "app.container",
     "app.modules.workforce",
+    "app.modules.chat | app.modules.assessment",
+    "app.modules.safety",
+    "app.modules.analytics",
     "app.modules.organization | app.modules.cases",
     "app.modules.identity",
-    "app.modules.configuration | app.modules.notifications",
+    "app.modules.ai | app.modules.configuration | app.modules.notifications",
     "app.modules.audit",
     "app.core",
 ]
@@ -106,6 +110,11 @@ containers = [
     "app.modules.organization",
     "app.modules.cases",
     "app.modules.workforce",
+    "app.modules.ai",
+    "app.modules.analytics",
+    "app.modules.safety",
+    "app.modules.chat",
+    "app.modules.assessment",
 ]
 layers = [
     "(router)",

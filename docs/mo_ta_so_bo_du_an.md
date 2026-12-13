@@ -1,7 +1,7 @@
 # WorkWell — Mô tả Sơ bộ Dự án (Executive Summary)
 
 > **Tên hệ thống:** WorkWell — Nền tảng Web Đánh giá và Hỗ trợ Chăm sóc Sức khỏe Tâm lý cho Nhân viên tại Nơi Làm việc  
-> **Phiên bản tài liệu:** 1.5 (Design-Locked Baseline — Single-Tenant · D1–D38)  
+> **Phiên bản tài liệu:** 1.6 (Design-Locked Baseline — Single-Tenant · D1–D46)  
 > **Trạng thái:** Đã chốt toàn bộ nghiệp vụ, câu hỏi mở BRD & thiết kế kiến trúc kỹ thuật (Next.js + FastAPI + PostgreSQL)
 
 ---

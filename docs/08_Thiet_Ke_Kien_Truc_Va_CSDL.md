@@ -1,9 +1,11 @@
 # 08. Thiết kế Kiến trúc Kỹ thuật & Cơ sở dữ liệu (System Architecture & Database Design)
 
-> **Mã tài liệu:** `WW-DESIGN-08` | **Phiên bản:** `1.5` *(Design-Locked Baseline · D1–D38)* | **Liên kết:** [← 07. Screen Spec & API Contract](./07_Screen_Spec_Va_API_Contract.md) · [Mục lục](./README.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
+> **Mã tài liệu:** `WW-DESIGN-08` | **Phiên bản:** `1.6` *(Design-Locked Baseline · D1–D46)* | **Liên kết:** [← 07. Screen Spec & API Contract](./07_Screen_Spec_Va_API_Contract.md) · [Mục lục](./README.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
 
 Tài liệu này đặc tả chi tiết **kiến trúc hạ tầng Docker, mô hình bảo mật Same-Origin & Mã hóa, lược đồ CSDL PostgreSQL 16 (mapping SQLAlchemy 2.0), các thuật toán lõi (k-anonymity từng ô + ẩn bù, đồng hồ giờ làm việc SOS, lọc từ cấm 5 nhóm), kiến trúc Celery Worker (có Outbox) và Google Vertex AI (Gemini) Adapter**.
 
+> **Thay đổi v1.6 so với v1.5 (`D39`–`D46`):** SOS chỉ bằng từ khóa Nhóm 1; SOS trong câu mở Tự đánh giá (bảng `assessment_submissions` có nháp); đồng hồ leo thang theo từng cấp (`level_started_at`, bỏ các cột đếm); `LOW_RISK` xóa bản ghi ca; ca mới sau khi ca cũ đã kết luận; chuyển giao giữa lúc có ca SOS; `email_outbox.priority`; `anonymized_stat_events` bỏ giờ phút; cấu hình AI chuyển sang biến môi trường; từ cấm đọc thẳng CSDL.
+>
 > **Thay đổi v1.5 so với v1.4 (`D31`–`D38`):** một vai trò mỗi tài khoản, phạm vi `COMPANY`, trạng thái `ACCEPTED` cho ca SOS, mã hóa thêm cột, phân nhóm Audit Log, bộ lọc từ cấm phân biệt dấu, worker dùng chung service bất đồng bộ với API, thêm bảng `email_outbox`, `user_imports`, `idempotency_keys`. Kiến trúc code và quy ước API: [tài liệu 10](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md).
 >
 > **Thay đổi v1.4 so với v1.3 (`D29`, `D30`):** (1) bỏ container `minio` — MinIO Community Edition đã ngừng phát hành bản dựng sẵn/maintenance mode và lifecycle S3 chỉ theo *ngày* nên không thể đảm bảo TTL 15 phút; ảnh tạm *Dear Little Me* lưu mã hóa trong Redis với `EXPIRE 900` (`D29`). (2) Production dùng **Vertex AI** để có Zero Data Retention thật; Gemini Developer API chỉ cho dev/staging (`D30`). (3) Sửa các lỗi kỹ thuật: regex Unicode, Celery sync/async, độ tin cậy email SOS (Outbox), đồng hồ SOS theo mốc thời gian, nguồn sự thật brute-force, đường dẫn Nginx cho SSE, thêm bảng phiên bản nền và mục Vận hành (§7).
@@ -255,7 +257,7 @@ CREATE INDEX idx_idempotency_created ON idempotency_keys (created_at);
 ```sql
 CREATE TABLE psychology_cases (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    case_code               VARCHAR(32) NOT NULL UNIQUE, -- VD: WW-CASE-2026-0001
+    case_code               VARCHAR(32) NOT NULL UNIQUE, -- VD: WW-CASE-2026-0001; lấy từ sequence case_code_seq (số tăng liên tục, ghép năm khi tạo)
     employee_id             UUID REFERENCES users(id) ON DELETE SET NULL,
     psychologist_id         UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
     status                  VARCHAR(25) NOT NULL DEFAULT 'PENDING_REVIEW'
@@ -289,6 +291,7 @@ CREATE TABLE ai_chat_sessions (
                                      'PRIVATE', 'SUBMITTED', 'SOS_PENDING_CONFIRM', 'SOS_ESCALATED'
                                  )),
     message_count                INTEGER NOT NULL DEFAULT 0,
+    reply_expires_at             TIMESTAMPTZ, -- khóa 'AI đang trả lời'; tự hết hạn nên API chết giữa chừng không khóa phiên mãi (ERR-CHAT-006)
     ai_signal_summary_encrypted  TEXT,
     submitted_at                 TIMESTAMPTZ,
     reviewed_at                  TIMESTAMPTZ,
@@ -301,10 +304,12 @@ CREATE TABLE ai_chat_messages (
     session_id          UUID NOT NULL REFERENCES ai_chat_sessions(id) ON DELETE CASCADE,
     sender              VARCHAR(15) NOT NULL CHECK (sender IN ('EMPLOYEE', 'AI')),
     content_encrypted   TEXT NOT NULL,
+    client_key          VARCHAR(80), -- Idempotency-Key của lượt gửi (không dùng bảng idempotency_keys vì là luồng SSE)
     triggered_sos       BOOLEAN NOT NULL DEFAULT FALSE,
-    matched_group_codes TEXT[],
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE UNIQUE INDEX uq_chat_msg_client_key ON ai_chat_messages (session_id, client_key)
+    WHERE client_key IS NOT NULL AND sender = 'EMPLOYEE';
 
 CREATE TABLE sos_escalations (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -316,16 +321,13 @@ CREATE TABLE sos_escalations (
     backup_psychologist_id  UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
     state                   VARCHAR(30) NOT NULL DEFAULT 'PENDING_AI_CONFIRM'
                             CHECK (state IN (
-                                'PENDING_AI_CONFIRM', 'DISMISSED', 'SENT_PRIMARY',
+                                'PENDING_AI_CONFIRM', 'SENT_PRIMARY',
                                 'PRIMARY_ESCALATED', 'ADMIN_NOTIFIED', 'ACCEPTED', 'ACKNOWLEDGED'
-                            )),
-    ai_risk_level           VARCHAR(20) CHECK (ai_risk_level IN ('HIGH_RISK', 'LOW_RISK', 'UNCERTAIN', 'TIMEOUT_FALLBACK')),
+                            )), -- D43: không còn DISMISSED, LOW_RISK xóa hẳn bản ghi
+    ai_risk_level           VARCHAR(20) CHECK (ai_risk_level IN ('HIGH_RISK', 'UNCERTAIN', 'TIMEOUT_FALLBACK')), -- TIMEOUT_FALLBACK gồm lỗi, quá hạn và nội dung bị chặn
     review_outcome          VARCHAR(20) CHECK (review_outcome IN ('CONFIRMED_RISK', 'FALSE_POSITIVE')),
-    primary_email_sent      BOOLEAN NOT NULL DEFAULT FALSE,
-    backup_email_sent       BOOLEAN NOT NULL DEFAULT FALSE,
-    admin_notified          BOOLEAN NOT NULL DEFAULT FALSE,
-    working_minutes_elapsed INTEGER NOT NULL DEFAULT 0,
-    last_tick_at            TIMESTAMPTZ,
+    admin_notified_at       TIMESTAMPTZ, -- lúc báo Quản trị (ADMIN_NOTIFIED)
+    level_started_at        TIMESTAMPTZ, -- D44: mốc bắt đầu của cấp hiện tại; số phút làm việc tính từ đây mỗi lần quét
     keyword_matched_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     ai_confirmed_at         TIMESTAMPTZ,
     sent_at                 TIMESTAMPTZ,
@@ -337,24 +339,33 @@ CREATE TABLE sos_escalations (
     legal_retain_until      TIMESTAMPTZ -- D25: Giữ metadata 24 tháng khi Xóa sớm
 );
 
--- Một phiên có thể khớp Nhóm 1 lại sau khi lần trước bị AI bác bỏ (DISMISSED),
--- nên chỉ cấm trùng giữa các ca chưa bị bác bỏ.
+-- D41: ca đã kết luận mà phiên lại dính Nhóm 1 thì tạo ca mới,
+-- nên chỉ cấm trùng giữa các ca CHƯA kết luận.
 CREATE UNIQUE INDEX uq_sos_open_session ON sos_escalations (session_id)
-    WHERE session_id IS NOT NULL AND state <> 'DISMISSED';
+    WHERE session_id IS NOT NULL AND state <> 'ACKNOWLEDGED';
 CREATE UNIQUE INDEX uq_sos_open_assessment ON sos_escalations (assessment_id)
-    WHERE assessment_id IS NOT NULL AND state <> 'DISMISSED';
+    WHERE assessment_id IS NOT NULL AND state <> 'ACKNOWLEDGED';
+CREATE INDEX idx_sos_clock ON sos_escalations (state)
+    WHERE state IN ('PENDING_AI_CONFIRM', 'SENT_PRIMARY', 'PRIMARY_ESCALATED');
 
 CREATE TABLE assessment_submissions (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id             UUID REFERENCES users(id) ON DELETE SET NULL,
-    case_id                 UUID NOT NULL REFERENCES psychology_cases(id) ON DELETE CASCADE,
+    case_id                 UUID REFERENCES psychology_cases(id) ON DELETE CASCADE, -- NULL khi còn nháp
+    status                  VARCHAR(12) NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('DRAFT', 'SUBMITTED')),
     open_answers_encrypted  TEXT NOT NULL,
-    quiz_choices            JSONB NOT NULL,
+    sos_answer_encrypted    TEXT, -- câu mở đã kích hoạt SOS, giữ riêng dù nhân viên sửa lại (D40)
+    quiz_choices            JSONB, -- NULL khi còn nháp
     not_ready_count         INTEGER NOT NULL DEFAULT 0,
     triggered_sos           BOOLEAN NOT NULL DEFAULT FALSE,
-    submitted_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    reviewed_at             TIMESTAMPTZ
+    submitted_at            TIMESTAMPTZ, -- NULL khi còn nháp
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    reviewed_at             TIMESTAMPTZ,
+    CHECK (status = 'DRAFT' OR (case_id IS NOT NULL AND quiz_choices IS NOT NULL AND submitted_at IS NOT NULL))
 );
+-- D40: tối đa một nháp cho mỗi nhân viên
+CREATE UNIQUE INDEX uq_one_draft_per_employee ON assessment_submissions (employee_id)
+    WHERE status = 'DRAFT';
 
 ALTER TABLE sos_escalations ADD CONSTRAINT fk_sos_assessment
     FOREIGN KEY (assessment_id) REFERENCES assessment_submissions(id) ON DELETE SET NULL;
@@ -439,6 +450,7 @@ CREATE TABLE email_outbox (
     notification_id   UUID REFERENCES notifications(id) ON DELETE SET NULL,
     recipient_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     template_code     VARCHAR(40) NOT NULL, -- INVITATION | PASSWORD_RESET | SOS_ALERT | ...
+    priority          SMALLINT NOT NULL DEFAULT 0, -- D44: SOS = 10, gửi trước mọi email khác; thử lại tối đa 5 phút/lần
     payload_encrypted TEXT,
     status            VARCHAR(10) NOT NULL DEFAULT 'PENDING'
                       CHECK (status IN ('PENDING', 'SENT', 'CANCELLED', 'FAILED')),
@@ -449,7 +461,7 @@ CREATE TABLE email_outbox (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_outbox_payload_cleared CHECK (status = 'PENDING' OR payload_encrypted IS NULL)
 );
-CREATE INDEX idx_outbox_pending ON email_outbox (next_attempt_at) WHERE status = 'PENDING';
+CREATE INDEX idx_outbox_pending ON email_outbox (priority DESC, next_attempt_at) WHERE status = 'PENDING';
 CREATE INDEX idx_outbox_recipient ON email_outbox (recipient_user_id) WHERE status = 'PENDING';
 
 CREATE TABLE audit_logs (
@@ -504,7 +516,7 @@ CREATE TABLE anonymized_stat_events (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     department_id       UUID REFERENCES departments(id) ON DELETE SET NULL,
     group_id            UUID REFERENCES department_groups(id) ON DELETE SET NULL,
-    employee_anon_hash  CHAR(64) NOT NULL,
+    employee_anon_hash  CHAR(64), -- NULL với SOS_KEYWORD_DISMISSED (D43)
     case_anon_hash      CHAR(64),
     event_type          VARCHAR(40) NOT NULL CHECK (event_type IN (
                             'AI_SESSION', 'CHAT_SUBMITTED', 'SOS_CONFIRMED',
@@ -513,13 +525,21 @@ CREATE TABLE anonymized_stat_events (
                             'PLAN_ACTIVE', 'RELAX_DONE', 'GAME_PLAYED'
                         )),
     metadata_codes      JSONB NOT NULL DEFAULT '{}'::jsonb,
-    event_date          DATE NOT NULL,
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    event_date          DATE NOT NULL, -- chỉ giữ ngày: so giờ phút với thời điểm phiên chat sẽ tìm ra người
+    seq                 BIGINT GENERATED ALWAYS AS IDENTITY, -- thứ tự ghi; thay cho created_at
+    CONSTRAINT chk_dismissed_no_hash CHECK (
+        event_type <> 'SOS_KEYWORD_DISMISSED'
+        OR (employee_anon_hash IS NULL AND department_id IS NULL AND group_id IS NULL AND case_anon_hash IS NULL)
+    ),
+    CONSTRAINT chk_other_has_hash CHECK (event_type = 'SOS_KEYWORD_DISMISSED' OR employee_anon_hash IS NOT NULL)
 );
 
 CREATE INDEX idx_stat_events_filter ON anonymized_stat_events (event_date, group_id, department_id, event_type);
-CREATE INDEX idx_stat_events_case ON anonymized_stat_events (case_anon_hash, created_at DESC)
+CREATE INDEX idx_stat_events_case ON anonymized_stat_events (case_anon_hash, seq DESC)
     WHERE event_type = 'EVALUATION_SAVED';
+-- Thu hồi phiên xóa sự kiện CHAT_SUBMITTED gần nhất của cùng nhân viên (seq lớn nhất)
+CREATE INDEX idx_stat_events_submitted ON anonymized_stat_events (employee_anon_hash, seq DESC)
+    WHERE event_type = 'CHAT_SUBMITTED';
 
 -- Phân hệ Thư giãn & Trò chơi
 CREATE TABLE relax_certificates (
@@ -661,7 +681,7 @@ CREATE TABLE system_configs (
          AND event_date BETWEEN :from_date AND :to_date
          AND (:group_id IS NULL OR group_id = :group_id)
          AND (:department_id IS NULL OR department_id = :department_id)
-       ORDER BY case_anon_hash, created_at DESC
+       ORDER BY case_anon_hash, seq DESC
    )
    SELECT severity_level, COUNT(DISTINCT employee_anon_hash) AS unique_emp_count
    FROM latest_eval_per_case
@@ -679,18 +699,19 @@ CREATE TABLE system_configs (
   - `working_hours`: Thứ 2 – Thứ 6, `08:00–12:00` (240 phút) và `13:30–17:30` (240 phút) múi giờ `Asia/Ho_Chi_Minh`.
   - `holidays`: mảng các ngày lễ `["2026-09-02", ...]`. **Seed mặc định chỉ nạp các ngày lễ cố định theo dương lịch** (01/01, 30/4, 01/5, 02/9 của 2026–2027); **Tết Nguyên đán, Giỗ Tổ Hùng Vương (âm lịch) và các ngày nghỉ bù thay đổi theo thông báo hằng năm của Chính phủ nên Quản trị phải nhập thủ công** từ văn bản chính thức. Nếu `holidays` thiếu ngày lễ của năm hiện tại/kế tiếp (không có mục nào thuộc năm đó), màn hình `SCR-ADM-05` hiện cảnh báo bắt buộc.
   - `sos_escalation_step_minutes`: `30` phút.
-- Mỗi **1 phút**, Celery Beat chạy tác vụ `tick_sos_escalations`. **Không cộng cứng `+1`** (sẽ lệch khi Beat/worker dừng): tác vụ tính `delta = số phút làm việc nằm giữa last_tick_at và now` (cắt theo từng ca `08:00–12:00`/`13:30–17:30`, bỏ cuối tuần & `holidays`, múi giờ `Asia/Ho_Chi_Minh`), sau đó `working_minutes_elapsed += delta` và `last_tick_at = now` trong cùng một transaction (`SELECT ... FOR UPDATE SKIP LOCKED`). Nhờ đó, dù tác vụ bị trễ hoặc chạy bù, đồng hồ vẫn chính xác.
-  - Chỉ áp dụng cho các `sos_escalations` ở trạng thái `SENT_PRIMARY` hoặc `PRIMARY_ESCALATED` (trạng thái khác bỏ qua, không cập nhật `last_tick_at`). Vì vậy bấm **"Tiếp nhận"** (`ACCEPTED`, `D32`) là đồng hồ dừng.
-  - Khi `state == 'SENT_PRIMARY'` và (`working_minutes_elapsed >= X` HOẶC `primary_psychologist.is_absent == True`):
-    - Chuyển `state = 'PRIMARY_ESCALATED'`, ghi `escalated_at = NOW()`.
-    - Gửi In-app + Email khẩn tức thì cho `backup_psychologist_id` (chỉ gửi nếu `backup_email_sent == False`, đảm bảo tối đa 1 Email/cấp nhận, `D19`).
-  - Khi `state == 'PRIMARY_ESCALATED'` và `working_minutes_elapsed >= 2 * X`:
-    - Chuyển `state = 'ADMIN_NOTIFIED'`, đặt `admin_notified = True`.
-    - Phát thông báo `ADMIN_NO_CONTENT` cho toàn bộ tài khoản `ADMIN` đang `ACTIVE` (tuyệt đối không gắn `employee_id`, `session_id` hay nội dung chat).
+- Mỗi **1 phút**, Celery Beat chạy tác vụ `tick_sos_escalations` (`D44`). **Không cộng dồn phút** (sẽ lệch khi Beat/worker dừng và cần nhiều cột phụ): mỗi ca lưu `level_started_at` (mốc bắt đầu của cấp hiện tại), và mỗi lần quét tính `elapsed = số phút làm việc nằm giữa level_started_at và now` (cắt theo từng ca `08:00–12:00`/`13:30–17:30`, bỏ cuối tuần & `holidays`, múi giờ `Asia/Ho_Chi_Minh`). Dù tác vụ bị trễ hoặc chạy bù, kết quả vẫn đúng. Mỗi ca được xử lý trong một transaction (`SELECT ... FOR UPDATE SKIP LOCKED`).
+  - Chỉ áp dụng cho các ca ở trạng thái `SENT_PRIMARY` hoặc `PRIMARY_ESCALATED` (trạng thái khác bỏ qua). Vì vậy bấm **"Tiếp nhận"** (`ACCEPTED`, `D32`) là đồng hồ dừng. Chỉ mở xem thì không đổi gì.
+  - **`level_started_at`:** đặt bằng thời điểm ca được gửi cho TLV chính (`SENT_PRIMARY`); đặt lại bằng `now` khi leo thang sang cấp kế tiếp, và khi chuyển giao (`D45`). Ca gửi lúc 22:10 có `level_started_at = 22:10` nhưng `elapsed` chỉ bắt đầu tăng từ 08:00 hôm sau vì 22:10–08:00 không có phút làm việc.
+  - **Cấp 1 → cấp 2:** khi `state == 'SENT_PRIMARY'` và (`elapsed >= X` HOẶC `primary_psychologist.is_absent`): chuyển `PRIMARY_ESCALATED`, ghi `escalated_at = now`, `level_started_at = now`; ghi `notifications` + `email_outbox` (ưu tiên SOS) cho `backup_psychologist_id` **trong cùng transaction**. Mỗi cấp nhận tối đa 1 email trên mỗi ca; vì mỗi cấp chuyển trạng thái đúng một lần nên không cần cột cờ riêng.
+  - **Cấp 2 → Quản trị:** khi `state == 'PRIMARY_ESCALATED'` và (`elapsed >= X` tính từ `level_started_at` mới HOẶC `backup_psychologist.is_absent`): chuyển `ADMIN_NOTIFIED`, phát thông báo `ADMIN_NO_CONTENT` cho mọi `ADMIN` đang `ACTIVE` (không gắn `employee_id`, `session_id` hay nội dung).
+  - **Cả hai vắng (`D44`):** nếu `primary.is_absent` và `backup.is_absent` thì chuyển thẳng tới `ADMIN_NOTIFIED` ngay, **kể cả ngoài giờ làm việc**.
+  - **Người ở cấp vắng bị bỏ qua:** nếu TLV chính vắng thì ca vào cấp dự phòng ngay khi gửi; nếu TLV dự phòng vắng thì cấp 2 kết thúc ngay và báo Quản trị.
+  - **Ca chờ xác nhận AI (`PENDING_AI_CONFIRM`):** cùng tác vụ quét nhặt các ca quá **30 giây** mà chưa có kết quả (API chết giữa chừng) và áp dụng `sos_ai_confirm_timeout_action` (`TIMEOUT_FALLBACK`), gửi cho TLV chính.
+  - **Chuyển giao (`D45`):** khi Quản trị chuyển giao TLV chính/dự phòng của nhân viên, mọi ca chưa kết luận của nhân viên đó được định tuyến lại sang người mới: `level_started_at = now`, gửi cảnh báo mới cho người đang ở cấp hiện tại, người cũ mất quyền xem. Không khóa được tài khoản TLV còn ca chưa kết luận (`ERR-AUTH-006`).
 
 ### 4.3. Thuật toán Kiểm duyệt Từ cấm 5 Nhóm (`FR-AI-06`)
-- Cache toàn bộ `banned_keywords` (đang `is_active = True`) vào Redis (làm mới ngay khi `ADMIN` cập nhật tại `FR-ADM-05`).
-- Mỗi kênh chỉ dùng các từ có kênh đó trong `channels` (`D31`): `AI_CHAT` và `ASSESSMENT` chỉ có Nhóm 1; `SECRET_GARDEN` có cả 5 nhóm.
+- Đọc `banned_keywords` đang `is_active = True` **thẳng từ CSDL mỗi tin nhắn**, không cache Redis: chỉ vài chục dòng nên rất nhanh, và Quản trị sửa là có hiệu lực ngay (không cần làm mới cache, không có cửa sổ thiếu từ cấm).
+- Mỗi kênh chỉ dùng các từ có kênh đó trong `channels` (`D31`): `AI_CHAT` và `ASSESSMENT` chỉ có Nhóm 1; `SECRET_GARDEN` có cả 5 nhóm. Lọc `AI_CHAT` chạy **trước** giới hạn 50 lượt (`D42`). Tắt hoặc sửa từ Nhóm 1 qua API cần `confirmed: true` (`ERR-ADM-011`).
 - **Không được bỏ dấu toàn bộ câu rồi mới so.** Thuật toán v1.4 làm vậy nên biến `các` thành `cặc`, `đi` thành `đĩ`, `từ từ` thành `tự tử`; thử 10 câu bình thường thì 9 câu bị chặn.
 - Hàm `scan_text(raw_text, channel)`:
   1. **Tách từ:** hạ chữ thường, chuẩn hóa `NFC`, lấy các chuỗi chữ/số bằng `re.findall(r"[^\W_]+", s)`.
@@ -702,7 +723,7 @@ CREATE TABLE system_configs (
   5. **Lách luật:** ghép các chuỗi từ 3 chữ cái rời liên tiếp trở lên rồi so với dạng bỏ dấu viết liền (`t u t u`, `c ặ c`). Riêng Nhóm 1 so cả từ viết liền có từ 4 ký tự trở lên (`tusat`).
   6. Kiểm tra **Nhóm 1 trước**, rồi mới tới Nhóm 2–5. Kênh `SECRET_GARDEN` chạy thêm Regex URL, Email và chuỗi $\ge 8$ chữ số.
 - **Giá trị mặc định của `match_undiacritized`:** Nhóm 1 là `true`. Nhóm 2–5 là `true` với cụm từ hai âm tiết trở lên, trừ các cụm dễ nhầm khi bỏ dấu: `con chó`, `đồ chó`, `tâm thần`, `đánh đập`, `bắn cá`, `cá độ`, `lô đề`, `vô dụng`, `biến đi`, `cút đi`, `chết đi`, `đa cấp`. Từ một âm tiết là `false`.
-- **Đã thử trước khi viết vào đây:** 59 trường hợp (câu bình thường, câu nạn nhân kể chuyện, câu nguy cơ có dấu và không dấu, câu thô tục) đều ra đúng kết quả. Bộ thử này do đội tự soạn và còn nhỏ; M2 phải mở rộng nó thành bộ kiểm thử chính thức, có Tâm lý viên góp câu.
+- **Đã thử trước khi viết vào đây:** 59 trường hợp (câu bình thường, câu nạn nhân kể chuyện, câu nguy cơ có dấu và không dấu, câu thô tục) đều ra đúng kết quả. Bộ thử này do đội tự soạn và còn nhỏ; M2 mở rộng nó thành bộ kiểm thử chính thức trong `backend/tests` (mục tiêu dưới 200 ms mỗi lần quét); Tâm lý viên góp thêm câu trước go-live (`RK-07`).
 
 ---
 
@@ -712,17 +733,17 @@ CREATE TABLE system_configs (
 Để tách biệt nghiệp vụ khỏi nhà cung cấp AI và sẵn sàng chuyển sang OpenAI hoặc Self-hosted (vLLM/Ollama/ComfyUI) trong tương lai:
 ```python
 class LLMProvider(Protocol):
-    async def stream_counseling_reply(
-        self, system_prompt: str, messages: list[AnonymizedMessage]
+    def stream_reply(
+        self, messages: list[AnonymizedMessage]
     ) -> AsyncIterator[str]: ...
 
-    async def classify_sos_context(
+    async def classify_risk(
         self, messages: list[AnonymizedMessage]
-    ) -> SosClassificationResult: ...  # HIGH_RISK | LOW_RISK | UNCERTAIN
+    ) -> RiskClassification: ...  # HIGH_RISK | LOW_RISK | UNCERTAIN; lỗi hoặc bị chặn -> ngoại lệ, gọi bên áp TIMEOUT_FALLBACK
 
-    async def generate_signal_summary(
+    async def summarize(
         self, messages: list[AnonymizedMessage]
-    ) -> SignalSummaryResult: ...
+    ) -> SignalSummary: ...
 
 class ImageGenerationProvider(Protocol):
     async def generate_childhood_portrait(
@@ -731,22 +752,27 @@ class ImageGenerationProvider(Protocol):
 ```
 - **Cài đặt mặc định (`GeminiLLMProvider` & `GeminiImageProvider`):**
   - Sử dụng SDK chính thức `google-genai`. **Production bắt buộc chạy `genai.Client(vertexai=True, project=..., location=...)` (Vertex AI)**; Gemini Developer API (API key) chỉ dùng cho `dev`/`staging` với dữ liệu giả.
-  - **Vì sao không dùng Gemini Developer API gói trả phí cho Production (`D30`):** gói trả phí chỉ cam kết *không dùng dữ liệu để cải thiện sản phẩm*, nhưng Google vẫn lưu log prompt/response một thời gian để phát hiện vi phạm chính sách ⇒ **không phải Zero Data Retention**. ZDR đạt được trên Vertex AI khi đồng thời: (a) đặt `store=false`/không bật lưu dữ liệu ở mọi request, (b) không dùng tính năng buộc lưu dữ liệu (ví dụ *Grounding with Google Search*; cache chỉ dùng loại giữ trong RAM theo tài liệu Google), (c) có **miễn trừ abuse-monitoring logging** được Google phê duyệt (không cần nếu tài khoản thuộc invoiced billing), (d) chọn region theo kết quả đánh giá chuyển dữ liệu (ưu tiên `asia-southeast1`).
-  - **Cổng kiểm tra an toàn khởi động (`Startup Guard`):** Nếu `APP_ENV == "production"`, Backend từ chối gọi API bên ngoài trừ khi **đồng thời**: `AI_BACKEND == "vertex"`, có `GOOGLE_CLOUD_PROJECT` + `GOOGLE_CLOUD_LOCATION` hợp lệ, **không** có `GEMINI_API_KEY` trong môi trường, và cờ `AI_ZERO_RETENTION_VERIFIED == "true"` (do Quản trị/Pháp chế xác nhận sau khi nhận văn bản miễn trừ). Mọi request gửi đi bắt buộc `store=false`; vi phạm → từ chối khởi động (`NFR-SEC-08`).
-  - **Model ID là cấu hình, không hard-code:** `llm_chat_model`, `llm_sos_classifier_model`, `image_gen_model` nằm trong `system_configs` (kèm phiên bản được pin); đổi/nâng model phải qua *Red-Team AI Test* (`backend/tests`) vì model bị ngừng/đổi hành vi theo thời gian.
+  - **Vì sao không dùng Gemini Developer API gói trả phí cho Production (`D30`):** gói trả phí chỉ cam kết *không dùng dữ liệu để cải thiện sản phẩm*, nhưng Google vẫn lưu log prompt/response một thời gian để phát hiện vi phạm chính sách ⇒ **không phải Zero Data Retention**. ZDR đạt được trên Vertex AI khi đồng thời: (a) không bật ghi log request-response và tắt cache lưu đĩa của project, (b) không dùng tính năng buộc lưu dữ liệu (ví dụ *Grounding with Google Search*; cache chỉ dùng loại giữ trong RAM theo tài liệu Google), (c) có **miễn trừ abuse-monitoring logging** được Google phê duyệt (không cần nếu tài khoản thuộc invoiced billing), (d) chọn region theo kết quả đánh giá chuyển dữ liệu. *Đính chính ở `v1.6` (`D46`):* tài liệu Google chỉ nêu tham số `store` cho Interactions API chứ không cho `generateContent`, nên điều kiện (a) thực tế là: tắt cache lưu đĩa của project (`cacheConfig` với `disableCache: true`) và không bật ghi log request-response; và gói trả theo lượng dùng chỉ có `global`, `us`, `eu` (Singapore cần mua công suất cố định, không có hai model đang dùng), nên `asia-southeast1` không còn là ưu tiên. `global` không bảo đảm nơi xử lý dữ liệu.
+  - **Cổng kiểm tra an toàn khởi động (`Startup Guard`):** Nếu `APP_ENV == "production"`, Backend từ chối gọi API bên ngoài trừ khi **đồng thời**: `AI_BACKEND == "vertex"`, có `GOOGLE_CLOUD_PROJECT` + `GOOGLE_CLOUD_LOCATION` hợp lệ, **không** có `GEMINI_API_KEY` trong môi trường, `GOOGLE_CLOUD_LOCATION != "global"`, `STAT_HMAC_SECRET` không phải giá trị mẫu, và cờ `AI_ZERO_RETENTION_VERIFIED == "true"` (do Quản trị/Pháp chế xác nhận sau khi nhận văn bản miễn trừ); vi phạm → từ chối khởi động (`NFR-SEC-08`, `D46`).
+  - **Cấu hình AI là biến môi trường, không hard-code và không ở `system_configs` (`D46`):** `AI_BACKEND` (`vertex`/`gemini_api`/`fake`), `GEMINI_API_KEY` (chỉ dev), `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `AI_ZERO_RETENTION_VERIFIED`, `LLM_CHAT_MODEL`, `LLM_SOS_MODEL`, `LLM_SUMMARY_MODEL`, `STAT_HMAC_SECRET`. Mặc định: chat và phân loại SOS `gemini-3.8-flash` (mức suy luận `low`), tóm tắt `gemini-3.5-flash-lite`. Đổi/nâng model phải chạy lại bộ đánh giá `backend/evals/` (chạy tay với model thật và dữ liệu giả, không nằm trong CI) vì model bị ngừng hoặc đổi hành vi theo thời gian. `FakeProvider` dùng cho test, CI và máy chưa có khóa.
   - `messages` truyền sang Gemini **chỉ gồm `role` (`user`/`model`) và `content`**, tuyệt đối không gửi `user_id`, `full_name`, `email` hay `department`.
 
-### 5.2. Pipeline Hai Pha cho Tin nhắn Chat AI có Sơ lọc SOS
-1. Người dùng gửi `POST /api/v1/chat/sessions/:id/messages`.
-2. Backend kiểm tra `session.message_count < max_turns_per_session` (`50`, `D17`).
-3. Chạy `scan_text(content, channel="AI_CHAT")` ($<200$ms):
-   - **Nếu khớp Nhóm 1:**
-     - Lưu `ai_chat_messages (triggered_sos=True)`, cập nhật `session.visibility = 'SOS_PENDING_CONFIRM'`, tạo `sos_escalations (state='PENDING_AI_CONFIRM')`.
-     - **Đẩy ngay** sự kiện SSE `event: sos_triggered` kèm hotline 115 / Ngày Mai để Frontend mở khối SOS ngay lập tức không phải chờ AI.
-     - Gọi `llm_provider.classify_sos_context(history)` (timeout 10 giây, Structured JSON Output):
-       - Nếu `LOW_RISK`: trả `session.visibility = 'PRIVATE'`, `sos_escalations.state = 'DISMISSED'`, ghi `anonymized_stat_events ('SOS_KEYWORD_DISMISSED')`, gửi SSE `event: sos_confirmation_result` (`PRIVATE`).
-       - Nếu `HIGH_RISK`, hoặc `UNCERTAIN`/lỗi/timeout (`sos_ai_confirm_timeout_action == 'SEND_TO_PSYCHOLOGIST'`): tự tìm/tạo hồ sơ độc lập đang mở (`psychology_cases`), chuyển `session.visibility = 'SOS_ESCALATED'`, **trong cùng một transaction** ghi `notifications` (`HIGH_SOS`) và `email_outbox` (`SOS_ALERT`) rồi kích hoạt Celery task gửi In-app + Email khẩn (chỉ link đăng nhập) cho TLV chính (**Outbox**: nếu task mất do Redis/worker restart, `dispatch_email_outbox` mỗi 1 phút sẽ gửi lại; gửi idempotent nhờ cờ `primary_email_sent`), và trả SSE `event: sos_confirmation_result` (`SOS_ESCALATED`, `retractable: false`).
-   - **Nếu không khớp Nhóm 1:** lưu tin nhắn người dùng, gọi `llm_provider.stream_counseling_reply(...)` stream từng chunk về trình duyệt qua SSE `event: message_delta`, sau khi hoàn tất lưu phản hồi AI (mã hóa AES-256-GCM) và tăng `message_count`.
+### 5.2. Pipeline cho Tin nhắn Chat AI có Sơ lọc SOS (`D39`, `D42`)
+1. Người dùng gửi `POST /api/v1/chat/sessions/:id/messages` kèm `Idempotency-Key` (dùng làm `client_key`).
+2. **Giao dịch ngắn, không giữ kết nối DB trong lúc chờ AI:** khóa hàng phiên → `scan_text(content, channel="AI_CHAT")` ($<200$ms) → kiểm tra trạng thái (`SUBMITTED` → `ERR-CHAT-005`; `reply_expires_at` còn hạn hoặc đang `SOS_PENDING_CONFIRM` → `ERR-CHAT-006`) → kiểm tra `message_count < 50` **sau** bước lọc (`D42`: dính Nhóm 1 thì bỏ qua giới hạn) → lưu tin nhắn đã mã hóa (gặp lại cùng `client_key` thì không lưu lại, dùng tin cũ) → đặt `reply_expires_at`.
+3. **Việc gọi AI chạy trong tác vụ nền tách khỏi kết nối** (đóng tab thì câu trả lời vẫn được lưu và SOS vẫn chạy), kết quả đẩy về luồng SSE nếu còn kết nối:
+   - **Không khớp Nhóm 1:** `llm_provider.stream_reply(...)` stream từng chunk qua `event: message_delta`; xong thì lưu phản hồi (mã hóa AES-256-GCM), tăng `message_count`, xóa `reply_expires_at`, gửi `message_done`. AI lỗi/bị chặn: gửi `event: reply_failed` (kèm đường dây nóng), xóa `reply_expires_at`; nhân viên gửi lại cùng `Idempotency-Key` để thử lại (đã có câu trả lời thì phát lại, chưa có thì sinh lại).
+   - **Khớp Nhóm 1:** đặt `session.visibility = 'SOS_PENDING_CONFIRM'` (hoặc giữ `SOS_ESCALATED` nếu đã leo thang trước đó — ca mới chờ AI, `D41`), tạo `sos_escalations (state='PENDING_AI_CONFIRM')`, **đẩy ngay** `event: sos_triggered` kèm hotline 115 / Ngày Mai; gọi `llm_provider.classify_risk(history)` (timeout 10 giây, Structured JSON Output) rồi **chốt kết quả trong một transaction**:
+     - `LOW_RISK` (`D43`): trả `session.visibility = 'PRIVATE'`, **xóa bản ghi `sos_escalations`**, đặt lại `triggered_sos` của tin nhắn, ghi `anonymized_stat_events ('SOS_KEYWORD_DISMISSED')` không có mã băm nhân viên/phòng ban, không Audit Log; gửi `sos_confirmation_result` (`PRIVATE`).
+     - `HIGH_RISK`, hoặc `UNCERTAIN`/lỗi/quá hạn/bị chặn (`sos_ai_confirm_timeout_action == 'SEND_TO_PSYCHOLOGIST'`, `ai_risk_level = TIMEOUT_FALLBACK`): tìm/mở hồ sơ độc lập đang mở qua `cases/clinical.py`, chuyển `session.visibility = 'SOS_ESCALATED'`, `state = 'SENT_PRIMARY'`, đặt `level_started_at = now`, **trong cùng transaction** ghi `notifications` (`HIGH_SOS`), `email_outbox` (`SOS_ALERT`, `priority = 10`) và Audit Log, rồi gửi `sos_confirmation_result` (`SOS_ESCALATED`, `retractable: false`). Outbox: nếu task mất do Redis/worker restart, `dispatch_email_outbox` mỗi 1 phút gửi lại, email SOS đi trước mọi email khác.
+   - **API chết trước khi chốt:** `tick_sos_escalations` (mỗi phút) nhặt ca `PENDING_AI_CONFIRM` quá 30 giây và áp dụng hành động quá hạn (xem 4.2).
+4. **Phiên `SOS_ESCALATED` vẫn nhắn tiếp được:** tin mới hiện cho Tâm lý viên trong hồ sơ, không gửi thêm email. Nếu tin mới lại dính Nhóm 1 và ca trước **đã kết luận** thì tạo ca mới (`D41`); nếu ca trước chưa kết luận thì không tạo ca thứ hai.
+
+### 5.3. Pipeline cho Câu mở Tự đánh giá (`D40`)
+1. `PUT /api/v1/assessments/open-answers/{position}` khi nhân viên rời ô nhập: `scan_text(content, channel="ASSESSMENT")`.
+2. Không khớp: **không lưu gì**, trả `{ sosTriggered: false }`.
+3. Khớp: lưu `assessment_submissions (status='DRAFT', sos_answer_encrypted=...)` (tối đa một nháp cho mỗi nhân viên), tạo `sos_escalations (assessment_id=..., state='PENDING_AI_CONFIRM')`, trả khối SOS ngay và chạy `classify_risk` ở nền với cùng luật chốt kết quả như mục 5.2 (`LOW_RISK` xóa bản ghi ca và xóa nháp).
+4. `POST /api/v1/assessments` (nộp bài): có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó (`status='SUBMITTED'`, gắn `case_id`), không tạo ca trùng; câu đã kích hoạt SOS giữ ở `sos_answer_encrypted` dù nhân viên sửa lại.
 
 ---
 
@@ -754,7 +780,7 @@ class ImageGenerationProvider(Protocol):
 
 ```text
 psychological-support-system/
-├── docs/                                # Toàn bộ đặc tả v1.5 (01..10 + openapi.yaml)
+├── docs/                                # Toàn bộ đặc tả v1.6 (01..10 + openapi.yaml)
 ├── infra/
 │   ├── nginx/nginx.conf                 # Reverse proxy Same-Origin (SSE và TLS thêm ở mốc sau)
 │   ├── postgres/01-roles.sh             # Tạo ba role DB khi khởi tạo
@@ -773,11 +799,17 @@ psychological-support-system/
 │   │   │   ├── audit/
 │   │   │   ├── configuration/
 │   │   │   ├── notifications/
+│   │   │   ├── ai/                      # LLMProvider: GeminiProvider, FakeProvider (M2)
 │   │   │   ├── identity/
 │   │   │   ├── organization/
-│   │   │   ├── cases/
+│   │   │   ├── cases/                   # có thêm clinical.py: cửa riêng cho safety/chat/assessment (M2)
+│   │   │   ├── analytics/               # Ghi sự kiện thống kê ẩn danh (M2)
+│   │   │   ├── safety/                  # Ca SOS, đồng hồ leo thang, bộ lọc từ cấm (M2)
+│   │   │   ├── chat/                    # Phiên chat AI, SSE (M2)
+│   │   │   ├── assessment/              # Tự đánh giá, nháp SOS (M2)
 │   │   │   └── workforce/
 │   │   └── workers/                     # Celery app, Beat schedule, task vỏ mỏng
+│   ├── evals/                           # Bộ đánh giá AI với model thật (chạy tay, không vào CI)
 │   └── tests/                           # Unit, tích hợp, phân quyền, contract
 └── frontend/                            # Next.js App Router (TypeScript + Tailwind CSS)
     └── src/

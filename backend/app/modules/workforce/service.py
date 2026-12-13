@@ -28,6 +28,7 @@ from app.modules.organization.public import (
     replace_scopes,
     scopes_of,
 )
+from app.modules.safety.public import SosService
 from app.modules.workforce.schemas import (
     AdminUser,
     CreateUser,
@@ -54,8 +55,11 @@ class WorkforceService:
     động, rồi tới phòng ban. Giữ đúng thứ tự này thì hai thao tác cùng lúc không khóa chéo nhau.
     """
 
-    def __init__(self, accounts: Accounts, views: AccountViews, clock: Clock) -> None:
+    def __init__(
+        self, accounts: Accounts, views: AccountViews, clock: Clock, sos: SosService
+    ) -> None:
         self._accounts = accounts
+        self._sos = sos
         self._views = views
         self._clock = clock
 
@@ -204,6 +208,7 @@ class WorkforceService:
             if account.role is Role.PSYCHOLOGIST and (
                 await self._accounts.has_assigned_employees(db, user_id)
                 or await cases.is_responsible(db, user_id)
+                or await self._sos.has_unfinished_for(db, user_id)
             ):
                 raise AppError(ErrorCode.AUTH_006)
             account = await self._accounts.deactivate(db, user_id)

@@ -11,6 +11,7 @@ from app.container import Container, build_container
 from app.core.config import get_settings
 from app.core.schemas import Email
 from app.modules.configuration.public import seed_defaults
+from app.modules.safety.public import seed_keywords
 from app.modules.workforce.public import AdminExistsError, bootstrap_admin
 
 cli = typer.Typer(no_args_is_help=True, add_completion=False)
@@ -29,11 +30,12 @@ def _run[T](job: Callable[[Container], Awaitable[T]]) -> T:
 
 @cli.command()
 def seed() -> None:
-    """Nạp tham số vận hành và đường dây nóng mặc định còn thiếu. Chạy lại nhiều lần được."""
+    """Nạp tham số, đường dây nóng, câu hỏi mẫu, từ khóa mặc định còn thiếu. Chạy lại được."""
 
     async def job(container: Container) -> None:
         async with container.session_factory() as db:
             await seed_defaults(db)
+            await seed_keywords(db)
 
     _run(job)
     typer.echo("Đã nạp dữ liệu khởi tạo.")

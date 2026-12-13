@@ -1,0 +1,18 @@
+from app.core.config import AiBackend, AppEnv, Settings
+from app.core.logging import get_logger
+from app.modules.ai.fake import FakeProvider
+from app.modules.ai.gemini import GeminiProvider
+from app.modules.ai.provider import LLMProvider
+
+log = get_logger(__name__)
+
+
+def build_provider(settings: Settings) -> LLMProvider:
+    if settings.ai_backend is AiBackend.FAKE:
+        return FakeProvider()
+    if settings.ai_backend is AiBackend.GEMINI_API and settings.app_env is AppEnv.PRODUCTION:
+        # `Settings` đã chặn trường hợp này ở production; giữ ở đây như lớp phòng thủ thứ hai.
+        raise RuntimeError("Production bắt buộc dùng Vertex AI.")
+    if settings.ai_backend is AiBackend.GEMINI_API:
+        log.warning("ai_backend_gemini_api", extra={"note": "chỉ dùng với dữ liệu giả"})
+    return GeminiProvider(settings)

@@ -9,7 +9,7 @@ Chào mừng đến với kho tài liệu đặc tả chính thức của dự �
 | Thuộc tính | Thông tin |
 |---|---|
 | **Tên dự án** | WorkWell — Workplace Psychological Support System |
-| **Phiên bản** | `v1.5` (D31–D38: một vai trò mỗi tài khoản, phạm vi toàn công ty, Tiếp nhận ca SOS, bộ lọc từ cấm phân biệt dấu, kiến trúc backend & quy ước API; kế thừa v1.4 — rà soát tech stack — bỏ MinIO, Vertex AI Zero-Retention, Outbox SOS, cập nhật căn cứ pháp lý) |
+| **Phiên bản** | `v1.6` (D39–D46: SOS chỉ bằng từ khóa Nhóm 1, SOS trong Tự đánh giá, đồng hồ leo thang theo từng cấp, chuyển giao ca SOS, cấu hình AI ở biến môi trường; kế thừa v1.5 — D31–D38: một vai trò mỗi tài khoản, phạm vi toàn công ty, Tiếp nhận ca SOS, bộ lọc từ cấm phân biệt dấu, kiến trúc backend & quy ước API; kế thừa v1.4 — rà soát tech stack — bỏ MinIO, Vertex AI Zero-Retention, Outbox SOS, cập nhật căn cứ pháp lý) |
 | **Ngày lập** | 12/12/2026 |
 | **Vai trò biên soạn** | Senior Business Analyst / Solutions Architect |
 | **Mô hình triển khai** | Single-Tenant (100–500 nhân sự) · Nginx + Next.js (TS) + FastAPI (Python) + PostgreSQL + Redis (AOF)/Celery (Outbox) · Google Vertex AI (Gemini, Zero-Retention) |

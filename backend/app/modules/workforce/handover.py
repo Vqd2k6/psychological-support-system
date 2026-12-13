@@ -10,13 +10,15 @@ from app.core.errors import AppError, Detail, ErrorCode
 from app.modules.audit.public import AuditAction, record
 from app.modules.cases import public as cases
 from app.modules.identity.public import Account, Accounts
+from app.modules.safety.public import SosService
 from app.modules.workforce.schemas import HandoverRequest, HandoverResult
 from app.modules.workforce.service import is_active_psychologist
 
 
 class HandoverService:
-    def __init__(self, accounts: Accounts) -> None:
+    def __init__(self, accounts: Accounts, sos: SosService) -> None:
         self._accounts = accounts
+        self._sos = sos
 
     async def hand_over(
         self, db: AsyncSession, actor: Principal, body: HandoverRequest
@@ -30,6 +32,8 @@ class HandoverService:
             _require_all_found(employees, body)
             assignments = _plan(employees, body)
             await self._accounts.assign_psychologists(db, assignments)
+            # Ca SOS đang chạy của những nhân viên này đi theo người mới (D45).
+            await self._sos.reroute(db, [e.id for e in employees])
 
             primary_ids = [e.id for e in employees if _moves(e, body)[0]]
             if body.assignment != "BACKUP":

@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from app.container import Container
 from app.core.config import Settings
 from app.main import create_app
-from tests.spec import ANY_OPERATION, API, MILESTONE_1, operations, resolve
+from tests.spec import ANY_OPERATION, API, MILESTONES, operations, resolve
 
 
 @pytest.fixture(scope="module")
@@ -29,14 +29,14 @@ def _documented() -> dict[str, tuple[str, str, dict[str, Any]]]:
     return {op["operationId"]: (method, path, op) for (method, path), op in operations().items()}
 
 
-def test_every_milestone_1_operation_exists_and_nothing_else(generated: dict[str, Any]) -> None:
+def test_every_milestone_operation_exists_and_nothing_else(generated: dict[str, Any]) -> None:
     implemented = _operations(generated)
-    assert implemented.keys() == MILESTONE_1
+    assert implemented.keys() == MILESTONES
     for name, (method, path, _) in implemented.items():
         assert (method, path) == _documented()[name][:2], name
 
 
-@pytest.mark.parametrize("name", sorted(MILESTONE_1))
+@pytest.mark.parametrize("name", sorted(MILESTONES))
 def test_operation_matches_docs(generated: dict[str, Any], name: str) -> None:
     ours, theirs = _operations(generated)[name][2], _documented()[name][2]
     assert set(ours["responses"]) - ANY_OPERATION == set(theirs["responses"]) - ANY_OPERATION

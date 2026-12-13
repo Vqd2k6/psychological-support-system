@@ -16,6 +16,7 @@ from fastapi import FastAPI
 
 from app.container import Container
 from app.core.auth import CSRF_COOKIE, CSRF_HEADER, SESSION_COOKIE, Role
+from app.modules.ai.public import FakeProvider
 from app.modules.identity.models import User
 from app.modules.identity.types import UserStatus
 from app.modules.notifications.public import dispatch_outbox
@@ -30,17 +31,28 @@ ROOT = Path(__file__).parents[1]
 
 
 class FakeClock:
+    """Đồng hồ giả: chạy theo giờ thật cộng độ lệch, hoặc đứng yên ở một thời điểm (`freeze`)."""
+
     def __init__(self) -> None:
         self.reset()
 
     def reset(self) -> None:
         self._offset = timedelta()
+        self._frozen: datetime | None = None
+
+    def freeze(self, moment: datetime) -> None:
+        """Đứng yên tại `moment` (có múi giờ) để thử đúng ranh giới phút."""
+        self._frozen = moment
 
     def advance(self, **kwargs: float) -> None:
-        self._offset += timedelta(**kwargs)
+        delta = timedelta(**kwargs)
+        if self._frozen is not None:
+            self._frozen += delta
+        else:
+            self._offset += delta
 
     def now(self) -> datetime:
-        return datetime.now(UTC) + self._offset
+        return self._frozen or datetime.now(UTC) + self._offset
 
 
 @dataclass(frozen=True)
@@ -137,6 +149,12 @@ class World:
         self.app, self.container, self.clock, self.database = app, container, clock, database
         self.mailbox = Mailbox()
         self._clients: list[Api] = []
+
+    @property
+    def ai(self) -> FakeProvider:
+        provider = self.container.ai
+        assert isinstance(provider, FakeProvider)
+        return provider
 
     async def close(self) -> None:
         for client in self._clients:

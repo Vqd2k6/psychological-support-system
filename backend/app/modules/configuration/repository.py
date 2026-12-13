@@ -7,10 +7,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import fetch_one
 from app.core.pagination import Page, PageQuery, fetch_page, order_by
-from app.modules.configuration.models import SosHotline, SystemConfig
+from app.modules.configuration.models import QuickPrompt, SosHotline, SystemConfig
 
 _CONFIG_SORT = {"key": SystemConfig.config_key, "updatedAt": SystemConfig.updated_at}
 _HOTLINE_SORT = {"sortOrder": SosHotline.sort_order, "label": SosHotline.label}
+
+
+async def list_quick_prompts(
+    db: AsyncSession, page: PageQuery, *, is_active: bool | None
+) -> Page[QuickPrompt]:
+    query = select(QuickPrompt).order_by(QuickPrompt.sort_order, QuickPrompt.id)
+    if is_active is not None:
+        query = query.where(QuickPrompt.is_active == is_active)
+    return await fetch_page(db, query, page)
+
+
+async def get_quick_prompt(db: AsyncSession, prompt_id: UUID) -> QuickPrompt | None:
+    query = select(QuickPrompt).where(QuickPrompt.id == prompt_id).with_for_update()
+    return await fetch_one(db, query.execution_options(populate_existing=True))
+
+
+async def has_quick_prompts(db: AsyncSession) -> bool:
+    return bool(await db.scalar(select(func.count()).select_from(QuickPrompt)))
 
 
 async def list_configs(db: AsyncSession, page: PageQuery, sort: str) -> Page[SystemConfig]:

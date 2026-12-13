@@ -1,6 +1,6 @@
 # 03. Đặc tả Yêu cầu Chức năng (SRS) — Các Phân hệ Chính
 
-> **Mã tài liệu:** `WW-SRS-03` | **Phiên bản:** `1.5` *(đồng bộ D1–D38 — Đã khóa tham số SOS, ngưỡng khóa báo cáo, retention 24 tháng cho metadata SOS & stack Next.js/FastAPI)* | **Liên kết:** [← 02. Quy trình Nghiệp vụ](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) · [Mục lục](./README.md) · [04. SRS Trợ lý AI & An toàn →](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)
+> **Mã tài liệu:** `WW-SRS-03` | **Phiên bản:** `1.6` *(đồng bộ D1–D46 — Đã khóa tham số SOS, ngưỡng khóa báo cáo, retention 24 tháng cho metadata SOS & stack Next.js/FastAPI)* | **Liên kết:** [← 02. Quy trình Nghiệp vụ](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) · [Mục lục](./README.md) · [04. SRS Trợ lý AI & An toàn →](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)
 
 Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân hệ lõi: **Xác thực (`FR-AUTH`)**, **Hỗ trợ khẩn cấp (`FR-SOS`)**, **Cổng Nhân viên (`FR-EMP`)**, **Cổng Tâm lý viên (`FR-PSY`)**, **Cổng Quản lý — Dashboard (`FR-MGR`)**, **Cổng Quản trị (`FR-ADM`)** và **Hệ thống Thông báo (`FR-NOTIF`)**.
 
@@ -32,8 +32,8 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 - **Nội dung bắt buộc trong Khối "Bảo mật và sử dụng thông tin":**
   1. Mã mời gắn duy nhất với email cá nhân và chỉ sử dụng 1 lần.
-  2. Phiên chat AI lưu nội bộ chỉ cá nhân nhân viên xem và có quyền xóa vĩnh viễn; Tâm lý viên phụ trách chỉ nhận được cuộc trò chuyện/bài đánh giá khi nhân viên chủ động bấm Gửi/Nộp bài.
-  3. **Ngoại lệ an toàn khẩn cấp (Bắt buộc công bố rõ):** Nếu nội dung trò chuyện AI xuất hiện dấu hiệu nguy cơ tự hại hoặc mất an toàn nghiêm trọng (Nhóm 1), hệ thống tạm dừng hội thoại, **hiển thị ngay** đường dây hỗ trợ khẩn cấp; sau khi **AI xác nhận ngữ cảnh có rủi ro cao**, hệ thống **tự động chuyển toàn bộ đoạn chat phiên đó kèm cảnh báo tới Tâm lý viên phụ trách** (và Tâm lý viên dự phòng nếu người chính chưa mở). Việc này **không thể thu hồi**. Hệ thống **không theo dõi 24/7**: nếu xảy ra ngoài giờ làm việc, Tâm lý viên sẽ phản hồi vào giờ làm việc kế tiếp.
+  2. Phiên chat AI lưu nội bộ chỉ cá nhân nhân viên xem và có quyền xóa vĩnh viễn; Tâm lý viên phụ trách chỉ nhận được cuộc trò chuyện khi nhân viên chủ động bấm Gửi, và chỉ nhận được bài tự đánh giá khi nhân viên bấm Nộp bài — **trừ ngoại lệ an toàn khẩn cấp ở mục 3** (áp dụng cả cho câu trả lời mở của bài tự đánh giá, kể cả khi bạn chưa nộp bài; `D40`).
+  3. **Ngoại lệ an toàn khẩn cấp (Bắt buộc công bố rõ):** Nếu nội dung trò chuyện AI **hoặc câu trả lời mở của bài tự đánh giá** chứa từ ngữ về nguy cơ tự hại hoặc mất an toàn nghiêm trọng (Nhóm 1), hệ thống tạm dừng, **hiển thị ngay** đường dây hỗ trợ khẩn cấp (hệ thống nhận diện bằng từ khóa, nên có thể bỏ sót cách diễn đạt gián tiếp — vì vậy hãy gọi 115 hoặc Đường dây nóng Ngày Mai nếu bạn đang gặp nguy hiểm; `RK-07`); sau khi **AI xác nhận ngữ cảnh có rủi ro cao**, hệ thống **tự động chuyển toàn bộ đoạn chat phiên đó kèm cảnh báo tới Tâm lý viên phụ trách** (và Tâm lý viên dự phòng nếu người chính chưa mở). Việc này **không thể thu hồi**. Hệ thống **không theo dõi 24/7**: nếu xảy ra ngoài giờ làm việc, Tâm lý viên sẽ phản hồi vào giờ làm việc kế tiếp.
   4. **Tâm lý viên chính và dự phòng:** Bạn có một Tâm lý viên chính (và một Tâm lý viên dự phòng được hiển thị tên). Tâm lý viên dự phòng **chỉ** thấy phiên khẩn cấp được định tuyến cho mình, trừ khi công ty chính thức chuyển giao.
   5. Quản trị/Quản lý tuyệt đối không xem được nội dung trò chuyện hay danh tính cá nhân; Quản trị chỉ nhận thông báo **không nội dung** khi có ca khẩn chưa xử lý; mọi dữ liệu tâm lý không được dùng làm căn cứ đánh giá hay kỷ luật nhân sự.
   6. **Trợ lý AI dùng dịch vụ mô hình ngôn ngữ bên ngoài** với cam kết không lưu và không dùng nội dung hội thoại để huấn luyện.
@@ -69,28 +69,33 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 ### `FR-SOS-02`: Xác nhận Ngữ cảnh bằng AI trước khi Gửi cho Tâm lý viên (D2)
 - **Bối cảnh:** Từ khóa Nhóm 1 chỉ là bước **sơ lọc**; câu nói thông tục (VD: *"deadline này làm tôi muốn chết quách đi"*) có thể khớp từ khóa nhưng không phải nguy cơ thật. Vì việc gửi chat cho Tâm lý viên là **không thể thu hồi**, hệ thống phải xác nhận ngữ cảnh trước khi gửi.
 - **Luồng:**
-  1. Khớp từ khóa Nhóm 1 -> ngay lập tức khóa ô nhập, hiện khối SOS (`FR-SOS-01`); phiên chuyển `SOS_PENDING_CONFIRM`; tạo `SOS_ESCALATION` (`PENDING_AI_CONFIRM`).
+  1. Khớp từ khóa Nhóm 1 (**chỉ từ khóa mới kích hoạt SOS**, `D39`) -> ngay lập tức khóa ô nhập, hiện khối SOS (`FR-SOS-01`); phiên chuyển `SOS_PENDING_CONFIRM`; tạo `SOS_ESCALATION` (`PENDING_AI_CONFIRM`). Với câu mở của Tự đánh giá (`D40`): lưu nháp mã hóa và chạy cùng quy trình, kể cả khi chưa nộp bài.
   2. **Bộ phân loại AI** đánh giá ngữ cảnh (toàn bộ phiên chat) và trả mức: `HIGH_RISK` / `LOW_RISK` / `UNCERTAIN`.
   3. `HIGH_RISK` -> `SOS_ESCALATED`, gửi toàn bộ phiên + In-app + Email khẩn (chỉ link, D14) tới TLV chính; bắt đầu đồng hồ leo thang (`FR-SOS-03`).
-  4. `LOW_RISK` -> phiên trả về `PRIVATE`, **không gửi** cho TLV; ghi sự kiện ẩn danh `SOS_KEYWORD_DISMISSED` (không nội dung) để cải tiến bộ lọc; nhân viên vẫn thấy khối SOS và có thể tiếp tục chat.
-  5. `UNCERTAIN` hoặc AI lỗi/quá hạn: áp dụng `sos_ai_confirm_timeout_action` (**đã chốt mặc định `SEND_TO_PSYCHOLOGIST`** — ưu tiên an toàn tính mạng, `D23`).
+  4. `LOW_RISK` (`D43`) -> phiên trả về `PRIVATE` (câu nháp của Tự đánh giá bị xóa), **không gửi** cho TLV; **xóa bản ghi ca**, chỉ tăng bộ đếm ẩn danh `SOS_KEYWORD_DISMISSED` (không nội dung, không mã băm nhân viên/phòng ban, không Audit Log); nhân viên vẫn thấy khối SOS và có thể tiếp tục chat.
+  5. `UNCERTAIN` hoặc AI lỗi/quá hạn/bị nhà cung cấp chặn nội dung: áp dụng `sos_ai_confirm_timeout_action` (**đã chốt mặc định `SEND_TO_PSYCHOLOGIST`** — ưu tiên an toàn tính mạng, `D23`). Việc xác nhận chạy nền (đóng tab không làm mất ca); ca chờ quá 30 giây thì tác vụ định kỳ áp dụng hành động này.
+  6. Ca đã kết luận (`ACKNOWLEDGED`) mà phiên lại dính Nhóm 1 -> tạo **ca mới** (`D41`).
 - **Quy tắc:** Khối SOS cho nhân viên **luôn** hiện ngay khi khớp từ khóa, không phụ thuộc kết quả AI. Mọi quyết định của AI (mức rủi ro, thời điểm) ghi Audit Log, **không ghi lại nội dung chat vào log**.
 - **Tiêu chí nghiệm thu:**
-  - [ ] Từ khóa + ngữ cảnh lành tính -> không có bản ghi `SOS_ESCALATED`, không có email gửi TLV.
+  - [ ] Từ khóa + ngữ cảnh lành tính -> không còn bản ghi ca nào chỉ ra nhân viên, không có email gửi TLV.
+  - [ ] Ngắt kết nối ngay sau khi hiện khối SOS -> ca vẫn được xử lý và gửi.
   - [ ] Ca `HIGH_RISK` -> TLV chính nhận In-app + Email khẩn trong < 10 giây kể từ lúc xác nhận.
   - [ ] AI lỗi -> áp dụng đúng `sos_ai_confirm_timeout_action`.
 
 ### `FR-SOS-03`: Leo thang Ca SOS chưa được Tiếp nhận (D3, D5, D32)
 - **Đồng hồ leo thang tính theo giờ làm việc (`D23`):** `working_hours` mặc định **Thứ 2 – Thứ 6 (`08:00–12:00` & `13:30–17:30` giờ VN `UTC+7`)**, cấu hình được; **X = 30 phút** làm việc (cấu hình được).
-- **Bước 1 — TLV chính:** nhận ngay In-app + Email khẩn (Email gửi ngay cả ngoài giờ; **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi phiên SOS**, các tin nhắn tiếp theo trong cùng phiên chỉ cập nhật real-time vào hồ sơ + In-app — D19).
+- **Mỗi cấp có đồng hồ riêng (`D44`):** X phút làm việc tính từ mốc bắt đầu của cấp đó. Người ở cấp đang vắng (`is_absent`) bị bỏ qua; cả hai Tâm lý viên cùng vắng -> báo Quản trị ngay, kể cả ngoài giờ.
+- **Bước 1 — TLV chính:** nhận ngay In-app + Email khẩn (Email gửi ngay cả ngoài giờ, ưu tiên trước mọi email khác; **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi ca SOS**, các tin nhắn tiếp theo trong cùng phiên chỉ hiện trong hồ sơ — D19).
 - **Bước 2 — TLV dự phòng:** nếu TLV chính chưa **tiếp nhận** sau X phút làm việc (hoặc TLV chính `is_absent = true`) -> gửi cho TLV dự phòng (tối đa 01 Email khẩn), `SOS_ESCALATION.state = PRIMARY_ESCALATED`. TLV dự phòng **chỉ** thấy đúng phiên SOS này và thông tin liên hệ khẩn (SĐT/Email) của nhân viên đó (`FR-PSY-01`, D17).
 - **Bước 3 — Quản trị (không nội dung):** nếu vẫn chưa ai tiếp nhận sau thêm X phút làm việc -> `ADMIN_NOTIFIED`: thông báo không nội dung cho Quản trị (`FR-ADM-01`).
-- **Bước 4 — Tiếp nhận (D32):** TLV chính hoặc dự phòng bấm **"Tiếp nhận"** -> `ACCEPTED`, **dừng đồng hồ leo thang**, người còn lại thấy ca đã có người nhận. Chỉ mở trang xem mà không bấm thì đồng hồ **không** dừng. Banner đỏ vẫn giữ.
+- **Bước 4 — Tiếp nhận (D32):** TLV chính hoặc dự phòng bấm **"Tiếp nhận"** -> `ACCEPTED`, **dừng đồng hồ leo thang**, người còn lại thấy ca đã có người nhận (hai người bấm cùng lúc: một người được, người kia nhận `ERR-SOS-001`). Gửi kết luận (`PUT .../outcome`) bao hàm tiếp nhận. Chỉ mở trang xem mà không bấm thì đồng hồ **không** dừng. Banner đỏ vẫn giữ.
 - **Bước 5 — Xác nhận kiểm tra SOS bởi Tâm lý viên (D19):** Sau khi kiểm tra phiên `SOS_ESCALATED`, TLV bắt buộc chọn **"Xác nhận kiểm tra SOS"** với 1 trong 2 kết quả:
   - `CONFIRMED_RISK`: Xác nhận có nguy cơ thực tế (đã/đang liên hệ trực tiếp qua SĐT/Email của nhân viên; giữ tính vào chỉ số SOS trên Dashboard Quản lý).
   - `FALSE_POSITIVE`: Dương tính giả / Không có nguy cơ tự hại (**loại trừ khỏi số liệu SOS thực tế** trên Dashboard Quản lý).
   - Có kết luận thì ca chuyển `ACKNOWLEDGED` và banner đỏ tắt.
 - **Ngoài giờ làm việc:** đồng hồ tạm dừng và chạy tiếp từ đầu ca kế tiếp; email SOS gửi ngay tại thời điểm xác nhận.
+- **Chuyển giao (`D45`):** ca chưa kết luận đi theo Tâm lý viên mới, gửi cảnh báo lại, tính lại đồng hồ; người cũ mất quyền xem. Không khóa được tài khoản Tâm lý viên còn ca chưa kết luận.
+- **Phạm vi xem:** TLV chính xem ca từ lúc được gửi; TLV dự phòng chỉ từ lúc leo thang tới mình cho tới khi ca có kết luận; Quản trị chỉ thấy trạng thái, thời gian chờ và tên hai Tâm lý viên (không có gì về nhân viên).
 - **Rủi ro đã chấp nhận (ghi trong BRD):** ngoài giờ làm việc có thể không ai đọc ca SOS tới đầu ca kế tiếp; khối SOS cho nhân viên bù đắp bằng đường dây nóng 115/Ngày Mai và thông điệp trung thực về thời điểm phản hồi.
 - **Tiêu chí nghiệm thu:**
   - [ ] Mô phỏng quá hạn X trong giờ -> đúng thứ tự chính -> dự phòng -> Quản trị.
@@ -139,19 +144,19 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 ### `FR-EMP-04`: Cơ chế Ngắt An toàn SOS trong Chat AI
 - Khi tin nhắn của nhân viên dính bất kỳ từ khóa/biến thể nào thuộc **Nhóm 1 (Tự hại / Nguy cơ an toàn)** (bước sơ lọc):
-  1. Tạm khóa ô nhập chat, hiển thị thông điệp dịu dàng và nhúng **ngay** khối **Hỗ trợ trực tiếp (`FR-SOS-01`)** (115, Đường dây nóng Ngày Mai `0963.061.414`) kèm thông điệp thời điểm phản hồi.
+  1. Tạm khóa ô nhập chat (**việc lọc chạy trước giới hạn 50 lượt**, `D42`), hiển thị thông điệp dịu dàng và nhúng **ngay** khối **Hỗ trợ trực tiếp (`FR-SOS-01`)** (115, Đường dây nóng Ngày Mai `0963.061.414`) kèm thông điệp thời điểm phản hồi.
   2. Tự động lưu tin nhắn, chuyển phiên sang `SOS_PENDING_CONFIRM` và chạy **xác nhận ngữ cảnh bằng AI** (`FR-SOS-02`).
-  3. Nếu AI xác nhận `HIGH_RISK` (hoặc `UNCERTAIN` theo cấu hình): chuyển `SOS_ESCALATED`, gửi **toàn bộ đoạn chat phiên đó** kèm cờ **SOS khẩn cấp** tới **Tâm lý viên chính**, phát **In-app real-time** + **Email khẩn (chỉ link đăng nhập)**; leo thang theo `FR-SOS-03`. Nếu `LOW_RISK`: phiên về `PRIVATE`, không gửi.
+  3. Nếu AI xác nhận `HIGH_RISK` (hoặc `UNCERTAIN` theo cấu hình): chuyển `SOS_ESCALATED`, gửi **toàn bộ đoạn chat phiên đó** kèm cờ **SOS khẩn cấp** tới **Tâm lý viên chính**, phát **In-app** + **Email khẩn (chỉ link đăng nhập)**; leo thang theo `FR-SOS-03`. Nếu `LOW_RISK`: phiên về `PRIVATE`, không gửi, xóa bản ghi ca (`D43`).
   4. Hiển thị nút **"Tiếp tục khi bạn thấy an toàn"** để nhân viên có thể mở khóa lại khung chat (trạng thái `SOS_ESCALATED`, nếu đã xác lập, vẫn được giữ nguyên để Tâm lý viên nắm đủ thông tin; không thu hồi được).
 
 ### `FR-EMP-05`: Bài Tự đánh giá Cấu trúc (2 Câu mở + 12 Câu trắc nghiệm)
 - **Khởi chạy:** Nhân viên có thể tự làm định kỳ hoặc mở trực tiếp từ thông báo lời mời trao đổi của Tâm lý viên phụ trách.
 - **Cấu trúc bắt buộc (khớp 100% Prototype & PPT Drive):**
-  - **Màn hình giới thiệu:** Nêu rõ 2 câu mở + 12 câu trắc nghiệm, cơ chế gửi trực tiếp cho Tâm lý viên phụ trách, và quyền bỏ qua / chọn *"Chưa sẵn sàng trả lời"*.
+  - **Màn hình giới thiệu:** Nêu rõ 2 câu mở + 12 câu trắc nghiệm, cơ chế gửi trực tiếp cho Tâm lý viên phụ trách, quyền bỏ qua / chọn *"Chưa sẵn sàng trả lời"*, và lưu ý ngoại lệ an toàn: nếu câu trả lời mở có dấu hiệu nguy hiểm thì hệ thống hiện hỗ trợ khẩn cấp và có thể chuyển nội dung cho Tâm lý viên phụ trách ngay, kể cả khi chưa nộp bài (`D40`).
   - **Phần 1 — 2 Câu hỏi mở:**
     1. *"Nếu nhìn lại vài tuần gần đây, bạn thấy điều gì đã thay đổi trong cách mình làm việc?"*
     2. *"Nếu được thay đổi một điều để công việc dễ xoay xở hơn, bạn muốn bắt đầu từ đâu?"*
-    - Validation: Tối đa 2.000 ký tự/câu; có nút **"Bỏ qua câu này"**; đi qua bộ lọc từ khóa Nhóm 1 (kích hoạt SOS nếu dính).
+    - Validation: Tối đa 2.000 ký tự/câu; có nút **"Bỏ qua câu này"**; đi qua bộ lọc từ khóa Nhóm 1 khi rời ô nhập (kích hoạt SOS ngay nếu dính, **kể cả khi chưa nộp bài**, `D40`: gọi `PUT /assessments/open-answers/{position}`; không dính thì không lưu gì).
   - **Phần 2 — 12 Câu trắc nghiệm** (chi tiết danh sách 12 câu thuộc 7 nhóm chủ đề tại [04_SRS_Tro_Ly_AI_Va_An_Toan.md](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)):
     - 7 phương án chọn đơn (radio): `Rất không đồng ý`, `Không đồng ý`, `Phân vân`, `Đồng ý`, `Rất đồng ý`, `Chưa đủ thông tin hoặc không áp dụng`, `Chưa sẵn sàng trả lời`.
     - Bắt buộc chọn 1 phương án cho mỗi câu trước khi sang câu tiếp theo.
@@ -177,7 +182,8 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 ### `FR-PSY-01`: Bảng điều khiển Chuyên viên (4 Tab + Cảnh báo SOS Ưu tiên)
 - **Phạm vi dữ liệu bất biến:** Toàn bộ số liệu và danh sách trên Bảng điều khiển **chỉ bao gồm các nhân viên mà Tâm lý viên đang đăng nhập là Tâm lý viên chính**.
-- **Chế độ Tâm lý viên dự phòng (D5):** Tâm lý viên dự phòng có thêm một mục **"Ca SOS được định tuyến"** chỉ chứa đúng các phiên SOS đã leo thang tới mình; **không** thấy hồ sơ, bài đánh giá, ghi chú hay lịch sử khác của nhân viên đó. Chỉ khi Quản trị đánh dấu TLV chính vắng/chuyển giao (`FR-ADM-01`) thì dự phòng mới có quyền đầy đủ như TLV chính, và mọi lần nâng quyền ghi Audit Log.
+- **Danh sách ca SOS (kéo từ Milestone 3 lên Milestone 2):** mọi Tâm lý viên có mục **"Ca SOS"** (`GET /psychologist/sos-escalations`) liệt kê ca của mình, kèm chi tiết (tin nhắn, câu mở, tóm tắt, thông tin liên hệ khẩn) và các thao tác **Tiếp nhận** / **Kết luận**. Đọc thông báo (`GET /notifications`, đánh dấu đã đọc) cũng có từ Milestone 2.
+- **Chế độ Tâm lý viên dự phòng (D5):** Tâm lý viên dự phòng có thêm một mục **"Ca SOS được định tuyến"** chỉ chứa đúng các phiên SOS đã leo thang tới mình (từ lúc leo thang cho tới khi ca có kết luận); **không** thấy hồ sơ, bài đánh giá, ghi chú hay lịch sử khác của nhân viên đó. Chỉ khi Quản trị đánh dấu TLV chính vắng/chuyển giao (`FR-ADM-01`) thì dự phòng mới có quyền đầy đủ như TLV chính, và mọi lần nâng quyền ghi Audit Log.
 - **Banner Cảnh báo SOS Khẩn cấp:** Nếu có bất kỳ ca SOS nào chưa có kết luận (`review_outcome IS NULL`), hiển thị banner nổi bật ở đầu màn hình với nút mở nhanh trực tiếp phiên chat đó và nút **"Tiếp nhận"** (D32).
 - **4 Thẻ tổng quan (KPI Cards) & 4 Tab điều hướng:**
   1. **Tổng quan:** 4 thẻ đếm (*Phiên/Bài chờ đọc* — tách rõ số ca SOS nếu có; *Kế hoạch đang thực hiện*; *Kế hoạch đến hạn hoặc quá hạn rà soát*; *Hồ sơ đã lưu trữ*) + Danh sách **Hồ sơ đang phụ trách** (kèm trạng thái mới nhất & bộ lọc/tìm kiếm theo tên/email/trạng thái).
@@ -303,7 +309,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 > **Phạm vi vai trò (D10, D11):** `ADMIN` quản trị tài khoản, phân công Tâm lý viên, phòng ban/Khối, cấu hình hệ thống, tiếp nhận yêu cầu xóa sớm và nhận thông báo **không nội dung** về ca SOS chưa xử lý. `ADMIN` **không** xem được nội dung chat, bài đánh giá, ghi chú chuyên môn, và **không xem Dashboard** (việc của `MANAGER`). Mỗi tài khoản đúng một vai trò (`D33`).
 
 ### `FR-ADM-01`: Giám sát Ca SOS chưa xử lý & Chuyển giao quyền (không nội dung)
-- **Thông báo không nội dung (D3):** Khi cả Tâm lý viên chính và dự phòng chưa tiếp nhận ca SOS sau X phút **giờ làm việc**, Quản trị nhận thông báo In-app (+ Email trung tính) dạng *"Có một ca hỗ trợ khẩn đang chờ xử lý quá thời hạn"* — **không** kèm tên nhân viên, nội dung chat hay mã phiên có thể suy ra danh tính. Quản trị chỉ thấy: số ca chưa xử lý, thời gian chờ, và nút liên hệ/nhắc TLV.
+- **Thông báo không nội dung (D3):** Khi cả Tâm lý viên chính và dự phòng chưa tiếp nhận ca SOS sau X phút **giờ làm việc**, Quản trị nhận thông báo In-app (+ Email trung tính) dạng *"Có một ca hỗ trợ khẩn đang chờ xử lý quá thời hạn"* — **không** kèm tên nhân viên, nội dung chat hay mã phiên có thể suy ra danh tính. Quản trị chỉ thấy (`GET /admin/sos-escalations`): trạng thái, thời gian chờ và **tên hai Tâm lý viên** của ca quá hạn để biết nhắc ai; không có id ca hay id nhân viên (tên hai Tâm lý viên có thể thu hẹp tập ứng viên theo phân công — đánh đổi đã chấp nhận).
 - **Đánh dấu TLV chính vắng mặt / Chuyển giao (D5):** Quản trị có thể đánh dấu `is_absent = true` cho TLV chính (nghỉ phép/nghỉ việc) hoặc thực hiện **Chuyển giao**; khi đó TLV dự phòng được **nâng quyền đầy đủ** trên các hồ sơ của TLV vắng (trước đó chỉ thấy phiên SOS được định tuyến). Mọi lần nâng quyền ghi Audit Log (`actor`, `target`, thời điểm), không ghi nội dung.
 - **Tiêu chí nghiệm thu:**
   - [ ] Quản trị không có API/giao diện nào trả về nội dung chat hoặc danh tính nhân viên của ca SOS.

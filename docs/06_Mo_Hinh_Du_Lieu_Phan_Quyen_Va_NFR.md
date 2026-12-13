@@ -1,6 +1,6 @@
 # 06. Mô hình Dữ liệu, Ma trận Phân quyền & Yêu cầu Phi chức năng (Data Model, RBAC & NFR)
 
-> **Mã tài liệu:** `WW-ARCH-06` | **Phiên bản:** `1.5` *(đã đồng bộ D1–D38: Tech Stack Next.js + FastAPI + PostgreSQL/SQLAlchemy + Redis/Celery Outbox + Google Vertex AI Zero-Retention + Retention SOS 24 tháng)* | **Liên kết:** [← 05. SRS Thư giãn & 6 Trò chơi](./05_SRS_Thu_Gian_Va_Tro_Choi.md) · [Mục lục](./README.md) · [07. Screen Spec & API Contract →](./07_Screen_Spec_Va_API_Contract.md) · [08. Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md)
+> **Mã tài liệu:** `WW-ARCH-06` | **Phiên bản:** `1.6` *(đã đồng bộ D1–D46: Tech Stack Next.js + FastAPI + PostgreSQL/SQLAlchemy + Redis/Celery Outbox + Google Vertex AI Zero-Retention + Retention SOS 24 tháng)* | **Liên kết:** [← 05. SRS Thư giãn & 6 Trò chơi](./05_SRS_Thu_Gian_Va_Tro_Choi.md) · [Mục lục](./README.md) · [07. Screen Spec & API Contract →](./07_Screen_Spec_Va_API_Contract.md) · [08. Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md)
 
 Tài liệu này mô tả **Mô hình Dữ liệu Khái niệm (ERD)**, **Từ điển thực thể cốt lõi**, **Ma trận Phân quyền RBAC & Tường lửa Quyền riêng tư** và toàn bộ **Yêu cầu Phi chức năng (NFR)** làm nền tảng thiết kế kiến trúc kỹ thuật và kiểm thử bảo mật.
 
@@ -58,13 +58,14 @@ erDiagram
     }
     SOS_ESCALATION {
         uuid id PK
-        uuid session_id FK
+        uuid session_id FK "Một trong session_id / assessment_id (D40)"
+        uuid assessment_id FK "Nháp hoặc bài tự đánh giá kích hoạt SOS"
         uuid primary_psychologist_id FK
         uuid backup_psychologist_id FK
-        enum state "PENDING_AI_CONFIRM_DISMISSED_SENT_PRIMARY_ESCALATED_BACKUP_ADMIN_NOTIFIED_ACCEPTED_ACKNOWLEDGED"
+        enum state "PENDING_AI_CONFIRM_SENT_PRIMARY_ESCALATED_BACKUP_ADMIN_NOTIFIED_ACCEPTED_ACKNOWLEDGED (D43: bỏ DISMISSED)"
         enum review_outcome "NULL_CONFIRMED_RISK_FALSE_POSITIVE"
-        boolean primary_email_sent
-        boolean backup_email_sent
+        enum ai_risk_level "HIGH_RISK_UNCERTAIN_TIMEOUT_FALLBACK"
+        timestamp level_started_at "Mốc bắt đầu của cấp hiện tại; đồng hồ tính từ đây (D44)"
         timestamp keyword_matched_at
         timestamp ai_confirmed_at
         timestamp sent_at
@@ -111,6 +112,7 @@ erDiagram
         string title
         enum visibility "PRIVATE_SUBMITTED_SOS_PENDING_CONFIRM_SOS_ESCALATED"
         text ai_signal_summary
+        timestamp reply_expires_at "Khóa 'AI đang trả lời', tự hết hạn (ERR-CHAT-006)"
         timestamp submitted_at
         timestamp reviewed_at
         timestamp created_at
@@ -120,18 +122,21 @@ erDiagram
         uuid session_id FK
         enum sender "EMPLOYEE_AI"
         text content_encrypted
+        string client_key "Idempotency-Key của lượt gửi, chống gửi trùng"
         boolean triggered_sos
         timestamp created_at
     }
     ASSESSMENT_SUBMISSION {
         uuid id PK
         uuid employee_id FK
-        uuid case_id FK
+        uuid case_id FK "NULL khi còn nháp"
+        enum status "DRAFT_SUBMITTED (D40)"
         json open_answers_encrypted
-        json quiz_choices
+        text sos_answer_encrypted "Câu mở đã kích hoạt SOS, giữ riêng dù sửa lại"
+        json quiz_choices "NULL khi còn nháp"
         int not_ready_count
         boolean triggered_sos
-        timestamp submitted_at
+        timestamp submitted_at "NULL khi còn nháp"
         timestamp reviewed_at
     }
     PSYCHOLOGY_CASE {
@@ -297,11 +302,12 @@ erDiagram
         uuid id PK
         uuid department_id FK "Snapshot phòng ban tại thời điểm phát sinh (D20)"
         uuid group_id FK "Snapshot Khối tại thời điểm phát sinh (D20)"
-        string employee_anon_hash
+        string employee_anon_hash "NULL với SOS_KEYWORD_DISMISSED (D43)"
         string case_anon_hash "Phục vụ lấy Phiếu đánh giá mới nhất/hồ sơ trong kỳ (D20)"
-        enum event_type "AI_SESSION_SENT_SOS_CONFIRMED_SOS_FALSE_POS_ASSESSMENT_EVAL_GAME"
+        enum event_type "AI_SESSION_SENT_SOS_CONFIRMED_SOS_FALSE_POS_SOS_KEYWORD_DISMISSED_ASSESSMENT_EVAL_GAME"
         json metadata_codes
-        date event_date
+        date event_date "Chỉ giữ ngày, không giữ giờ phút (so giờ với phiên chat sẽ tìm ra người)"
+        bigint seq "Thứ tự ghi; dùng để thu hồi sự kiện CHAT_SUBMITTED gần nhất"
     }
     BANNED_KEYWORD {
         uuid id PK
@@ -329,7 +335,7 @@ erDiagram
   - Lưu sự kiện phục vụ Dashboard **Quản lý** tách biệt khỏi dữ liệu nội dung chat/hồ sơ.
   - Dùng `employee_anon_hash` (mã băm một chiều theo chu kỳ kỳ thống kê với salt bí mật không thể dịch ngược về `user_id`) để đếm chính xác **Unique Employees** và kiểm tra **k-anonymity (k cấu hình được, mặc định $\ge 5$) cho TỪNG Ô số liệu** (theo `department_id` / `group_id` × nhóm vấn đề × mức độ) mà **không lưu danh tính nhân viên**, đồng thời bảo toàn số đếm ngay cả khi nhân viên bấm xóa vĩnh viễn (`hard delete`) phiên chat nội bộ, khi hồ sơ bị xóa sạch dữ liệu định danh sau 12 tháng Offboarding hoặc khi người nghỉ việc yêu cầu xóa sớm.
   - **Không có chiều phân tích theo từng Tâm lý viên** trong bất kỳ bảng tổng hợp nào (chặn suy ra danh tính qua khối lượng ca của TLV).
-- **`SOS_ESCALATION` (D2, D3, D5):** Quản lý trạng thái ca SOS tách khỏi nội dung chat. Vai trò Quản trị chỉ được đọc các trường **trạng thái và mốc thời gian** (để nhận thông báo không nội dung), tuyệt đối không join sang `AI_CHAT_MESSAGE`.
+- **`SOS_ESCALATION` (D2, D3, D5, D39–D45):** Quản lý trạng thái ca SOS tách khỏi nội dung chat. Vai trò Quản trị chỉ được đọc các trường **trạng thái, mốc thời gian và tên hai Tâm lý viên** (để nhận thông báo không nội dung), tuyệt đối không join sang `AI_CHAT_MESSAGE`. Mỗi phiên hoặc bài có tối đa một ca **chưa kết luận** (index unique một phần, `D41`). Không có cột đếm email hay đồng hồ cộng dồn: số phút làm việc được tính từ `level_started_at` mỗi lần quét (`D44`). `LOW_RISK` xóa bản ghi ca (`D43`).
 - **`ERASURE_REQUEST` (D13):** Quản trị chỉ thấy trạng thái yêu cầu (không thấy nội dung hồ sơ); TLV thực hiện xóa/ẩn danh. Trường `legal_retention_note` chỉ ghi nhận loại dữ liệu được pháp chế xác nhận giữ lại, mặc định rỗng.
 - **`SECRET_GARDEN_FLOWER.author_id` / `SECRET_GARDEN_REPLY.author_id` / `SECRET_GARDEN_REPORT.reporter_id` (D9):** Chỉ dùng cho truy vấn nội bộ trả về tab *"Lịch sử hoa đã trồng"* và *"Hộp thư lời đáp"* của chính nhân viên đang đăng nhập, và để chặn báo cáo trùng. API hái hoa/đọc lời đáp **tuyệt đối không bao giờ chọn (SELECT) hoặc trả về `author_id`**. **Không có vai trò nào (kể cả Quản trị, Quản lý, TLV) có API hoặc giao diện tra ngược tác giả/người báo cáo**; truy xuất chỉ qua quy trình ngoài hệ thống khi có yêu cầu của cơ quan chức năng và phải được khai báo trung thực ở màn hình Đồng thuận bảo mật.
 - **`REPORT_RESTRICTION` (D15):** Khóa quyền Báo cáo tự động, không phát sinh thông báo/cờ cho bất kỳ vai trò nào.
@@ -346,9 +352,10 @@ Ký hiệu: **C** = Tạo (Create), **R** = Xem (Read), **U** = Sửa (Update), 
 |---|---|---|---|---|---|
 | **Phiên Chat AI — Lưu nội bộ (`PRIVATE`)** | **C, R, U, D** *(chỉ của mình; Hard Delete)* | **✕** | **✕** | **✕** | Chỉ chuyển quyền `R` cho TLV nếu nhân viên bấm Gửi hoặc ca SOS được AI xác nhận. |
 | **Phiên Chat AI — Đã gửi (`SUBMITTED`)** | **R** *(Thu hồi nếu TLV chưa đọc)* | **R, U** *(đánh dấu đã đọc — chỉ NV mình là TLV chính)* | **✕** | **✕** | Quản trị/Quản lý không bao giờ thấy nội dung hay danh tính. |
-| **Phiên Chat AI — SOS chờ xác nhận (`SOS_PENDING_CONFIRM`)** | **R** *(vẫn thấy khối SOS; không thu hồi)* | **✕** *(chưa được gửi)* | **✕** | **✕** | Chỉ hệ thống (AI xác nhận ngữ cảnh) mới đổi sang `SOS_ESCALATED` hoặc trả về `PRIVATE`. |
+| **Phiên Chat AI — SOS chờ xác nhận (`SOS_PENDING_CONFIRM`)** | **R** *(vẫn thấy khối SOS; không thu hồi)* | **✕** *(chưa được gửi)* | **✕** | **✕** | Chỉ hệ thống (AI xác nhận ngữ cảnh) mới đổi sang `SOS_ESCALATED` hoặc trả về `PRIVATE`. Quá 30 giây chưa có kết quả thì tác vụ định kỳ áp dụng `sos_ai_confirm_timeout_action`. |
+| **Nháp câu mở Tự đánh giá kích hoạt SOS (`ASSESSMENT_SUBMISSION.status = DRAFT`, `D40`)** | **C, R, U** *(chỉ của mình; xóa khi `LOW_RISK`)* | **R** *(chỉ qua ca SOS được gửi, TLV chính; dự phòng khi đã leo thang)* | **✕** | **✕** | Nộp bài trong 24 giờ thì hoàn tất chính nháp đó, không tạo ca trùng. |
 | **Phiên Chat AI — Khẩn cấp (`SOS_ESCALATED`)** | **R** *(không được thu hồi)* | **R, U** *(TLV chính; **TLV dự phòng** chỉ thấy đúng phiên SOS được định tuyến cho mình)* | **✕** | **✕** | Email SOS chỉ chứa liên kết đăng nhập, không có nội dung/tên (D14). |
-| **Trạng thái ca SOS & thông báo leo thang (`SOS_ESCALATION`)** | **✕** | **R, U** *(ca của mình)* | **R** *(chỉ trạng thái & mốc thời gian, không nội dung/danh tính)* | **✕** | Quản trị nhận thông báo "có ca SOS chưa xử lý" khi cả TLV chính và dự phòng chưa tiếp nhận quá X phút giờ làm việc. |
+| **Trạng thái ca SOS & thông báo leo thang (`SOS_ESCALATION`)** | **✕** | **R, U** *(ca của mình; TLV dự phòng chỉ từ lúc leo thang tới mình cho tới khi có kết luận, `D44`; người cũ mất quyền khi chuyển giao, `D45`)* | **R** *(chỉ trạng thái, thời gian chờ và tên hai TLV; không id ca/nhân viên, không nội dung)* | **✕** | Quản trị nhận thông báo "có ca SOS chưa xử lý" khi cả TLV chính và dự phòng chưa tiếp nhận quá X phút giờ làm việc, hoặc ngay khi cả hai cùng vắng. |
 | **Bài Tự đánh giá (2 mở + 12 trắc nghiệm)** | **C, R** | **R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** | TLV khác không xem được. |
 | **Phiếu Đánh giá chuẩn hóa (chi tiết theo NV)** | **✕** | **C, R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** *(chỉ số liệu gộp ẩn danh)* | Bắt buộc $\ge 1$ phiếu trước khi lưu trữ hồ sơ. |
 | **Lời khuyên & Nhắn nhủ của Tâm lý viên (`PSYCHOLOGIST_ADVICE`, D17)** | **R** *(chỉ của mình, 1 chiều)* | **C, R** *(chỉ NV mình là TLV chính; khóa khi hồ sơ đóng)* | **✕** | **✕** | Không mở chat 1-1 trên web. |
@@ -380,10 +387,10 @@ Ký hiệu: **C** = Tạo (Create), **R** = Xem (Read), **U** = Sửa (Update), 
 | `NFR-SEC-02` | **Bảo vệ mật khẩu & phiên đăng nhập:** Mật khẩu tối thiểu 12 ký tự, băm bằng **Argon2id** (hoặc PBKDF2-HMAC-SHA256 $\ge 180.000$ vòng kèm salt ngẫu nhiên riêng biệt). Cookie phiên đặt cờ `HttpOnly`, `Secure`, `SameSite=Lax/Strict`. Khóa tạm 15 phút sau 5 lần sai mật khẩu. Idle timeout 30 phút (TLV/Quản trị/Quản lý) và 60 phút (Nhân viên). | Kiểm thử xâm nhập (Pentest) Brute-force & Session Hijacking đạt 100%. |
 | `NFR-SEC-03` | **Kiểm soát phân quyền tầng API (Anti-IDOR):** Mọi API truy xuất hồ sơ, phiên chat, bài đánh giá đều bắt buộc xác thực quyền sở hữu (`employee_id == current_user.id` hoặc `primary_psychologist_id == current_user.id`; riêng TLV dự phòng chỉ qua `sos_escalation.backup_psychologist_id == current_user.id` cho đúng phiên SOS được định tuyến) ở tầng server; tuyệt đối không chỉ ẩn trên giao diện. | Automated Security Tests kiểm thử truy cập chéo ID giữa 2 nhân viên, giữa 2 Tâm lý viên, từ TLV dự phòng sang hồ sơ không được định tuyến, và từ Quản trị/Quản lý sang API Chat đều trả `HTTP 403`; phản hồi giống hệt khi hồ sơ không tồn tại. |
 | `NFR-SEC-04` | **Tuân thủ *k-Anonymity theo từng ô* & Zero Free-text (D6):** API Dashboard Quản lý kiểm tra cứng ngưỡng k (mặc định 5, không cho đặt dưới 5) trên **từng ô số liệu** (phòng ban/Khối × nhóm vấn đề × mức độ), không chỉ trên quy mô phòng ban; ô $< k$ trả về "<5" hoặc gộp vào "Khác / Toàn công ty" kèm **ẩn bù (complementary suppression)** — ô ẩn bù hiển thị "Ẩn bảo mật" (không phải "<5") — để chặn suy ra bằng phép trừ giữa các ô. Lọc phòng ban/Khối chỉ cho phép kỳ **Tháng/Quý trùng đúng ranh giới tháng/quý dương lịch** (`from`/`to` không tự do); từ chối kỳ Tuần/Tùy chọn ở cấp này. Ô bị ẩn ở kỳ lớn cũng bị ẩn nhất quán ở kỳ con (xem [08 §4.1](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md)). Chặn phép trừ chéo giữa các kỳ chồng lấn (kỳ ngắn lồng trong kỳ dài). Không có chiều phân tích theo TLV. Lược bỏ mọi trường text tự do trong JSON trả về. | Unit/Integration tests với ô có 1, 2, 3, 4 và 5 nhân viên; test truy vấn Quý 3 trừ tuần cuối; test lọc Tuần + phòng ban bị từ chối; test không tồn tại tham số `psychologist_id` trong API Dashboard. |
-| `NFR-SEC-05` | **Vòng đời Ảnh Sinh trắc học (*Dear Little Me*, `D7`, `D26`, `D27`):** Ảnh upload gốc **không được lưu** (chỉ xử lý trong RAM của request); ảnh kết quả AI được **mã hóa AES-256-GCM và lưu trong Redis với `EXPIRE 900`** (`D29`) — TTL cứng do Redis thực thi, tối đa **15 phút** (`TTL <= 900s`), không để lộ URL công khai (dùng URL ký HMAC hết hạn $\le 15$ phút gắn với `user_id`, xóa ngay khi tải/hủy). Ảnh chỉ được gửi tới **Google Vertex AI (Gemini) với `store=false` và Zero Data Retention theo `D30`, sau khi nhân viên đồng thuận riêng**; gọi qua lớp trừu tượng `ImageGenerationProvider` để chuyển sang mô hình local ở giai đoạn sau. Nhân viên từ chối đồng thuận thì **không phát sinh request** tới nhà cung cấp. Hoàn tất DPIA trước khi bật tính năng trên Production. | Kiểm thử tự động xác nhận ảnh trả `HTTP 404` và khóa `dlm:*` không còn trong Redis sau 900 giây; test từ chối consent -> không có outbound request tới Vertex/Gemini; test không có ảnh upload gốc ở bất kỳ nơi lưu trữ nào. |
+| `NFR-SEC-05` | **Vòng đời Ảnh Sinh trắc học (*Dear Little Me*, `D7`, `D26`, `D27`):** Ảnh upload gốc **không được lưu** (chỉ xử lý trong RAM của request); ảnh kết quả AI được **mã hóa AES-256-GCM và lưu trong Redis với `EXPIRE 900`** (`D29`) — TTL cứng do Redis thực thi, tối đa **15 phút** (`TTL <= 900s`), không để lộ URL công khai (dùng URL ký HMAC hết hạn $\le 15$ phút gắn với `user_id`, xóa ngay khi tải/hủy). Ảnh chỉ được gửi tới **Google Vertex AI (Gemini) với Zero Data Retention theo `D30` (miễn trừ abuse-monitoring logging, tắt cache lưu đĩa, không bật ghi log request-response), sau khi nhân viên đồng thuận riêng**; gọi qua lớp trừu tượng `ImageGenerationProvider` để chuyển sang mô hình local ở giai đoạn sau. Nhân viên từ chối đồng thuận thì **không phát sinh request** tới nhà cung cấp. Hoàn tất DPIA trước khi bật tính năng trên Production. | Kiểm thử tự động xác nhận ảnh trả `HTTP 404` và khóa `dlm:*` không còn trong Redis sau 900 giây; test từ chối consent -> không có outbound request tới Vertex/Gemini; test không có ảnh upload gốc ở bất kỳ nơi lưu trữ nào. |
 | `NFR-SEC-06` | **Offboarding, Retention & Xóa sớm (`D13`, `D25`):** Tác vụ Celery Beat hằng ngày quét các hồ sơ `FROZEN_OFFBOARDED` đã đến mốc `purge_scheduled_at` (mặc định 12 tháng sau khi khóa tài khoản) -> tự động xóa sạch tin nhắn chat, bài tự đánh giá, ghi chú chuyên môn, lời khuyên, lịch hẹn và ẩn danh hóa PII, đồng thời bảo toàn `ANONYMIZED_STAT_EVENT`. **Yêu cầu xóa sớm:** người đã nghỉ việc gửi yêu cầu -> `ERASURE_REQUEST` (`RECEIVED`) -> TLV thực hiện xóa/ẩn danh toàn bộ nội dung chat, bài đánh giá, ghi chú chuyên môn, lời khuyên, lịch hẹn, kế hoạch, phiếu đánh giá; **bắt buộc giữ lại tối thiểu metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION` + `review_outcome` + mốc thời gian liên hệ, KHÔNG giữ nội dung chat)** trong **`erasure_legal_retention_months = 24` tháng** -> ghi `PARTIALLY_RETAINED` nếu có ca SOS (hoặc `COMPLETED` nếu không có ca SOS); luôn bảo toàn `ANONYMIZED_STAT_EVENT`. | Giả lập mốc 12 tháng và test yêu cầu xóa sớm sau 2 ngày: nội dung chat/bài đánh giá/ghi chú bị xóa sạch, metadata `SOS_ESCALATION` (không nội dung) còn giữ hạn 24 tháng, Dashboard không đổi. |
 | `NFR-SEC-07` | **Nhật ký kiểm toán (Immutable Audit Log):** Ghi nhận đầy đủ mọi hành vi nhạy cảm (đồng thuận, đọc báo cáo, kích hoạt/leo thang/xác nhận SOS, nâng quyền TLV dự phòng, chuyển giao TLV, xuất báo cáo Dashboard, thay đổi từ cấm, xử lý yêu cầu xóa sớm) ở chế độ chỉ thêm mới (append-only), lưu tối thiểu 24 tháng. Mỗi bản ghi thuộc một nhóm `SECURITY`, `ADMINISTRATION` hoặc `CLINICAL`; Quản trị không xem được nhóm `CLINICAL`. | Không có API cho phép sửa hoặc xóa bản ghi Audit Log; role DB `ww_app` không UPDATE/DELETE/TRUNCATE được; API Quản trị không trả bản ghi `CLINICAL`. |
-| `NFR-SEC-08` | **Nhà cung cấp mô hình ngôn ngữ ngoài (`D8`, `D26`):** Chat AI và SOS Classifier gọi **Google Vertex AI (Gemini)** với cam kết **zero-retention (`store=false`, miễn trừ abuse-monitoring logging, `D30`), không dùng nội dung chat để huấn luyện** — Gemini Developer API (API key) bị cấm trên Production; chỉ gửi nội dung cần thiết cho lượt hội thoại, không gửi `user_id`/email/họ tên; truy cập qua lớp trừu tượng `LLMProvider` để thay thế được. | Rà soát payload outbound xác nhận không chứa định danh; Startup Guard từ chối chạy Production nếu `AI_BACKEND != vertex`, thiếu project/location, còn `GEMINI_API_KEY`, hoặc `AI_ZERO_RETENTION_VERIFIED != true`. |
+| `NFR-SEC-08` | **Nhà cung cấp mô hình ngôn ngữ ngoài (`D8`, `D26`):** Chat AI và SOS Classifier gọi **Google Vertex AI (Gemini)** với cam kết **zero-retention (miễn trừ abuse-monitoring logging, tắt cache lưu đĩa, không bật ghi log request-response, không dùng Grounding Search/Maps, `D30`; không dựa vào tham số `store=false`), không dùng nội dung chat để huấn luyện** — Gemini Developer API (API key) bị cấm trên Production; chỉ gửi nội dung cần thiết cho lượt hội thoại, không gửi `user_id`/email/họ tên; truy cập qua lớp trừu tượng `LLMProvider` để thay thế được. | Rà soát payload outbound xác nhận không chứa định danh; Startup Guard từ chối chạy Production nếu `AI_BACKEND != vertex`, thiếu project/location, location là `global`, còn `GEMINI_API_KEY`, `AI_ZERO_RETENTION_VERIFIED != true`, hoặc `STAT_HMAC_SECRET` là giá trị mẫu; cấu hình AI nằm ở biến môi trường, không ở `system_configs` (`D46`). |
 | `NFR-SEC-09` | **Không truy ngược Khu vườn bí mật (D9):** Không có endpoint, báo cáo, truy vấn quản trị hay công cụ giao diện nào trả về `author_id` hoặc `reporter_id`; mọi truy xuất ngoài hệ thống theo yêu cầu cơ quan chức năng phải qua quy trình pháp lý riêng và ghi nhận ngoài hệ thống. | Security test: mọi API ở mọi vai trò đều không trả `author_id`/`reporter_id`; review schema API. |
 | `NFR-SEC-10` | **Phân tách vai trò (`D33`):** Mỗi tài khoản giữ đúng một vai trò. Ràng buộc ở cả server lẫn CSDL (`users.role`). Chỉ đổi được vai trò khi tài khoản còn `PENDING`. | Test tạo/import tài khoản hai vai trò -> `422`; đổi vai trò tài khoản đã kích hoạt -> `409`. |
 

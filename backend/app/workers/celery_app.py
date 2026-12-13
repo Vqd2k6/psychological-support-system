@@ -32,6 +32,17 @@ def create_celery() -> Celery:
                 # Lượt quét cũ hơn một phút là thừa; không để dồn lại khi worker ngừng lâu.
                 "options": {"expires": 55},
             },
+            # Đồng hồ SOS: chốt ca chờ AI quá 30 giây và leo thang ca quá giờ (docs/08 mục 4.2).
+            "tick-sos-escalations": {
+                "task": "tick_sos_escalations",
+                "schedule": 60.0,
+                "options": {"expires": 55},
+            },
+            "generate-signal-summaries": {
+                "task": "generate_signal_summaries",
+                "schedule": 60.0,
+                "options": {"expires": 55},
+            },
             "purge-expired-data": {
                 "task": "purge_expired_data",
                 "schedule": crontab(minute="17"),

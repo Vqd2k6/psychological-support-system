@@ -36,6 +36,8 @@ def record(
         raise ValueError(f"{action.name}: khóa metadata không được phép: {sorted(unexpected)}")
     if case_id is not None and action.category is not AuditCategory.CLINICAL:
         raise ValueError(f"{action.name}: sự kiện gắn với hồ sơ phải thuộc nhóm CLINICAL")
+    if case_id is None and action.category is AuditCategory.CLINICAL:
+        raise ValueError(f"{action.name}: sự kiện nhóm CLINICAL phải gắn với một hồ sơ")
     entry = AuditLog(
         category=action.category,
         action_code=action.name,

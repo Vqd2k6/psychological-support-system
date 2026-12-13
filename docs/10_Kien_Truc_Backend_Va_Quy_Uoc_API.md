@@ -1,6 +1,6 @@
 # 10. Kiến trúc Backend & Quy ước API
 
-> **Mã tài liệu:** `WW-DESIGN-10` | **Phiên bản:** `1.5` *(D31–D38)* | **Liên kết:** [← 09. OpenAPI & Seed Data](./09_OpenAPI_Va_Seed_Data.md) · [Mục lục](./README.md) · [openapi.yaml](./openapi.yaml)
+> **Mã tài liệu:** `WW-DESIGN-10` | **Phiên bản:** `1.6` *(D31–D46)* | **Liên kết:** [← 09. OpenAPI & Seed Data](./09_OpenAPI_Va_Seed_Data.md) · [Mục lục](./README.md) · [openapi.yaml](./openapi.yaml)
 
 Tài liệu này là luật chung cho mọi code backend. Mục 1 nói code được chia thế nào và phần nào được gọi phần nào (`D37`). Mục 2 nói API phải trông và hành xử ra sao (`D38`). Mục 3 là bảng hợp đồng của Milestone 1. Hạ tầng, DDL và thuật toán nằm ở [08](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md).
 
@@ -18,8 +18,18 @@ Module chỉ được gọi module ở **tầng thấp hơn**. Không gọi ngư
 
 ```mermaid
 flowchart TB
-    subgraph T4["Tầng 4"]
+    subgraph T7["Tầng 7"]
         workforce["workforce: nhân sự, import, chuyển giao, /me"]
+    end
+    subgraph T6["Tầng 6"]
+        chat["chat: phiên chat AI, SSE"]
+        assessment["assessment: tự đánh giá"]
+    end
+    subgraph T5["Tầng 5"]
+        safety["safety: ca SOS, đồng hồ leo thang, từ cấm"]
+    end
+    subgraph T4["Tầng 4"]
+        analytics["analytics: sự kiện thống kê ẩn danh"]
     end
     subgraph T3["Tầng 3"]
         organization["organization: phòng ban, Khối, phạm vi"]
@@ -29,28 +39,39 @@ flowchart TB
         identity["identity: tài khoản, phiên, mã mời"]
     end
     subgraph T1["Tầng 1"]
-        configuration["configuration: cấu hình, hotline"]
+        ai["ai: LLMProvider"]
+        configuration["configuration: cấu hình, hotline, câu hỏi mẫu"]
         notifications["notifications: thông báo, email outbox"]
     end
     subgraph T0["Tầng 0"]
         audit["audit: nhật ký"]
     end
     core["core: DB, Redis, mã hóa, lỗi, idempotency"]
-    T4 --> T3 --> T2 --> T1 --> T0 --> core
+    T7 --> T6 --> T5 --> T4 --> T3 --> T2 --> T1 --> T0 --> core
 ```
 
 | Tầng | Module | Sở hữu bảng | Trách nhiệm | Mốc |
 |---|---|---|---|---|
-| 4 | `workforce` | `user_imports` | Tạo, sửa, import, chuyển giao, khóa, mở lại nhân sự; `/me` | M1 |
+| 7 | `workforce` | `user_imports` | Tạo, sửa, import, chuyển giao, khóa, mở lại nhân sự; `/me`. M2: chuyển giao và vắng mặt phải định tuyến lại ca SOS (`D45`), không khóa được TLV còn ca chưa kết luận | M1, M2 |
+| 6 | `chat` | `ai_chat_sessions`, `ai_chat_messages` | Phiên chat, gửi tin nhắn qua SSE, gửi và thu hồi phiên, tóm tắt | M2 |
+| 6 | `assessment` | `assessment_submissions` | Nháp câu mở (SOS), nộp bài tự đánh giá | M2 |
+| 5 | `safety` | `sos_escalations`, `banned_keywords` | Bộ lọc từ khóa, chốt ca SOS, đồng hồ giờ làm việc theo từng cấp, leo thang, cổng Tâm lý viên và Quản trị | M2 |
+| 4 | `analytics` | `anonymized_stat_events` | Ghi sự kiện thống kê ẩn danh (M2 chỉ ghi; M3 đọc cho Dashboard) | M2, M3 |
 | 3 | `organization` | `departments`, `department_groups`, `manager_scopes` | Phòng ban, Khối, phạm vi Quản lý | M1 |
-| 3 | `cases` | `psychology_cases` | M1: đóng băng và chuyển giao hồ sơ. M3: toàn bộ vòng đời hồ sơ | M1, M3 |
+| 3 | `cases` | `psychology_cases` | M1: đóng băng và chuyển giao hồ sơ. M2: `clinical.py` tìm hoặc mở hồ sơ cho ca SOS và phiên gửi. M3: toàn bộ vòng đời hồ sơ | M1, M2, M3 |
 | 2 | `identity` | `users`, `invite_codes`, `password_reset_tokens` | Đăng nhập, phiên, mã mời, mật khẩu | M1 |
+| 1 | `ai` | – | `LLMProvider` (`stream_reply`, `classify_risk`, `summarize`), `GeminiProvider`, `FakeProvider`; không sở hữu bảng | M2 |
 | 1 | `configuration` | `system_configs`, `sos_hotlines`, `quick_prompts` | Cấu hình động, đường dây nóng, câu hỏi mẫu | M1, M2 |
-| 1 | `notifications` | `notifications`, `email_outbox` | Ghi thông báo, gửi email | M1, M3 |
+| 1 | `notifications` | `notifications`, `email_outbox` | Ghi thông báo, đọc thông báo (M2), gửi email, ưu tiên email SOS (M2) | M1, M2, M3 |
 | 0 | `audit` | `audit_logs` | Ghi và tra cứu nhật ký | M1 |
 | – | `core` | `idempotency_keys` | Kỹ thuật dùng chung, **không chứa nghiệp vụ** | M1 |
 
-Mốc sau thêm module `safety`, `chat`, `assessment` (M2), `support`, `analytics`, `erasure` (M3), `games` (M4). Tầng của chúng được chốt trong plan của mốc đó.
+Mốc M2 thêm `ai`, `analytics`, `safety`, `chat`, `assessment`; `workforce` lên tầng cao nhất vì khóa và chuyển giao nhân sự phải xử lý cả ca SOS. Mốc sau thêm `support`, `erasure` (M3), `games` (M4); tầng của chúng được chốt trong plan của mốc đó.
+
+**Luật riêng của M2**
+- **`safety` không biết chat hay bài đánh giá.** Nó khai báo `Protocol` `SosSubject` (lấy nội dung để gửi Tâm lý viên và để phân loại, báo kết quả); `chat` và `assessment` cài đặt, nối ở `app/container.py`, cùng cách M1 nối `ActorDirectory`.
+- **`cases/clinical.py` là cửa riêng** (tìm hoặc mở hồ sơ). Chỉ `safety`, `chat`, `assessment` được import, kiểm tra ở `tests/test_architecture.py`. Nhờ vậy code quản trị vẫn không có đường biết ai có hồ sơ (luật 8 bên dưới).
+- **`analytics` M2 chỉ ghi.** Hàm ghi không nhận `user_id` thô: nhận mã băm đã tạo bằng `STAT_HMAC_SECRET`.
 
 **Mỗi bảng có đúng một module sở hữu.** Module khác muốn đọc hay ghi bảng đó phải gọi hàm trong `public.py` của chủ sở hữu. Khóa ngoại trong DB giữa các bảng khác module vẫn dùng bình thường.
 
@@ -276,3 +297,69 @@ Cột **Lặp lại**: `K` = cần `Idempotency-Key`; `S` = chuyển trạng th�
 
 **Quản trị đầu tiên**
 - Tạo bằng lệnh `python -m app.cli create-admin --email ... --full-name ...` trên máy chủ. Lệnh tạo tài khoản `PENDING` và in mã mời ra màn hình. Không có tài khoản hay mật khẩu mặc định.
+
+---
+
+## 4. Hợp đồng API Milestone 2
+
+Cùng quy ước cột như mục 3. `PUT /assessments/open-answers/{position}` và `GET /psychologist/sos-escalations` là endpoint **mới** so với bản v1.5. Schema đầy đủ ở [openapi.yaml](./openapi.yaml).
+
+| Method & path | Quyền | Thành công | Lỗi nghiệp vụ | Lặp lại |
+|---|---|---|---|---|
+| `GET /chat/quick-prompts` | Nhân viên | 200 | – | – |
+| `GET` · `POST /chat/sessions` | Nhân viên | 200 · 201 | – | K (POST) |
+| `GET /chat/sessions/{id}` | Chủ phiên | 200 | – | – |
+| `PATCH /chat/sessions/{id}` | Chủ phiên | 200 | `ERR-CHAT-005` | – |
+| `DELETE /chat/sessions/{id}` | Chủ phiên | 204 | `ERR-CHAT-003` | – |
+| `POST /chat/sessions/{id}/messages` (SSE) | Chủ phiên | 200 `text/event-stream` | `ERR-CHAT-002`, `005`, `006` | K |
+| `POST /chat/sessions/{id}/submit` | Chủ phiên | 200 | `ERR-CHAT-006` | S |
+| `POST /chat/sessions/{id}/retract` | Chủ phiên | 200 | `ERR-CHAT-004`, `006` | S |
+| `PUT /assessments/open-answers/{position}` | Nhân viên | 200 `{sosTriggered, sos?}` | – | – |
+| `POST /assessments` | Nhân viên | 201 | – | K |
+| `GET /psychologist/sos-escalations` | Tâm lý viên | 200 | – | – |
+| `GET /psychologist/sos-escalations/{id}` | Người được định tuyến | 200 | – | – |
+| `POST /psychologist/sos-escalations/{id}/accept` | Người được định tuyến | 200 | `ERR-SOS-001` | S |
+| `PUT /psychologist/sos-escalations/{id}/outcome` | Người được định tuyến | 200 | `ERR-SOS-001`, `002` | S |
+| `GET /admin/sos-escalations` | Quản trị | 200 | – | – |
+| `GET` · `POST /admin/banned-keywords` | Quản trị | 200 · 201 | – | K (POST) |
+| `PATCH /admin/banned-keywords/{id}` | Quản trị | 200 | `ERR-ADM-011` | – |
+| `GET` · `POST /admin/quick-prompts` | Quản trị | 200 · 201 | – | K (POST) |
+| `PATCH /admin/quick-prompts/{id}` | Quản trị | 200 | – | – |
+| `GET /notifications` | Đã đăng nhập | 200 | – | – |
+| `PATCH /notifications/{id}` · `PATCH /notifications/batch` | Đã đăng nhập | 200 | – | – |
+
+Phiên của người khác và phiên không tồn tại trả **cùng một `403`** (không tiết lộ phiên có tồn tại). Mọi phản hồi của cổng nhân viên và Tâm lý viên có `Cache-Control: no-store`.
+
+### 4.1. Luật nghiệp vụ cần làm rõ cho M2
+
+**Gửi tin nhắn (SSE)**
+- `Idempotency-Key` của `messages` dùng làm `client_key` trong `ai_chat_messages`, **không** dùng bảng `idempotency_keys`, vì đây là luồng SSE. Gửi lại cùng key: đã có câu trả lời thì phát lại, chưa có thì sinh lại (cách thử lại khi AI lỗi).
+- `ai_chat_sessions.reply_expires_at` là khóa "đang trả lời" và tự hết hạn, nên API chết giữa chừng không khóa phiên mãi. Gửi tin khi phiên đang bận: `ERR-CHAT-006`.
+- Phiên `SUBMITTED` chỉ đọc (`ERR-CHAT-005`). Phiên `SOS_ESCALATED` vẫn nhắn tiếp được; tin mới hiện cho Tâm lý viên và không gửi thêm email.
+- Thứ tự trong một giao dịch ngắn: khóa phiên → lọc Nhóm 1 → kiểm tra trạng thái và số lượt (sau khi lọc, `D42`) → lưu tin nhắn mã hóa. Không giữ kết nối DB trong lúc chờ AI.
+- Việc gọi AI chạy ở tác vụ nền tách khỏi kết nối: đóng tab thì câu trả lời vẫn được lưu và SOS vẫn chạy. Tác vụ quét mỗi phút nhặt ca `PENDING_AI_CONFIRM` quá 30 giây.
+- Sự kiện SSE: `message_delta`, `message_done`, `sos_triggered`, `sos_confirmation_result`, `reply_failed`.
+
+**Gửi và thu hồi phiên**
+- `submit` trên phiên đã `SUBMITTED` hoặc `SOS_ESCALATED` trả `200` (idempotent). `retract` trên `SOS_PENDING_CONFIRM`, `SOS_ESCALATED` hoặc phiên đã đọc trả `ERR-CHAT-004`.
+- Thu hồi xóa tóm tắt, xóa thông báo chưa đọc và xóa sự kiện `CHAT_SUBMITTED` gần nhất của cùng nhân viên. Hồ sơ rỗng sau thu hồi vẫn giữ ở `PENDING_REVIEW`.
+
+**Ca SOS**
+- Chỉ `outcome` cũng bao hàm tiếp nhận: nếu người khác đã tiếp nhận thì `ERR-SOS-001`; kết luận khác sau khi đã kết luận thì `ERR-SOS-002`; cùng kết luận gọi lại thì `200`.
+- Mỗi cấp có đồng hồ X phút làm việc riêng tính từ `level_started_at` (`D44`). Người ở cấp vắng bị bỏ qua; cả hai vắng thì báo Quản trị ngay, kể cả ngoài giờ.
+- TLV dự phòng xem ca từ lúc `escalated_at` đến khi ca có kết luận; trước đó nhận `403`. Chuyển giao giữa ca: ca đi theo người mới, gửi cảnh báo lại, đồng hồ tính lại, người cũ mất quyền (`D45`).
+- Quản trị chỉ thấy trạng thái, thời gian chờ, tên hai Tâm lý viên. Không có id ca hay id nhân viên. Tên hai Tâm lý viên có thể thu hẹp tập ứng viên theo phân công; đây là đánh đổi để Quản trị biết nhắc ai.
+- `LOW_RISK` xóa bản ghi ca, không audit (`D43`). `ai_risk_level` chỉ lưu `HIGH_RISK`, `UNCERTAIN`, `TIMEOUT_FALLBACK`.
+- Email SOS có `priority` cao hơn mọi email khác trong `email_outbox` và thử lại với khoảng cách tối đa 5 phút cho tới khi gửi được hoặc ca đã có người nhận.
+- Khóa tài khoản nhân viên không dừng ca SOS đang chạy; ca vẫn leo thang đến khi có kết luận.
+
+**Tự đánh giá**
+- `PUT /assessments/open-answers/{position}`: không dính Nhóm 1 thì không lưu gì; dính thì lưu nháp mã hóa (tối đa một nháp cho mỗi nhân viên), trả khối SOS và chạy phân loại ở nền.
+- `POST /assessments`: có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó, không tạo ca trùng.
+
+**Từ cấm và câu hỏi mẫu**
+- Từ cấm đọc thẳng từ DB mỗi tin nhắn (không cache), nên Quản trị sửa là có hiệu lực ngay.
+- Tắt hoặc sửa từ Nhóm 1 cần `confirmed: true`, thiếu thì `ERR-ADM-011`; ghi audit nhóm `ADMINISTRATION`.
+
+**Nhật ký kiểm toán (nhóm `CLINICAL`)**
+- Gồm: phát sinh ca SOS đã chốt gửi, leo thang, tiếp nhận, kết luận, gửi và thu hồi phiên, nộp bài. Metadata chỉ gồm khóa đã khai báo, bắt buộc `case_id`, không có nội dung chat. `LOW_RISK` không ghi gì.

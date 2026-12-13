@@ -8,7 +8,7 @@ from app.core.db import Base
 
 
 class Notification(Base):
-    """Thông báo trong ứng dụng. M1 mới có bảng; phần ghi và đọc làm ở M2, M3."""
+    """Thông báo trong ứng dụng. M2 ghi và đọc; đẩy tức thời qua SSE và email gom làm ở M3."""
 
     __tablename__ = "notifications"
 
@@ -34,6 +34,8 @@ class EmailOutbox(Base):
     )
     recipient_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     template_code: Mapped[str] = mapped_column(String(40))
+    # Email SOS có độ ưu tiên cao hơn mọi email khác (D44).
+    priority: Mapped[int] = mapped_column(SmallInteger, server_default="0", default=0)
     payload_encrypted: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(10), server_default="PENDING", default="PENDING")
     attempts: Mapped[int] = mapped_column(SmallInteger, server_default="0", default=0)

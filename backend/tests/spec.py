@@ -1,5 +1,6 @@
 """Đọc docs/openapi.yaml và so phản hồi thật với nó."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -42,8 +43,8 @@ def resolve(node: dict[str, Any], document: dict[str, Any] | None = None) -> dic
     return node
 
 
-# Các endpoint phải có mặt ở M1. Endpoint của mốc sau chưa có schema chi tiết trong tài liệu.
-MILESTONE_1 = frozenset(
+# Các endpoint phải có mặt (M1 + phần M2 đã làm). Mỗi bước M2 thêm operationId của mình vào đây.
+MILESTONES = frozenset(
     {
         "getPublicSosHotlines",
         "login",
@@ -80,6 +81,34 @@ MILESTONE_1 = frozenset(
         "createSosHotline",
         "updateSosHotline",
         "listAuditLogs",
+        # M2: từ cấm và câu hỏi mẫu.
+        "listBannedKeywords",
+        "createBannedKeyword",
+        "updateBannedKeyword",
+        "listQuickPrompts",
+        "createQuickPrompt",
+        "updateQuickPrompt",
+        "getChatQuickPrompts",
+        "getNotifications",
+        "patchNotificationsById",
+        "patchNotificationsBatch",
+        "listPsychologistSosEscalations",
+        "getPsychologistSosEscalationsById",
+        "postPsychologistSosEscalationsByIdAccept",
+        "putPsychologistSosEscalationsByIdOutcome",
+        "listAdminSosEscalations",
+        # M2: chat AI.
+        "getChatSessions",
+        "postChatSessions",
+        "getChatSessionsById",
+        "patchChatSessionsById",
+        "deleteChatSessionsById",
+        "postChatSessionsByIdMessages",
+        "postChatSessionsByIdSubmit",
+        "postChatSessionsByIdRetract",
+        # M2: tự đánh giá.
+        "putAssessmentsOpenAnswersByPosition",
+        "postAssessments",
     }
 )
 
@@ -92,7 +121,10 @@ def _registry() -> Registry[Any]:
 
 @lru_cache
 def _paths() -> list[tuple[Any, str]]:
-    return [(compile_path(path)[0], path) for path in spec()["paths"]]
+    # Đường dẫn tĩnh trước đường dẫn có tham số, như router thật: `/notifications/batch` không
+    # được hiểu là `/notifications/{id}`.
+    ordered = sorted(spec()["paths"], key=lambda path: path.count("{"))
+    return [(compile_path(path)[0], path) for path in ordered]
 
 
 def _qualified(node: Any) -> Any:
@@ -123,9 +155,39 @@ def check_response(response: httpx.Response) -> None:
     if content is None:
         assert response.content == b"", f"{where}: phải không có nội dung"
         return
-    schema = _qualified(content["application/json"]["schema"])
-    validator = Draft202012Validator(schema, registry=_registry(), format_checker=FormatChecker())
-    errors = [
-        f"{list(e.absolute_path)}: {e.message}" for e in validator.iter_errors(response.json())
-    ]
+    if "text/event-stream" in content:
+        _check_stream(where, operations()[(method, template)], response)
+        return
+    errors = _violations(content["application/json"]["schema"], response.json())
     assert not errors, f"{where}: {errors}"
+
+
+def _violations(schema: dict[str, Any], value: Any) -> list[str]:
+    validator = Draft202012Validator(
+        _qualified(schema), registry=_registry(), format_checker=FormatChecker()
+    )
+    return [f"{list(e.absolute_path)}: {e.message}" for e in validator.iter_errors(value)]
+
+
+def parse_sse(text: str) -> list[tuple[str, Any]]:
+    """Tách luồng `text/event-stream` thành các cặp (tên sự kiện, dữ liệu)."""
+    events: list[tuple[str, Any]] = []
+    for block in text.split("\n\n"):
+        if not block.strip():
+            continue
+        fields = dict(
+            line.split(": ", 1) for line in block.splitlines() if not line.startswith(":")
+        )
+        events.append((fields["event"], json.loads(fields["data"])))
+    return events
+
+
+def _check_stream(where: str, operation: dict[str, Any], response: httpx.Response) -> None:
+    """Mỗi sự kiện phải có tên đã khai báo ở `x-sse-events` và đúng schema của nó."""
+    assert response.headers["content-type"].startswith("text/event-stream"), where
+    assert response.headers.get("cache-control") == "no-store", where
+    declared = operation["x-sse-events"]
+    for name, data in parse_sse(response.text):
+        assert name in declared, f"{where}: sự kiện {name} không được khai báo"
+        errors = _violations(declared[name], data)
+        assert not errors, f"{where}: sự kiện {name}: {errors}"
