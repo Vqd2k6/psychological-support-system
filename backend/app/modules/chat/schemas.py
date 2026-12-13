@@ -30,6 +30,7 @@ class ChatMessageOut(ResponseModel):
 
 class ChatSessionDetail(ChatSessionOut):
     is_replying: bool
+    max_turns: int
     messages: list[ChatMessageOut]
 
 

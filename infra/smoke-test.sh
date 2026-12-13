@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Thử nhanh hệ thống đang chạy bằng Docker Compose (AI_BACKEND=fake):
+#   0. Nginx phục vụ giao diện (SPA) và giữ header bảo mật;
 #   1. kích hoạt, đăng nhập, nhận email đặt lại mật khẩu (beat, worker, Redis, PostgreSQL, SMTP);
 #   2. luồng an toàn: nhân viên chat có từ khóa Nhóm 1 -> Tâm lý viên nhận email khẩn trong 10 giây
 #      -> tiếp nhận -> kết luận; chữ trả lời hiện qua Nginx dưới dạng SSE;
@@ -13,6 +14,28 @@ source ./test-helpers.sh
 echo "Đọc đường dây nóng"
 curl --fail-with-body -sS -o /dev/null --retry 10 --retry-all-errors --retry-delay 1 \
   "$api/public/sos-hotlines"
+
+echo "Giao diện: đường dẫn của SPA trả index.html, có CSP, file build cache lâu"
+web="http://localhost:${HTTP_PORT:-8080}"
+page=$(curl --fail-with-body -sS -D "$work/page.headers" "$web/employee/chat")
+grep -q 'id="root"' <<<"$page" || { echo "Không thấy trang giao diện" >&2; exit 1; }
+grep -qi "^content-security-policy:.*script-src 'self'" "$work/page.headers" || {
+  echo "Trang thiếu CSP" >&2
+  exit 1
+}
+grep -qi '^cache-control: no-cache' "$work/page.headers" || { echo "index.html bị cache" >&2; exit 1; }
+asset=$(grep -oE '/assets/[^"]+\.js' <<<"$page" | head -n 1)
+curl --fail-with-body -sS -o /dev/null -D "$work/asset.headers" "$web$asset"
+grep -qi '^cache-control:.*immutable' "$work/asset.headers" || { echo "File build không cache" >&2; exit 1; }
+grep -qi '^x-content-type-options: nosniff' "$work/asset.headers" || {
+  echo "File build mất header bảo mật" >&2
+  exit 1
+}
+code=$(curl -sS -o "$work/missing.json" -w '%{http_code}' "$api/khong-co")
+if [ "$code" != 404 ] || ! grep -q '"error"' "$work/missing.json"; then
+  echo "Đường dẫn API sai phải trả JSON 404, nhận $code" >&2
+  exit 1
+fi
 
 echo "Tạo Quản trị đầu tiên, kích hoạt và đăng nhập"
 create_admin

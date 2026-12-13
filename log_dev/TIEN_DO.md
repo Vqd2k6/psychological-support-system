@@ -15,9 +15,47 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
 | Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) xong, đã merge; chưa có code | PR #5 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
-| Frontend (Vite + React) | Chưa bắt đầu | thư mục `frontend/` chưa có |
+| Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, chưa push | nhánh `feat/frontend-skeleton` |
+| Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, chưa push | nhánh `feat/employee-chat-assessment` (tách từ nhánh khung) |
+| Frontend: các màn hình nghiệp vụ còn lại | Chưa bắt đầu | trang tạm theo mã `SCR-*` |
 
 ## Nhật ký
+
+### 2026-12-14: Chat AI, khối SOS và bài tự đánh giá (cổng Nhân viên)
+
+Nhánh `feat/employee-chat-assessment`, tách từ `feat/frontend-skeleton` vì nhánh khung chưa vào `main`. Làm SCR-EMP-02 và SCR-EMP-03.
+
+- **Hợp đồng:** chi tiết phiên chat trả thêm `maxTurns`, lấy từ cấu hình `max_chat_turns_per_session`, để bộ đếm `x/50` đúng cả khi Quản trị đổi cấu hình. Giữ số phiên bản openapi 1.8.0; redocly vẫn 16 cảnh báo.
+- **Chat `/employee/chat/:sessionId?`:**
+  - Chữ AI hiện dần qua SSE, đọc bằng `fetch` + `readSse`. Lịch sử chia 2 tab. Phiên chỉ được tạo khi gửi tin đầu, nên không sinh phiên rỗng.
+  - Có các thao tác đổi tên, gửi Tâm lý viên (hộp thoại đồng thuận ghi tên người nhận), thu hồi (chỉ phiên `SUBMITTED`) và xóa 2 bước.
+- **SOS trong chat:**
+  - Khi có `sos_triggered`: khóa ô nhập, hiện khối hỗ trợ ngay và đưa focus vào đó. Nút "Tiếp tục khi bạn thấy an toàn" chỉ hiện sau khi AI xác nhận.
+  - `reply_failed` có nút "Thử lại", gửi lại cùng `Idempotency-Key`.
+  - Đứt mạng hay tải lại trang thì trang hỏi lại phiên tới khi hết `isReplying`.
+- **Lệch với SCR-EMP-02:** khi đủ lượt, trang báo và gợi ý nhưng không khóa cứng ô nhập. Lý do là theo D42, tin thứ 51 dính Nhóm 1 vẫn phải tới được backend để kích hoạt SOS. Tin thường bị từ chối (`ERR-CHAT-002`) và được giữ lại trong ô nhập.
+- **Tự đánh giá `/employee/assessment`:**
+  - Bài có các bước: giới thiệu (kèm lưu ý D40), 2 câu mở, 12 câu trắc nghiệm, xác nhận, rồi hộp thoại hoàn tất.
+  - Rời ô câu mở thì kiểm Nhóm 1. Chỉ gọi khi chữ đã đổi, vì mỗi lần gọi tính vào hạn mức chung với chat. Dính Nhóm 1 thì dừng bài và hiện khối SOS.
+  - Bài làm dở chỉ nằm trong bộ nhớ; rời trang thì trang hỏi lại.
+  - Nội dung câu hỏi nằm ở `questions.ts`, sau này màn hình Tâm lý viên dùng lại.
+- **Kiểm tra:**
+  - 57 test Vitest.
+  - Smoke test trên Compose đạt; image giao diện không build lại vì máy ảo Docker gần hết chỗ.
+  - Gọi API qua proxy Vite: SSE thường và SOS đều đúng, có `maxTurns`, nộp bài trả `201`.
+  - Chạy bản build trong Chrome headless có CSP của Nginx: không có vi phạm CSP hay lỗi JavaScript. Lần chạy này tìm ra và đã sửa một lỗi tranh chấp ở nút "Bỏ qua câu này", cùng vài lỗi hiển thị.
+
+### 2026-12-14: Bộ khung frontend
+
+Nhánh `feat/frontend-skeleton`. Thư mục `frontend/`: Vite 8, React 19, TypeScript 7, Tailwind 4, shadcn/ui (Radix), React Router 8, TanStack Query 5, openapi-fetch.
+
+- Kiểu sinh từ `docs/openapi.yaml` (`npm run gen:api`), có commit; CI báo đỏ nếu lệch. `openapi-typescript` chưa chạy với TypeScript 7 nên được gọi qua `npx` kèm TypeScript 5.9.
+- Client tự gắn `X-CSRF-Token` cho thao tác ghi; `401` giữa chừng đưa về `/login?next=`. Loader chặn cổng theo vai trò bằng `GET /me`.
+- Màn hình thật: đăng nhập (khóa 15 phút có đếm ngược), kích hoạt có điều khoản 8 mục (`consentVersion` = `v1`), quên và đặt lại mật khẩu (token đọc từ `#token=` rồi xóa khỏi URL), hỗ trợ khẩn cấp (115 luôn hiện), trang chủ nhân viên, cảnh báo hết phiên trước 2 phút. Các trang khác là trang tạm ghi mã `SCR-*`.
+- Màu sáng/tối lấy từ prototype; chỉnh chữ phụ và viền ô nhập để đạt WCAG AA. Nút và ô nhập cao 44 px.
+- Lint bằng oxlint (có `jsx-a11y`) thay cho ESLint: template Vite mặc định dùng oxlint.
+- Nginx phục vụ bản build (`frontend/Dockerfile` build nhiều tầng), `index.html` không cache, `/assets/` cache lâu. Header bảo mật tách ra `infra/nginx/security-headers.conf`, thêm CSP `script-src 'self'`.
+- CI thêm job Frontend; smoke test kiểm SPA, CSP, cache và JSON 404 của API.
 
 ### 2026-12-14: Frontend đổi sang Vite + React (D47)
 
