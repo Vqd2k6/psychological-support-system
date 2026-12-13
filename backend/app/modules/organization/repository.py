@@ -59,6 +59,12 @@ async def get_group(
     return await fetch_one(db, query)
 
 
+async def all_units(db: AsyncSession) -> tuple[list[DepartmentGroup], list[Department]]:
+    groups = await db.scalars(select(DepartmentGroup).order_by(DepartmentGroup.name))
+    departments = await db.scalars(select(Department).order_by(Department.name, Department.code))
+    return list(groups), list(departments)
+
+
 async def find_departments(
     db: AsyncSession, ids: Collection[UUID], *, share_lock: bool = False
 ) -> list[Department]:

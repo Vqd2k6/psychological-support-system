@@ -14,6 +14,26 @@ async def offboarding_retention_months(db: AsyncSession) -> int:
     return value
 
 
+async def k_anonymity_threshold(db: AsyncSession) -> int:
+    value: int = await service.get_value(db, "k_anonymity_threshold")
+    return value
+
+
+async def erasure_due_hours(db: AsyncSession) -> int:
+    value: int = await service.get_value(db, "erasure_due_hours")
+    return value
+
+
+async def erasure_legal_retention_months(db: AsyncSession) -> int:
+    value: int = await service.get_value(db, "erasure_legal_retention_months")
+    return value
+
+
+async def email_digest_times(db: AsyncSession) -> list[str]:
+    value: list[str] = await service.get_value(db, "email_digest_times")
+    return value
+
+
 async def working_hours(db: AsyncSession) -> WorkingHours:
     value: WorkingHours = await service.get_value(db, "working_hours")
     return value
@@ -33,6 +53,10 @@ __all__ = [
     "HotlinePublic",
     "PublicHotlines",
     "WorkingHours",
+    "email_digest_times",
+    "erasure_due_hours",
+    "erasure_legal_retention_months",
+    "k_anonymity_threshold",
     "max_chat_turns",
     "next_working_start",
     "offboarding_retention_months",

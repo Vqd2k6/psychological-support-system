@@ -25,6 +25,7 @@ ACTIONS = {
     "retract",
     "read",
     "archive",
+    "dashboard-exports",
 }
 # Tài nguyên của riêng người gọi: không tồn tại và không phải của mình cùng trả 403, nên ngay cả
 # vai trò được phép cũng nhận 403 với id ngẫu nhiên (các test riêng kiểm đúng chủ vẫn vào được).
@@ -47,6 +48,8 @@ UNPAGED = {
     "/notifications",
     "/psychologist/dashboard",
     "/employee/progress",
+    "/manager/scopes",
+    "/manager/dashboard/overview",
 }
 
 

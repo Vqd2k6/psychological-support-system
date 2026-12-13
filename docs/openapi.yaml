@@ -1070,7 +1070,7 @@ components:
         structuredAssessments: { $ref: "#/components/schemas/MaskedCount" }
         uniqueSubmitters: { $ref: "#/components/schemas/MaskedCount" }
         submissionRatePercent: { type: [number, "null"], minimum: 0, description: "(Phiên gửi chủ động + Ca SOS xác nhận) / Tổng phiên chat AI (D20)" }
-        activePlans: { $ref: "#/components/schemas/MaskedCount" }
+        activePlans: { $ref: "#/components/schemas/MaskedCount", description: "Số kế hoạch được lập lần đầu trong kỳ" }
     DashboardOverview:
       type: object
       required: [scope, period, kThreshold, summary, issueCategoryDistribution, severityDistributionLatestPerCase, progressDistributionLatestPerCase, wellness, comparison]

@@ -125,6 +125,13 @@ async def count_by_department(db: AsyncSession, ids: Collection[UUID]) -> dict[U
     return {department_id: count for department_id, count in rows if department_id}
 
 
+async def count_active_employees(db: AsyncSession, department_ids: Collection[UUID] | None) -> int:
+    query = select(func.count()).where(User.role == Role.EMPLOYEE, User.status == UserStatus.ACTIVE)
+    if department_ids is not None:
+        query = query.where(User.department_id.in_(department_ids))
+    return await db.scalar(query) or 0
+
+
 # ---- mã mời ----
 
 

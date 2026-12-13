@@ -110,6 +110,12 @@ class Accounts:
     ) -> dict[UUID, int]:
         return await repository.count_by_department(db, department_ids)
 
+    async def count_active_employees(
+        self, db: AsyncSession, department_ids: Collection[UUID] | None = None
+    ) -> int:
+        """Nhân viên đang hoạt động; None là toàn công ty."""
+        return await repository.count_active_employees(db, department_ids)
+
     async def has_assigned_employees(self, db: AsyncSession, psychologist_id: UUID) -> bool:
         return await repository.has_assigned_employees(db, psychologist_id)
 

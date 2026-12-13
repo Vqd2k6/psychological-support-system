@@ -14,7 +14,7 @@ from app.core.db import SessionFactory, create_engine, create_session_factory
 from app.core.ratelimit import RateLimiter
 from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
 from app.modules.ai.public import AiQuota, LLMProvider, build_provider
-from app.modules.analytics.public import Analytics, AnonHasher
+from app.modules.analytics.public import Analytics, AnonHasher, Dashboard
 from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
 from app.modules.care.public import CareService
 from app.modules.chat.public import ChatService, ChatSubject
@@ -51,6 +51,7 @@ class Container:
     clock: Clock
     ai: LLMProvider
     analytics: Analytics
+    dashboard: Dashboard
     subjects: SubjectRegistry
     sos: SosService
     chat: ChatService
@@ -143,6 +144,7 @@ def build_container(
         clock=clock,
         ai=ai,
         analytics=analytics,
+        dashboard=Dashboard(accounts),
         subjects=subjects,
         sos=sos,
         chat=chat,

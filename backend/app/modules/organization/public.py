@@ -6,12 +6,15 @@ from app.modules.organization.service import (
     clear_scopes,
     departments_by_id,
     group_ids_of,
+    org_chart,
     replace_scopes,
     scopes_of,
     units_by_code,
 )
 from app.modules.organization.types import (
     COMPANY_CODE,
+    DepartmentUnit,
+    OrgChart,
     OrgUnit,
     Scope,
     ScopeSelection,
@@ -20,6 +23,8 @@ from app.modules.organization.types import (
 
 __all__ = [
     "COMPANY_CODE",
+    "DepartmentUnit",
+    "OrgChart",
     "OrgUnit",
     "OrganizationService",
     "Scope",
@@ -29,6 +34,7 @@ __all__ = [
     "clear_scopes",
     "departments_by_id",
     "group_ids_of",
+    "org_chart",
     "replace_scopes",
     "scopes_of",
     "units_by_code",
