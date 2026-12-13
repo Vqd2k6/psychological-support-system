@@ -43,6 +43,19 @@ async def send_due_emails(container: Container) -> int:
         )
 
 
+async def tick_sos(container: Container) -> int:
+    """Chốt ca chờ AI quá hạn, leo thang ca quá giờ, rồi gửi ngay các email khẩn vừa xếp hàng."""
+    async with container.session_factory() as db:
+        result = await container.sos.tick(db)
+    if result.resolved or result.advanced:
+        await send_due_emails(container)
+    return result.resolved + result.advanced
+
+
+async def summarize_sessions(container: Container) -> int:
+    return await container.chat.summarize_pending()
+
+
 async def purge_expired(container: Container) -> int:
     async with container.session_factory() as db:
         removed = await idempotency.purge_expired(db)
@@ -65,6 +78,18 @@ async def maintain_audit_partitions_job(container: Container) -> int:
 def dispatch_email_outbox(self: "Task[[], None]") -> None:
     sent = _run(send_due_emails)
     log.info("outbox_dispatched", extra={"task": self.name, "count": sent})
+
+
+@shared_task(name="tick_sos_escalations", bind=True)
+def tick_sos_escalations(self: "Task[[], None]") -> None:
+    changed = _run(tick_sos)
+    log.info("sos_ticked", extra={"task": self.name, "count": changed})
+
+
+@shared_task(name="generate_signal_summaries", bind=True)
+def generate_signal_summaries(self: "Task[[], None]") -> None:
+    done = _run(summarize_sessions)
+    log.info("signal_summaries_generated", extra={"task": self.name, "count": done})
 
 
 @shared_task(name="purge_expired_data", bind=True)

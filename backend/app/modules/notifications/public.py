@@ -1,7 +1,24 @@
-"""Cửa duy nhất để module khác gửi email."""
+"""Cửa duy nhất để module khác gửi email và ghi thông báo trong ứng dụng."""
 
 from app.modules.notifications.mailer import Mailer, SmtpMailer
-from app.modules.notifications.service import EmailQueue, dispatch_outbox
+from app.modules.notifications.service import (
+    URGENT,
+    EmailQueue,
+    NotificationPriority,
+    add_notification,
+    delete_unread,
+    dispatch_outbox,
+)
 from app.modules.notifications.templates import EmailTemplate
 
-__all__ = ["EmailQueue", "EmailTemplate", "Mailer", "SmtpMailer", "dispatch_outbox"]
+__all__ = [
+    "URGENT",
+    "EmailQueue",
+    "EmailTemplate",
+    "Mailer",
+    "NotificationPriority",
+    "SmtpMailer",
+    "add_notification",
+    "delete_unread",
+    "dispatch_outbox",
+]

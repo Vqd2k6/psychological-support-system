@@ -104,6 +104,42 @@ class ErrorCode(Enum):
     )
     ADM_009 = ("ERR-ADM-009", 409, "Tham số này do đội kỹ thuật quản lý.")
     ADM_010 = ("ERR-ADM-010", 409, "Phải còn ít nhất một đường dây nóng đang bật.")
+    ADM_011 = (
+        "ERR-ADM-011",
+        409,
+        "Từ này giúp phát hiện nguy cơ an toàn. Hãy xác nhận nếu bạn chắc chắn muốn thay đổi.",
+    )
+
+    CHAT_002 = (
+        "ERR-CHAT-002",
+        422,
+        "Phiên trò chuyện này đã đủ dài (50 lượt). "
+        "Bạn có thể lưu lại, gửi cho Tâm lý viên hoặc mở phiên mới nhé.",
+    )
+    CHAT_003 = (
+        "ERR-CHAT-003",
+        409,
+        "Phiên trò chuyện đã gửi cho Tâm lý viên không thể xóa trực tiếp.",
+    )
+    CHAT_004 = (
+        "ERR-CHAT-004",
+        409,
+        "Không thể thu hồi phiên đã được Tâm lý viên tiếp nhận hoặc phiên cảnh báo an toàn.",
+    )
+    CHAT_005 = (
+        "ERR-CHAT-005",
+        409,
+        "Phiên này đã được gửi đi nên bạn không chỉnh sửa hoặc nhắn tiếp được. "
+        "Bạn có thể mở phiên mới nhé.",
+    )
+    CHAT_006 = (
+        "ERR-CHAT-006",
+        409,
+        "Phiên đang xử lý, bạn đợi một chút rồi thử lại nhé.",
+    )
+
+    SOS_001 = ("ERR-SOS-001", 409, "Ca này đã được một Tâm lý viên khác tiếp nhận.")
+    SOS_002 = ("ERR-SOS-002", 409, "Ca này đã có kết luận khác.")
 
     def __init__(self, code: str, status: int, message: str) -> None:
         self.code = code

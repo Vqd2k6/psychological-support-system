@@ -16,10 +16,14 @@ from app.core.config import AppEnv, Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
+from app.modules.assessment.router import router as assessment_router
 from app.modules.audit.router import router as audit_router
+from app.modules.chat.router import router as chat_router
 from app.modules.configuration.router import router as configuration_router
 from app.modules.identity.router import router as identity_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.organization.router import router as organization_router
+from app.modules.safety.router import router as safety_router
 from app.modules.workforce.router import router as workforce_router
 from app.workers.wake import wake_outbox
 
@@ -40,7 +44,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     show_docs = settings.app_env is not AppEnv.PRODUCTION
     app = FastAPI(
         title="WorkWell Psychological Support System API",
-        version="1.5.0",
+        version="1.6.0",
         lifespan=lifespan,
         docs_url=f"{API_PREFIX}/docs" if show_docs else None,
         openapi_url=f"{API_PREFIX}/openapi.json" if show_docs else None,
@@ -57,6 +61,10 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         workforce_router,
         organization_router,
         audit_router,
+        notifications_router,
+        safety_router,
+        chat_router,
+        assessment_router,
     ):
         api.include_router(router)
     app.include_router(api)
@@ -79,6 +87,9 @@ def _bind(app: FastAPI, settings: Settings, container: Container) -> None:
     app.state.workforce = container.workforce
     app.state.handovers = container.handovers
     app.state.imports = container.imports
+    app.state.sos = container.sos
+    app.state.chat = container.chat
+    app.state.assessment = container.assessment
 
 
 def _health_router() -> APIRouter:

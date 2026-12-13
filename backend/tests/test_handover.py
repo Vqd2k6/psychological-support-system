@@ -2,9 +2,11 @@
 
 import asyncio
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
+from app.modules.ai.public import RiskClassification, RiskLevel
 from app.modules.identity.models import User
+from app.modules.safety.public import SosSource
 from tests.support import Api, World, detail_codes, error_code
 
 
@@ -114,3 +116,73 @@ async def test_nobody_is_assigned_to_a_psychologist_being_deactivated(world: Wor
         assert (handover.status_code, deactivate.status_code) in {(201, 409), (422, 200)}
         if handover.status_code == 201:
             a = target
+
+
+async def _running_sos(world: World, employee: User) -> UUID:
+    """Một ca SOS đã gửi cho Tâm lý viên chính của `employee` (nguồn là một phiên chat)."""
+    session_id = uuid4()
+    await world.database.run(
+        "INSERT INTO ai_chat_sessions (id, employee_id, title) VALUES ($1, $2, 'Phiên thử')",
+        session_id,
+        employee.id,
+    )
+    sos = world.container.sos
+    async with world.container.session_factory() as db:
+        opened = await sos.open(
+            db, source=SosSource.CHAT, subject_id=session_id, employee_id=employee.id
+        )
+    async with world.container.session_factory() as db:
+        await sos.resolve(db, opened.escalation_id, RiskClassification(RiskLevel.HIGH_RISK, "X"))
+    return opened.escalation_id
+
+
+async def test_a_running_sos_case_follows_the_employee_to_the_new_psychologist(
+    world: World,
+) -> None:
+    admin, [a, b, c, _] = await _setup(world)
+    employee = await world.employee(primary=a, backup=b)
+    escalation_id = await _running_sos(world, employee)
+    await world.deliver()
+    world.mailbox.sent.clear()
+
+    response = await admin.create("/admin/handovers", json=_body(a, c))
+    assert response.status_code == 201, response.text
+
+    url = f"/psychologist/sos-escalations/{escalation_id}"
+    old, new = await world.login_as(a), await world.login_as(c)
+    assert (await old.get(url)).status_code == 403
+    assert (await new.get(url)).status_code == 200
+    await world.deliver()
+    assert [to for to, _, _ in world.mailbox.sent] == [c.email]
+    [audit] = await world.audit("SOS_REROUTED")
+    assert audit["category"] == "CLINICAL"
+
+
+async def test_only_the_moved_employees_cases_are_rerouted(world: World) -> None:
+    admin, [a, b, c, _] = await _setup(world)
+    moved, kept = (
+        await world.employee(primary=a, backup=b),
+        await world.employee(primary=a, backup=b),
+    )
+    moved_case, kept_case = await _running_sos(world, moved), await _running_sos(world, kept)
+    body = _body(a, c, employeeIds=[str(moved.id)])
+    assert (await admin.create("/admin/handovers", json=body)).status_code == 201
+    old, new = await world.login_as(a), await world.login_as(c)
+    assert (await new.get(f"/psychologist/sos-escalations/{moved_case}")).status_code == 200
+    assert (await old.get(f"/psychologist/sos-escalations/{moved_case}")).status_code == 403
+    assert (await old.get(f"/psychologist/sos-escalations/{kept_case}")).status_code == 200
+
+
+async def test_a_psychologist_with_an_unfinished_sos_case_cannot_be_deactivated(
+    world: World,
+) -> None:
+    admin, [a, b, c, _] = await _setup(world)
+    employee = await world.employee(primary=a, backup=b)
+    await _running_sos(world, employee)
+    # Chỉ còn ca SOS giữ `a`: nhân viên và hồ sơ đã sang người khác (sửa thẳng DB).
+    await world.database.run(
+        "UPDATE users SET primary_psychologist_id = $1 WHERE id = $2", c.id, employee.id
+    )
+    await world.database.run("UPDATE psychology_cases SET psychologist_id = $1", c.id)
+    blocked = await admin.post(f"/admin/users/{a.id}/deactivate")
+    assert (blocked.status_code, error_code(blocked)) == (409, "ERR-AUTH-006")

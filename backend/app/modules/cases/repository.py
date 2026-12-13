@@ -2,7 +2,8 @@ from collections.abc import Collection
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cases.models import PsychologyCase
@@ -68,6 +69,41 @@ async def _move(
             .values(psychologist_id=to_id)
         )
     return cases
+
+
+async def open_case_of(db: AsyncSession, employee_id: UUID) -> UUID | None:
+    found: UUID | None = await db.scalar(
+        select(PsychologyCase.id).where(
+            PsychologyCase.employee_id == employee_id,
+            PsychologyCase.status.not_in(["ARCHIVED", FROZEN, PURGED]),
+        )
+    )
+    return found
+
+
+async def next_case_number(db: AsyncSession) -> int:
+    number = await db.scalar(text("SELECT nextval('case_code_seq')"))
+    if number is None:
+        raise RuntimeError("Sequence case_code_seq không trả số.")
+    return int(number)
+
+
+async def insert_open_case(
+    db: AsyncSession, *, case_id: UUID, case_code: str, employee_id: UUID, psychologist_id: UUID
+) -> bool:
+    """Tạo hồ sơ; trả False nếu nhân viên đã có hồ sơ đang mở (chỉ mục duy nhất một phần)."""
+    inserted = await db.scalar(
+        insert(PsychologyCase)
+        .values(
+            id=case_id,
+            case_code=case_code,
+            employee_id=employee_id,
+            psychologist_id=psychologist_id,
+        )
+        .on_conflict_do_nothing()
+        .returning(PsychologyCase.id)
+    )
+    return inserted is not None
 
 
 async def has_cases(db: AsyncSession, psychologist_id: UUID) -> bool:

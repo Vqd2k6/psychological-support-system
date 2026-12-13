@@ -3,7 +3,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.configuration import service
-from app.modules.configuration.service import seed_defaults
+from app.modules.configuration.calendar import next_working_start, working_minutes_between
+from app.modules.configuration.registry import WorkingHours
+from app.modules.configuration.schemas import HotlinePublic, PublicHotlines
+from app.modules.configuration.service import public_hotlines, seed_defaults
 
 
 async def offboarding_retention_months(db: AsyncSession) -> int:
@@ -11,4 +14,31 @@ async def offboarding_retention_months(db: AsyncSession) -> int:
     return value
 
 
-__all__ = ["offboarding_retention_months", "seed_defaults"]
+async def working_hours(db: AsyncSession) -> WorkingHours:
+    value: WorkingHours = await service.get_value(db, "working_hours")
+    return value
+
+
+async def sos_escalation_step_minutes(db: AsyncSession) -> int:
+    value: int = await service.get_value(db, "sos_escalation_step_minutes")
+    return value
+
+
+async def max_chat_turns(db: AsyncSession) -> int:
+    value: int = await service.get_value(db, "max_chat_turns_per_session")
+    return value
+
+
+__all__ = [
+    "HotlinePublic",
+    "PublicHotlines",
+    "WorkingHours",
+    "max_chat_turns",
+    "next_working_start",
+    "offboarding_retention_months",
+    "public_hotlines",
+    "seed_defaults",
+    "sos_escalation_step_minutes",
+    "working_hours",
+    "working_minutes_between",
+]

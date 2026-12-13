@@ -10,21 +10,31 @@ from app.core.auth import Principal
 from app.core.db import unit_of_work
 from app.core.errors import AppError, ErrorCode, detail_from_pydantic
 from app.core.logging import get_logger
-from app.core.pagination import Page
+from app.core.pagination import Page, PageQuery
 from app.modules.audit.public import AuditAction, record
 from app.modules.configuration import repository
-from app.modules.configuration.models import SosHotline, SystemConfig
-from app.modules.configuration.registry import DEFAULT_HOTLINES, REGISTRY, WorkingHours
+from app.modules.configuration.models import QuickPrompt, SosHotline, SystemConfig
+from app.modules.configuration.registry import (
+    DEFAULT_HOTLINES,
+    DEFAULT_QUICK_PROMPTS,
+    REGISTRY,
+    WorkingHours,
+)
 from app.modules.configuration.schemas import (
+    ChatQuickPrompt,
     ConfigItem,
     ConfigQuery,
     CreateHotline,
+    CreateQuickPrompt,
     Hotline,
     HotlinePublic,
     HotlineQuery,
     PublicHotlines,
+    QuickPromptOut,
+    QuickPromptQuery,
     ReplaceConfig,
     UpdateHotline,
+    UpdateQuickPrompt,
 )
 
 log = get_logger(__name__)
@@ -159,6 +169,53 @@ async def update_hotline(
     return Hotline.model_validate(hotline)
 
 
+async def list_quick_prompts(db: AsyncSession, query: QuickPromptQuery) -> Page[QuickPromptOut]:
+    page = await repository.list_quick_prompts(db, query, is_active=query.is_active)
+    return Page([QuickPromptOut.model_validate(row) for row in page.items], page.total)
+
+
+async def chat_quick_prompts(db: AsyncSession, query: PageQuery) -> Page[ChatQuickPrompt]:
+    page = await repository.list_quick_prompts(db, query, is_active=True)
+    return Page([ChatQuickPrompt.model_validate(row) for row in page.items], page.total)
+
+
+async def create_quick_prompt(
+    db: AsyncSession, actor: Principal, body: CreateQuickPrompt
+) -> QuickPromptOut:
+    async with unit_of_work(db):
+        prompt = QuickPrompt(id=uuid4(), is_active=True, **body.model_dump())
+        db.add(prompt)
+        record(
+            db,
+            AuditAction.QUICK_PROMPT_CREATED,
+            actor_id=actor.user_id,
+            metadata={"promptId": str(prompt.id)},
+        )
+    return QuickPromptOut.model_validate(prompt)
+
+
+async def update_quick_prompt(
+    db: AsyncSession, actor: Principal, prompt_id: UUID, body: UpdateQuickPrompt
+) -> QuickPromptOut:
+    async with unit_of_work(db):
+        prompt = await repository.get_quick_prompt(db, prompt_id)
+        if prompt is None:
+            raise AppError(ErrorCode.COMMON_404)
+        changes = {
+            name: value for name, value in body.changes().items() if getattr(prompt, name) != value
+        }
+        for name, value in changes.items():
+            setattr(prompt, name, value)
+        if changes:
+            record(
+                db,
+                AuditAction.QUICK_PROMPT_UPDATED,
+                actor_id=actor.user_id,
+                metadata={"promptId": str(prompt_id), "fields": sorted(changes)},
+            )
+    return QuickPromptOut.model_validate(prompt)
+
+
 async def seed_defaults(db: AsyncSession) -> None:
     """Nạp giá trị mặc định còn thiếu. Không ghi đè những gì Quản trị đã sửa."""
     async with unit_of_work(db):
@@ -168,3 +225,8 @@ async def seed_defaults(db: AsyncSession) -> None:
             for order, item in enumerate(DEFAULT_HOTLINES, start=1):
                 hotline = SosHotline(id=uuid4(), sort_order=order, is_active=True, **item)
                 repository.add_hotline(db, hotline)
+        if not await repository.has_quick_prompts(db):
+            for order, (topic, text) in enumerate(DEFAULT_QUICK_PROMPTS, start=1):
+                db.add(
+                    QuickPrompt(id=uuid4(), topic_code=topic, prompt_text=text, sort_order=order)
+                )

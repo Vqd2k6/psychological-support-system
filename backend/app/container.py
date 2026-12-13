@@ -13,6 +13,10 @@ from app.core.crypto import Cipher, TokenHasher
 from app.core.db import SessionFactory, create_engine, create_session_factory
 from app.core.ratelimit import RateLimiter
 from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
+from app.modules.ai.public import LLMProvider, build_provider
+from app.modules.analytics.public import Analytics, AnonHasher
+from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
+from app.modules.chat.public import ChatService, ChatSubject
 from app.modules.identity.public import (
     Accounts,
     AuthService,
@@ -22,6 +26,7 @@ from app.modules.identity.public import (
 )
 from app.modules.notifications.public import EmailQueue
 from app.modules.organization.public import OrganizationService
+from app.modules.safety.public import SosService, SosSource, SubjectRegistry
 from app.modules.workforce.public import (
     AccountViews,
     HandoverService,
@@ -43,6 +48,12 @@ class Container:
     limiter_redis: Redis
     cipher: Cipher
     clock: Clock
+    ai: LLMProvider
+    analytics: Analytics
+    subjects: SubjectRegistry
+    sos: SosService
+    chat: ChatService
+    assessment: AssessmentService
     rate_limiter: RateLimiter
     accounts: Accounts
     auth: AuthService
@@ -53,6 +64,8 @@ class Container:
     imports: ImportService
 
     async def close(self) -> None:
+        await self.chat.aclose()
+        await self.assessment.aclose()
         await self.session_redis.aclose()
         await self.limiter_redis.aclose()
         await self.engine.dispose()
@@ -83,6 +96,20 @@ def build_container(
         public_base_url=settings.public_base_url,
     )
     views = AccountViews(accounts, clock)
+    analytics = Analytics(AnonHasher(settings.stat_hmac_secret.get_secret_value()), clock)
+    subjects = SubjectRegistry()
+    ai = build_provider(settings)
+    sos = SosService(
+        accounts=accounts,
+        emails=emails,
+        analytics=analytics,
+        subjects=subjects,
+        clock=clock,
+        public_base_url=settings.public_base_url,
+    )
+    book = AnswerBook(cipher)
+    subjects.register(SosSource.CHAT, ChatSubject(cipher))
+    subjects.register(SosSource.ASSESSMENT, AssessmentSubject(book))
     return Container(
         settings=settings,
         engine=engine,
@@ -91,6 +118,28 @@ def build_container(
         limiter_redis=limiter_redis,
         cipher=cipher,
         clock=clock,
+        ai=ai,
+        analytics=analytics,
+        subjects=subjects,
+        sos=sos,
+        chat=ChatService(
+            session_factory=session_factory,
+            accounts=accounts,
+            sos=sos,
+            analytics=analytics,
+            ai=ai,
+            cipher=cipher,
+            clock=clock,
+        ),
+        assessment=AssessmentService(
+            session_factory=session_factory,
+            accounts=accounts,
+            sos=sos,
+            analytics=analytics,
+            ai=ai,
+            book=book,
+            clock=clock,
+        ),
         rate_limiter=limiter,
         accounts=accounts,
         auth=AuthService(
@@ -106,7 +155,7 @@ def build_container(
         ),
         organization=OrganizationService(accounts),
         views=views,
-        workforce=WorkforceService(accounts, views, clock),
-        handovers=HandoverService(accounts),
+        workforce=WorkforceService(accounts, views, clock, sos),
+        handovers=HandoverService(accounts, sos),
         imports=ImportService(accounts, cipher, clock),
     )

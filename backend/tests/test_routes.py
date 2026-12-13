@@ -11,12 +11,23 @@ from fastapi.routing import APIRoute
 from app.core.auth import PUBLIC, Role, declared_access
 from app.core.idempotency import _idempotency
 from app.main import create_app
+from tests.spec import MILESTONES
 from tests.support import World, error_code
 
 # Chuyển trạng thái: lặp lại an toàn nên không cần Idempotency-Key.
-ACTIONS = {"commit", "deactivate", "reactivate", "unlock"}
-# Danh sách cố định vài mục cho màn hình SOS, không phân trang.
-UNPAGED = {"/public/sos-hotlines", "/me"}
+ACTIONS = {"commit", "deactivate", "reactivate", "unlock", "accept", "submit", "retract"}
+# Tài nguyên của riêng người gọi: không tồn tại và không phải của mình cùng trả 403, nên ngay cả
+# vai trò được phép cũng nhận 403 với id ngẫu nhiên (các test riêng kiểm đúng chủ vẫn vào được).
+OWNED = {
+    ("GET", "/psychologist/sos-escalations/{id}"),
+    ("POST", "/psychologist/sos-escalations/{id}/accept"),
+    ("GET", "/chat/sessions/{id}"),
+    ("DELETE", "/chat/sessions/{id}"),
+    ("POST", "/chat/sessions/{id}/retract"),
+}
+# Danh sách cố định vài mục cho màn hình SOS, không phân trang. `/notifications` có phân trang
+# nhưng bọc thêm `unreadCount` nên không dùng PageEnvelope chung.
+UNPAGED = {"/public/sos-hotlines", "/me", "/notifications"}
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +46,7 @@ def _flatten(routes: list[Any]) -> Iterator[APIRoute]:
 
 
 def test_every_route_declares_access_once(routes: list[APIRoute]) -> None:
-    assert len(routes) == 35
+    assert len(routes) == len(MILESTONES)
     for route in routes:
         path = route.path
         [access] = declared_access(route)
@@ -85,6 +96,9 @@ async def test_role_matrix(world: World, routes: list[APIRoute]) -> None:
             client = await world.login_as(user)
             response = await client.request(method, path)
             denied = response.status_code in {401, 403}
+            if (method, route.path) in OWNED and role in access:
+                assert response.status_code == 403, (role, method, path)
+                continue
             assert denied == (role not in access), (role, method, path, response.status_code)
 
 

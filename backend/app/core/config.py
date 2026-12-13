@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Khóa mẫu trong .env.example. Chỉ dùng được khi phát triển.
 DEV_MASTER_KEY = base64.b64encode(b"workwell-dev-master-key-32bytes!").decode()
 DEV_TOKEN_SECRET = "workwell-dev-token-hash-secret-do-not-use-in-production"  # noqa: S105
+DEV_STAT_SECRET = "workwell-dev-stat-hmac-secret-do-not-use-in-production"  # noqa: S105
 DEV_DB_PASSWORD_MARK = "-dev-password"  # noqa: S105
 
 
@@ -20,6 +21,14 @@ class AppEnv(StrEnum):
     DEVELOPMENT = "development"
     TEST = "test"
     PRODUCTION = "production"
+
+
+class AiBackend(StrEnum):
+    """`fake` chỉ để phát triển, test và CI; `gemini_api` (khóa API) chỉ với dữ liệu giả."""
+
+    VERTEX = "vertex"
+    GEMINI_API = "gemini_api"
+    FAKE = "fake"
 
 
 class Settings(BaseSettings):
@@ -45,6 +54,19 @@ class Settings(BaseSettings):
     public_base_url: str
     cookie_secure: bool = True
 
+    # Cấu hình AI nằm ở biến môi trường, không ở system_configs (D46).
+    ai_backend: AiBackend = AiBackend.VERTEX
+    gemini_api_key: SecretStr | None = None
+    google_cloud_project: str | None = None
+    google_cloud_location: str | None = None
+    # Quản trị/Pháp chế đặt true sau khi nhận văn bản miễn trừ ghi log chống lạm dụng của Google.
+    ai_zero_retention_verified: bool = False
+    llm_chat_model: str = "gemini-3.8-flash"
+    llm_sos_model: str = "gemini-3.8-flash"
+    llm_summary_model: str = "gemini-3.5-flash-lite"
+    # Khóa băm giả danh cho thống kê ẩn danh (docs/08 mục 2.3).
+    stat_hmac_secret: SecretStr = SecretStr(DEV_STAT_SECRET)
+
     smtp_host: str
     smtp_port: int = 587
     smtp_username: str | None = None
@@ -65,6 +87,8 @@ class Settings(BaseSettings):
         self.master_keys()
         if len(self.token_hash_secret.get_secret_value()) < 32:
             raise ValueError("TOKEN_HASH_SECRET phải dài ít nhất 32 ký tự")
+        if len(self.stat_hmac_secret.get_secret_value()) < 32:
+            raise ValueError("STAT_HMAC_SECRET phải dài ít nhất 32 ký tự")
         if self.app_env is AppEnv.PRODUCTION:
             self._validate_production()
         return self
@@ -75,6 +99,9 @@ class Settings(BaseSettings):
             problems.append("APP_MASTER_KEYS đang dùng khóa mẫu")
         if self.token_hash_secret.get_secret_value() == DEV_TOKEN_SECRET:
             problems.append("TOKEN_HASH_SECRET đang dùng giá trị mẫu")
+        if self.stat_hmac_secret.get_secret_value() == DEV_STAT_SECRET:
+            problems.append("STAT_HMAC_SECRET đang dùng giá trị mẫu")
+        problems += self._ai_problems()
         for name in ("database_url", "database_migrator_url", "database_retention_url"):
             url: SecretStr | None = getattr(self, name)
             if url is not None and DEV_DB_PASSWORD_MARK in url.get_secret_value():
@@ -87,6 +114,24 @@ class Settings(BaseSettings):
             problems.append("SMTP_STARTTLS phải bật")
         if problems:
             raise ValueError("Cấu hình production không an toàn: " + "; ".join(problems))
+
+    def _ai_problems(self) -> list[str]:
+        """Dữ liệu tâm lý chỉ được gửi cho mô hình ở cấu hình đã cam kết không lưu (D30, D46)."""
+        problems: list[str] = []
+        if self.ai_backend is not AiBackend.VERTEX:
+            problems.append("AI_BACKEND phải là vertex")
+        if self.gemini_api_key is not None:
+            problems.append("GEMINI_API_KEY không được có mặt")
+        if not self.google_cloud_project:
+            problems.append("thiếu GOOGLE_CLOUD_PROJECT")
+        location = (self.google_cloud_location or "").strip().lower()
+        if not location:
+            problems.append("thiếu GOOGLE_CLOUD_LOCATION")
+        elif location == "global":
+            problems.append("GOOGLE_CLOUD_LOCATION không được là global (không bảo đảm nơi xử lý)")
+        if not self.ai_zero_retention_verified:
+            problems.append("AI_ZERO_RETENTION_VERIFIED chưa được xác nhận")
+        return problems
 
     def master_keys(self) -> dict[int, bytes]:
         keys: dict[int, bytes] = {}

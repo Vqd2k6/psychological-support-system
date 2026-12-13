@@ -5,7 +5,8 @@ import asyncio
 import pytest
 
 from app.core.auth import Role
-from app.modules.notifications.public import dispatch_outbox
+from app.core.db import unit_of_work
+from app.modules.notifications.public import URGENT, EmailQueue, EmailTemplate, dispatch_outbox
 from tests.support import Mailbox, World
 
 
@@ -87,3 +88,60 @@ async def test_deactivation_cancels_waiting_mail(world: World) -> None:
     await admin.create(f"/admin/users/{user.id}/invitations")
     await admin.post(f"/admin/users/{user.id}/deactivate")
     assert await _state(world) == ("CANCELLED", 0, True)
+
+
+async def _enqueue(world: World, template: EmailTemplate, *, priority: int, to: str) -> None:
+    async def no_wake() -> None:
+        return None
+
+    user = await world.psychologist()
+    queue = EmailQueue(world.container.cipher, no_wake)
+    async with world.container.session_factory() as db, unit_of_work(db):
+        queue.enqueue(
+            db,
+            recipient_user_id=user.id,
+            to=to,
+            template=template,
+            values={"fullName": "A", "loginUrl": "https://workwell.test/login"},
+            priority=priority,
+        )
+
+
+async def test_urgent_mail_goes_first_and_retries_without_giving_up(world: World) -> None:
+    await _queue_invite(world)
+    world.clock.advance(seconds=1)
+    await _enqueue(world, EmailTemplate.SOS_ALERT, priority=URGENT, to="khan@congty.vn")
+    world.mailbox.broken = True
+    for _ in range(12):
+        await world.deliver()
+        world.clock.advance(hours=1, seconds=1)
+    rows = await world.database.run(
+        "SELECT template_code, status FROM email_outbox ORDER BY priority DESC"
+    )
+    # Thư thường bỏ cuộc sau 10 lần; thư khẩn thử mãi, mỗi lần cách nhau tối đa 5 phút.
+    assert [(row["template_code"], row["status"]) for row in rows] == [
+        ("SOS_ALERT", "PENDING"),
+        ("INVITATION", "FAILED"),
+    ]
+    world.mailbox.broken = False
+    assert await world.deliver() == 1
+    assert world.mailbox.sent[-1][0] == "khan@congty.vn"
+
+
+async def test_urgent_mail_is_sent_before_older_ordinary_mail(world: World) -> None:
+    invited = await _queue_invite(world)
+    world.clock.advance(seconds=1)
+    await _enqueue(world, EmailTemplate.SOS_ALERT, priority=URGENT, to="khan@congty.vn")
+    assert await world.deliver() == 2
+    assert [to for to, _, _ in world.mailbox.sent] == ["khan@congty.vn", invited]
+
+
+async def test_urgent_mail_names_nobody_and_says_nothing_about_the_case(world: World) -> None:
+    for template in (EmailTemplate.SOS_ALERT, EmailTemplate.SOS_ESCALATED_NOTICE):
+        await _enqueue(world, template, priority=URGENT, to="khan@congty.vn")
+    await world.deliver()
+    for _, subject, text in world.mailbox.sent:
+        body = f"{subject}\n{text}".lower()
+        for word in ("sos", "tự tử", "tự sát", "tâm lý", "nhân viên", "chat"):
+            assert word not in body, word
+        assert "https://workwell.test/login" in text

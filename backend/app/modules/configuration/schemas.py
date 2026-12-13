@@ -73,6 +73,42 @@ class HotlineQuery(PageQuery):
     is_active: bool | None = None
 
 
+TopicCode = Annotated[CleanText, Field(min_length=1, max_length=40)]
+PromptText = Annotated[CleanText, Field(min_length=1, max_length=300)]
+
+
+class QuickPromptOut(ResponseModel):
+    id: UUID
+    topic_code: str
+    prompt_text: str
+    sort_order: int
+    is_active: bool
+
+
+class ChatQuickPrompt(ResponseModel):
+    id: UUID
+    topic_code: str
+    prompt_text: str
+
+
+class CreateQuickPrompt(RequestModel):
+    topic_code: TopicCode
+    prompt_text: PromptText
+    sort_order: SortOrder = 0
+
+
+class UpdateQuickPrompt(PatchModel):
+    topic_code: TopicCode = ""
+    prompt_text: PromptText = ""
+    sort_order: SortOrder = 0
+    is_active: bool = True
+
+
+class QuickPromptQuery(PageQuery):
+    sort: Annotated[str, sort_field("sortOrder")] = "sortOrder"
+    is_active: bool | None = None
+
+
 class ConfigItem(ResponseModel):
     key: str
     value: Any

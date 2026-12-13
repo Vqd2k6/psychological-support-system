@@ -13,8 +13,9 @@ import redis
 from testcontainers.core.container import DockerContainer
 
 from app.container import Container, build_container
-from app.core.config import DEV_MASTER_KEY, AppEnv, Settings
+from app.core.config import DEV_MASTER_KEY, AiBackend, AppEnv, Settings
 from app.main import create_app
+from app.modules.ai.public import FakeProvider
 from app.modules.configuration.public import seed_defaults
 from tests.support import ORIGIN, Database, FakeClock, World
 
@@ -83,6 +84,7 @@ def settings(database: Database, redis_url: str) -> Settings:
         database_url=database.sqlalchemy_url("ww_app", "app"),
         database_retention_url=database.sqlalchemy_url("ww_retention", "retention"),
         redis_url=redis_url,
+        ai_backend=AiBackend.FAKE,
         app_master_keys=f"1:{DEV_MASTER_KEY}",
         token_hash_secret="x" * 32,
         public_base_url=ORIGIN,
@@ -110,12 +112,16 @@ async def world(
 ) -> AsyncIterator[World]:
     """Hệ thống trống, chỉ có cấu hình mặc định. Mỗi test bắt đầu lại từ đây."""
     clock.reset()
+    if isinstance(container.ai, FakeProvider):
+        container.ai.reset()
     await database.truncate()
     await container.session_redis.flushall()
     async with container.session_factory() as db:
         await seed_defaults(db)
     built = World(create_app(settings, container), container, clock, database)
     yield built
+    await container.chat.idle()
+    await container.assessment.idle()
     await built.close()
 
 

@@ -88,10 +88,9 @@ _DEFAULT_WORKING_HOURS = {
     ],
 }
 
-# ID model AI sẽ được thêm ở M2, khi chọn xong model.
+# Cấu hình AI (backend, model, khóa) là biến môi trường, không nằm ở đây (D46).
 REGISTRY: Mapping[str, ConfigSpec] = {
     "working_hours": _spec(WorkingHours, _DEFAULT_WORKING_HOURS),
-    "ai_backend": _spec(Literal["vertex", "gemini_api"], "vertex", editable=False),
     "sos_escalation_step_minutes": _int(30, 5, 240),
     "sos_ai_confirm_timeout_action": _spec(
         Literal["SEND_TO_PSYCHOLOGIST"], "SEND_TO_PSYCHOLOGIST", editable=False
@@ -117,6 +116,21 @@ REGISTRY: Mapping[str, ConfigSpec] = {
     "secret_garden_abuse_total_1h": _int(5, 1, 50),
     "secret_garden_abuse_lock_days": _int(7, 1, 90),
 }
+
+# Câu hỏi gợi mở nhanh ở khung chat AI (docs/09 mục 2.4).
+DEFAULT_QUICK_PROMPTS: tuple[tuple[str, str], ...] = (
+    ("WORKLOAD", "Gần đây khối lượng công việc và deadline khiến mình thấy khá áp lực."),
+    ("FATIGUE_HEALTH", "Mình thường xuyên cảm thấy mệt mỏi, khó tập trung hoặc thiếu ngủ."),
+    ("MOTIVATION", "Dạo này mình thấy giảm hứng thú và chưa tìm lại được động lực làm việc."),
+    (
+        "ROLE_AUTONOMY",
+        "Mình đang bị chồng chéo đầu việc hoặc chưa rõ mức độ ưu tiên cần làm trước.",
+    ),
+    (
+        "RELATIONSHIP_ENV",
+        "Mình gặp khó khăn khi trao đổi hoặc tìm sự hỗ trợ từ nhóm/quản lý.",
+    ),
+)
 
 DEFAULT_HOTLINES: tuple[dict[str, str | None], ...] = (
     {
