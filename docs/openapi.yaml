@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: WorkWell Psychological Support System API
-  version: 1.7.0
+  version: 1.8.0
   description: |
     Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Next.js + FastAPI).
     Quy ước thiết kế (8 nguyên tắc, `D38`) xem docs/10 mục 3. Tóm tắt:
@@ -11,7 +11,7 @@ info:
     - Danh sách dùng `page`, `limit`, `sort`, `q` và bộ lọc theo tên trường; tham số lạ trả 422.
     - Thao tác ghi có header `Origin` khác địa chỉ của hệ thống trả 403 (`ERR-COMMON-403`), kể cả `/auth/*`.
     - Mọi endpoint có thể trả 500 (`ERR-COMMON-500`) và 503 (`ERR-COMMON-503`); chỉ ghi rõ 503 ở nơi client cần xử lý riêng.
-    Milestone 1 (Public, Auth, Me, Admin, cấp lại mã mời), Milestone 2 (Chat AI, Tự đánh giá, ca SOS, từ cấm, câu hỏi mẫu, thông báo) và Milestone 3 (hồ sơ Tâm lý viên, tiến trình nhân viên, Dashboard Quản lý, xóa sớm, stream thông báo) đã có schema đầy đủ. Các endpoint của Milestone 4 (thư giãn, trò chơi) còn dùng `GenericObjectResponse`/`GenericListResponse` và sẽ được chi tiết hóa khi lập kế hoạch mốc đó.
+    Milestone 1 (Public, Auth, Me, Admin, cấp lại mã mời), Milestone 2 (Chat AI, Tự đánh giá, ca SOS, từ cấm, câu hỏi mẫu, thông báo) và Milestone 3 (hồ sơ Tâm lý viên, tiến trình nhân viên, Dashboard Quản lý, xóa sớm, stream thông báo) đã có schema đầy đủ. Milestone 4 (thư giãn, trò chơi) đã có schema đầy đủ, chưa có code.
     Sự kiện SSE của `POST /chat/sessions/{id}/messages` và `GET /notifications/stream` được khai báo ở phần mở rộng `x-sse-events` của operation (OpenAPI 3.1 chưa mô tả được từng sự kiện).
 servers:
   - url: /api/v1
@@ -218,19 +218,6 @@ components:
       required: [data]
       properties:
         data: { $ref: "#/components/schemas/UserProfile" }
-    GenericObjectResponse:
-      type: object
-      required: [data]
-      properties:
-        data: { type: object, additionalProperties: true }
-    GenericListResponse:
-      type: object
-      required: [data, meta]
-      properties:
-        data:
-          type: array
-          items: { type: object, additionalProperties: true }
-        meta: { $ref: "#/components/schemas/PageMeta" }
     Notification:
       type: object
       required: [id, neutralTitle, priority, targetRoute, isRead, createdAt]
@@ -1635,11 +1622,66 @@ components:
       required: [unreadCount]
       properties:
         unreadCount: { type: integer, minimum: 0 }
+    RelaxActivity:
+      type: string
+      enum: [BREATH, SENSES, WRITING]
     RelaxCertificateRequest:
       type: object
       required: [activityType]
+      additionalProperties: false
       properties:
-        activityType: { type: string, enum: [BREATH, SENSES, WRITING] }
+        activityType: { $ref: "#/components/schemas/RelaxActivity" }
+    RelaxCertificate:
+      type: object
+      required: [id, activityType, completedDate, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        activityType: { $ref: "#/components/schemas/RelaxActivity" }
+        completedDate: { type: string, format: date, description: "Ngày theo giờ Việt Nam" }
+        createdAt: { type: string, format: date-time }
+    RelaxCertificateResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/RelaxCertificate" }
+    RelaxCertificateListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/RelaxCertificate" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    DearLittleMeConsentRequest:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: string, minLength: 1, maxLength: 32, description: "Phiên bản nội dung đồng thuận đang hiển thị" }
+    DearLittleMeConsent:
+      type: object
+      required: [consentedAt, version]
+      properties:
+        consentedAt: { type: string, format: date-time }
+        version: { type: string }
+    DearLittleMeConsentResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/DearLittleMeConsent" }
+    DearLittleMeQuota:
+      type: object
+      required: [used, limit, remaining, resetsAt, consentRequired, consentVersion]
+      properties:
+        used: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 0 }
+        remaining: { type: integer, minimum: 0 }
+        resetsAt: { type: string, format: date-time, description: "00:00 giờ Việt Nam hôm sau" }
+        consentRequired: { type: boolean, description: "Chưa đồng thuận hoặc đồng thuận theo phiên bản cũ" }
+        consentVersion: { type: string, description: "Phiên bản hiện hành" }
+    DearLittleMeQuotaResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/DearLittleMeQuota" }
     DearLittleMeGenerateRequest:
       type: object
       required: [image]
@@ -1651,29 +1693,199 @@ components:
       properties:
         data:
           type: object
-          required: [imageUrl, expiresAt, remainingQuota]
+          required: [imageId, imageUrl, expiresAt, remainingQuota]
           properties:
+            imageId: { $ref: "#/components/schemas/Uuid" }
             imageUrl: { type: string, description: "URL ký HMAC, hết hạn <= 15 phút (D29)" }
             expiresAt: { type: string, format: date-time }
             remainingQuota: { type: integer, minimum: 0 }
+    FortuneQuote:
+      type: object
+      required: [id, groupNumber, content]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        groupNumber: { type: integer, minimum: 1, maximum: 4 }
+        content: { type: string }
+    FortuneQuotesResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/FortuneQuote" } }
+    AdminFortuneQuote:
+      type: object
+      required: [id, groupNumber, content, isActive, createdAt, updatedAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        groupNumber: { type: integer, minimum: 1, maximum: 4 }
+        content: { type: string }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AdminFortuneQuoteResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/AdminFortuneQuote" }
+    AdminFortuneQuoteListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AdminFortuneQuote" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    CreateFortuneQuoteRequest:
+      type: object
+      required: [groupNumber, content]
+      additionalProperties: false
+      properties:
+        groupNumber: { type: integer, minimum: 1, maximum: 4 }
+        content: { type: string, minLength: 1, maxLength: 300 }
+    UpdateFortuneQuoteRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        groupNumber: { type: integer, minimum: 1, maximum: 4 }
+        content: { type: string, minLength: 1, maxLength: 300 }
+        isActive: { type: boolean }
+    FlowerType:
+      type: string
+      enum: [DAISY, TULIP, SUNFLOWER, LAVENDER, CHERRY]
+    GardenPostStatus:
+      type: string
+      enum: [VISIBLE, AUTO_HIDDEN]
+    GardenStats:
+      type: object
+      required: [bloomingCount, flowersLeftToday, repliesLeftToday, canReport]
+      properties:
+        bloomingCount: { type: integer, minimum: 0 }
+        flowersLeftToday: { type: integer, minimum: 0 }
+        repliesLeftToday: { type: integer, minimum: 0 }
+        canReport: { type: boolean, description: "false khi đang bị tạm khóa quyền báo cáo" }
+    GardenStatsResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/GardenStats" }
     FlowerCreateRequest:
       type: object
       required: [flowerType, content]
+      additionalProperties: false
       properties:
-        flowerType: { type: string, enum: [DAISY, TULIP, SUNFLOWER, LAVENDER, CHERRY] }
+        flowerType: { $ref: "#/components/schemas/FlowerType" }
         content: { type: string, minLength: 1, maxLength: 280 }
+    GardenFlower:
+      type: object
+      description: "Không có trường nào cho biết tác giả"
+      required: [id, flowerType, content, heartCount, likedByMe, repliedByMe, isSeed, sampleReply]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        flowerType: { $ref: "#/components/schemas/FlowerType" }
+        content: { type: string }
+        heartCount: { type: integer, minimum: 0 }
+        likedByMe: { type: boolean }
+        repliedByMe: { type: boolean }
+        isSeed: { type: boolean }
+        sampleReply: { type: [string, "null"], description: "Lời đáp mẫu, chỉ có ở hoa mầm" }
+    GardenFlowerResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/GardenFlower" }
+    MyFlower:
+      type: object
+      required: [id, flowerType, content, heartCount, replyCount, status, createdAt]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        flowerType: { $ref: "#/components/schemas/FlowerType" }
+        content: { type: string }
+        heartCount: { type: integer, minimum: 0 }
+        replyCount: { type: integer, minimum: 0 }
+        status: { $ref: "#/components/schemas/GardenPostStatus" }
+        createdAt: { type: string, format: date-time }
+    MyFlowerResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/MyFlower" }
+    MyFlowerListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/MyFlower" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     ReplyCreateRequest:
       type: object
       required: [content]
+      additionalProperties: false
       properties:
         content: { type: string, minLength: 1, maxLength: 280 }
+    InboxReply:
+      type: object
+      description: "Không có trường nào cho biết tác giả"
+      required: [id, flowerId, flowerExcerpt, content, status, createdAt]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        flowerId: { $ref: "#/components/schemas/Uuid" }
+        flowerExcerpt: { type: string, maxLength: 60 }
+        content: { type: string }
+        status: { $ref: "#/components/schemas/GardenPostStatus" }
+        createdAt: { type: string, format: date-time }
+    InboxReplyResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/InboxReply" }
+    InboxReplyListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/InboxReply" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    Heart:
+      type: object
+      required: [heartCount, likedByMe]
+      properties:
+        heartCount: { type: integer, minimum: 0 }
+        likedByMe: { type: boolean }
+    HeartResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/Heart" }
+    ReportTarget:
+      type: string
+      enum: [FLOWER, REPLY]
     ReportCreateRequest:
       type: object
       required: [targetType, targetId, reason]
+      additionalProperties: false
       properties:
-        targetType: { type: string, enum: [FLOWER, REPLY] }
+        targetType: { $ref: "#/components/schemas/ReportTarget" }
         targetId: { type: string, format: uuid }
-        reason: { type: string, maxLength: 60 }
+        reason: { type: string, enum: [NEGATIVE, HARASSMENT, SPAM, INAPPROPRIATE] }
+    ReportReceipt:
+      type: object
+      description: "Không trả số lượt báo cáo"
+      required: [targetType, targetId, reportedAt]
+      additionalProperties: false
+      properties:
+        targetType: { $ref: "#/components/schemas/ReportTarget" }
+        targetId: { $ref: "#/components/schemas/Uuid" }
+        reportedAt: { type: string, format: date-time }
+    ReportReceiptResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/ReportReceipt" }
+    GamePlayRequest:
+      type: object
+      required: [game]
+      additionalProperties: false
+      properties:
+        game: { type: string, enum: [DEAR_LITTLE_ME, BLEND_YOUR_MOOD, FORTUNE, SECRET_GARDEN, ENERGY_MAP, MINI_GARDEN] }
 
 # Mặc định: chỉ cần cookie phiên. Các thao tác ghi khai báo thêm CsrfHeader ở từng operation.
 security:
@@ -3703,16 +3915,18 @@ paths:
     get:
       operationId: getAdminFortuneQuotes
       tags: [Admin]
-      summary: Danh sách câu luận quẻ (M4)
+      summary: "Danh sách câu luận quẻ, gồm cả câu đang tắt (M4)"
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
+        - { name: groupNumber, in: query, schema: { type: integer, minimum: 1, maximum: 4 } }
+        - { name: isActive, in: query, schema: { type: boolean } }
       responses:
         "200":
           description: Câu luận quẻ
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/AdminFortuneQuoteListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -3722,20 +3936,20 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Thêm câu luận quẻ (M4)
+      summary: "Thêm câu luận quẻ (M4)"
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+            schema: { $ref: "#/components/schemas/CreateFortuneQuoteRequest" }
       responses:
         "201":
-          description: Câu luận quẻ
+          description: Đã thêm
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/AdminFortuneQuoteResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3748,22 +3962,29 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Sửa hoặc tắt câu luận quẻ (M4)
+      summary: "Sửa hoặc tắt câu luận quẻ (M4)"
       parameters:
         - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema: { $ref: "#/components/schemas/UpdateFortuneQuoteRequest" }
       responses:
         "200":
-          description: Câu luận quẻ
+          description: Đã cập nhật
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/AdminFortuneQuoteResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-GAME-010 Tắt hoặc chuyển nhóm câu đang bật cuối cùng của một nhóm"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /admin/sos-escalations:
     get:
@@ -3880,7 +4101,7 @@ paths:
     get:
       operationId: getRelaxCertificates
       tags: [Games]
-      summary: Danh sách chứng chỉ thư giãn 1 phút cá nhân
+      summary: "Chứng chỉ thư giãn của mình, mới nhất trước"
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
@@ -3889,7 +4110,7 @@ paths:
           description: Danh sách chứng chỉ
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/RelaxCertificateListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -3899,20 +4120,28 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Ghi nhận hoàn thành bài thư giãn 1 phút
+      summary: "Ghi nhận hoàn thành bài thư giãn 1 phút"
+      description: |
+        Ngày hoàn thành do server tính theo giờ Việt Nam. Mỗi bài, mỗi ngày chỉ có một chứng chỉ;
+        chỉ lần đầu ghi sự kiện thống kê `RELAX_DONE`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/RelaxCertificateRequest" }
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
+        "200":
+          description: Đã có chứng chỉ của bài này trong hôm nay; trả chứng chỉ đó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RelaxCertificateResponse" }
         "201":
           description: Đã cấp chứng chỉ
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/RelaxCertificateResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3924,7 +4153,7 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Xóa lịch sử chứng chỉ cá nhân
+      summary: "Xóa toàn bộ lịch sử chứng chỉ của mình"
       responses:
         "204": { description: Đã xóa }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -3936,26 +4165,49 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Ghi nhận đồng thuận riêng xử lý ảnh sinh trắc học qua Vertex AI/Gemini (D7, D30)
+      summary: "Đồng thuận riêng cho việc gửi ảnh khuôn mặt tới nhà cung cấp AI (D7, D30)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DearLittleMeConsentRequest" }
       responses:
         "200":
-          description: Đã lưu đồng thuận
+          description: Đã lưu đồng thuận; gọi lại cùng phiên bản trả đồng thuận cũ
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/DearLittleMeConsentResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "ERR-GAME-009 Nội dung đồng thuận đã có phiên bản mới"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      operationId: deleteGamesDearLittleMeConsent
+      tags: [Games]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: "Rút lại đồng thuận xử lý ảnh"
+      responses:
+        "204": { description: Đã rút; gọi lại vẫn 204 }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /games/dear-little-me/quota:
     get:
       operationId: getGamesDearLittleMeQuota
       tags: [Games]
-      summary: Số lượt tạo ảnh AI còn lại hôm nay (mặc định 3 lượt/ngày)
+      summary: "Số lượt tạo ảnh AI còn lại hôm nay và trạng thái đồng thuận"
       responses:
         "200":
-          description: Thông tin quota
+          description: Hạn mức
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/DearLittleMeQuotaResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /games/dear-little-me/images:
@@ -3965,32 +4217,57 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Tạo ảnh lúc nhỏ bằng Vertex AI/Gemini (ảnh kết quả mã hóa trong Redis EXPIRE 900, D29; lỗi AI không trừ quota)
+      summary: "Tạo ảnh lúc nhỏ bằng AI"
+      description: |
+        Thứ tự kiểm tra: đồng thuận, định dạng (theo nội dung tệp) và dung lượng tối đa 10 MB, giữ chỗ
+        một lượt, gọi nhà cung cấp (timeout 60 giây). Lỗi kỹ thuật hoặc ảnh bị từ chối đều hoàn lượt.
+        Ảnh gốc không được lưu; ảnh kết quả mã hóa trong Redis tối đa 15 phút (D29).
+        Gửi lại cùng `Idempotency-Key` trả kết quả cũ và không trừ thêm lượt.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema: { $ref: "#/components/schemas/DearLittleMeGenerateRequest" }
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "201":
-          description: Signed URL ảnh kết quả (hết hạn <= 15 phút)
+          description: URL ký của ảnh kết quả
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DearLittleMeResult" }
-        "403": { description: ERR-GAME-001 Chưa đồng thuận riêng D7 }
-        "429": { description: ERR-GAME-002 Hết 3 lượt/ngày }
-        "503": { description: ERR-GAME-003 Lỗi AI (đã hoàn quota) }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "ERR-GAME-001 Chưa đồng thuận, hoặc đồng thuận theo phiên bản cũ; ERR-COMMON-403"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "409": { $ref: "#/components/responses/Conflict" }
-        "422": { $ref: "#/components/responses/ValidationError" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "422":
+          description: "ERR-GAME-008 Nhà cung cấp từ chối ảnh (chính sách nội dung, không thấy khuôn mặt); ERR-COMMON-422 với detail.code UNSUPPORTED_IMAGE hoặc IMAGE_TOO_LARGE"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429":
+          description: "ERR-GAME-002 Hết lượt trong ngày"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "503":
+          description: "ERR-GAME-003 Lỗi kỹ thuật hoặc quá hạn từ nhà cung cấp AI (đã hoàn lượt)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /games/dear-little-me/images/{id}:
     get:
       operationId: getGamesDearLittleMeImagesById
       tags: [Games]
-      summary: Tải ảnh kết quả bằng URL đã ký, chỉ chính chủ, tối đa 15 phút (D29)
+      summary: "Tải ảnh kết quả bằng URL đã ký (D29)"
+      description: |
+        Sai chữ ký, hết hạn, không phải chủ ảnh hay ảnh đã xóa đều trả cùng một 404.
+        Response kèm `Cache-Control: no-store`.
       parameters:
         - $ref: "#/components/parameters/Id"
         - { name: exp, in: query, required: true, schema: { type: integer } }
@@ -4000,7 +4277,21 @@ paths:
           description: Ảnh kết quả
           content:
             image/png: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      operationId: deleteGamesDearLittleMeImagesById
+      tags: [Games]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: "Xóa ảnh khỏi máy chủ ngay khi đã tải xuống hoặc hủy"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204": { description: "Đã xóa; ảnh đã hết hạn hoặc không phải của mình cũng trả 204" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -4008,30 +4299,28 @@ paths:
     get:
       operationId: getGamesFortuneQuotes
       tags: [Games]
-      summary: Lấy ngân hàng 46 câu luận quẻ theo 4 nhóm
-      parameters:
-        - $ref: "#/components/parameters/Page"
-        - $ref: "#/components/parameters/Limit"
+      summary: "Mọi câu luận quẻ đang bật; không phân trang, trình duyệt tự chọn câu theo luật ở docs/05"
       responses:
         "200":
-          description: 46 câu luận quẻ
+          description: Ngân hàng câu
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/FortuneQuotesResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/stats:
     get:
       operationId: getGamesSecretGardenStats
       tags: [Games]
-      summary: Đếm số hoa đang nở real-time & hạn mức trồng/đáp còn lại trong ngày
+      summary: "Số hoa đang nở và lượt còn lại hôm nay"
+      description: |
+        Giao diện gọi lại mỗi 30 giây khi trang đang mở.
       responses:
         "200":
           description: Thống kê khu vườn
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/GardenStatsResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /games/secret-garden/flowers:
@@ -4041,53 +4330,71 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Trồng bông hoa mới ẩn danh (tối đa 3 hoa/ngày; lọc 5 nhóm + regex liên hệ)
+      summary: "Trồng một bông hoa ẩn danh"
+      description: |
+        Bộ lọc từ cấm chạy trước hạn mức ngày; bài bị chặn không tốn lượt. Dính Nhóm 1 thì không lưu gì,
+        không cảnh báo Tâm lý viên, giao diện mở khối SOS.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/FlowerCreateRequest" }
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
         "201":
           description: Đã gieo xuống vườn
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-        "429": { description: ERR-GAME-004 Đạt giới hạn 3 hoa/ngày }
-        "422": { description: ERR-GAME-006 Dính từ cấm Nhóm 2-5 hoặc thông tin liên hệ; ERR-GAME-007 dính Nhóm 1 (mở khối SOS) }
+              schema: { $ref: "#/components/schemas/MyFlowerResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422":
+          description: "ERR-GAME-006 Dính từ cấm Nhóm 2-5 hoặc thông tin liên hệ; ERR-GAME-007 Dính Nhóm 1; ERR-COMMON-422"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429":
+          description: "ERR-GAME-004 Đạt hạn mức hoa trong ngày (detail.code DAILY_LIMIT)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /games/secret-garden/flowers/random:
     get:
       operationId: getGamesSecretGardenFlowersRandom
       tags: [Games]
-      summary: Hái ngẫu nhiên 1 bông hoa VISIBLE (tuyệt đối không trả author_id)
+      summary: "Hái ngẫu nhiên một bông hoa"
+      description: |
+        Chỉ hoa VISIBLE của người khác còn làm việc, chưa bị mình báo cáo; tránh trả lại bông `after`.
+        Không còn hoa phù hợp thì trả một hoa mầm của hệ thống (`isSeed`), không thả tim, trả lời hay báo cáo được.
+        Không trường nào cho biết tác giả.
+      parameters:
+        - { name: after, in: query, description: Id bông vừa xem, schema: { type: string, format: uuid } }
       responses:
         "200":
-          description: Thông điệp ẩn danh
+          description: Một bông hoa
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/GardenFlowerResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/my-flowers:
     get:
       operationId: getGamesSecretGardenMyFlowers
       tags: [Games]
-      summary: Lịch sử hoa của chính nhân viên (gồm trạng thái AUTO_HIDDEN nếu bị ẩn)
+      summary: "Hoa mình đã trồng, mới nhất trước; không gồm hoa đã tự xóa"
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:
         "200":
-          description: Danh sách hoa đã trồng
+          description: Hoa của mình
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/MyFlowerListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -4095,16 +4402,20 @@ paths:
     get:
       operationId: getGamesSecretGardenMyInbox
       tags: [Games]
-      summary: Hộp thư lời đáp ẩn danh cho hoa của mình & lời đáp đã gửi
+      summary: "Hộp thư lời đáp, mới nhất trước"
+      description: |
+        `RECEIVED`: lời đáp cho hoa của mình, không gồm lời đã bị ẩn hoặc mình đã báo cáo.
+        `SENT`: lời mình đã gửi, gồm cả lời bị ẩn kèm trạng thái (D12).
       parameters:
+        - { name: box, in: query, schema: { type: string, enum: [RECEIVED, SENT], default: RECEIVED } }
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:
         "200":
-          description: Hộp thư lời đáp
+          description: Lời đáp
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/InboxReplyListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -4115,16 +4426,18 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Tác giả tự xóa bông hoa của chính mình (D21)
+      summary: "Tác giả tự xóa bông hoa của mình (D21)"
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
       responses:
-        "204": { description: Đã xóa bông hoa }
+        "204": { description: Đã xóa; gọi lại vẫn 204 }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: "ERR-COMMON-404 Không tồn tại hoặc không phải hoa của mình"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/flowers/{id}/heart:
     put:
@@ -4133,20 +4446,18 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Thả tim; gọi lại vẫn là 1 tim
+      summary: "Thả tim; gọi lại vẫn là 1 tim"
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
       responses:
         "200":
-          description: Đã cập nhật lượt tim
+          description: Lượt tim hiện tại
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/HeartResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationError" }
     delete:
       operationId: deleteGamesSecretGardenFlowersByIdHeart
@@ -4154,20 +4465,18 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Bỏ tim; gọi lại vẫn là không có tim
+      summary: "Bỏ tim; gọi lại vẫn là không có tim"
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
       responses:
         "200":
-          description: Đã cập nhật lượt tim
+          description: Lượt tim hiện tại
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/HeartResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /games/secret-garden/flowers/{id}/replies:
     post:
@@ -4176,30 +4485,39 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Gửi lời đáp ẩn danh (tối đa 1 lời đáp/hoa, 10 lời đáp/ngày, lọc 5 nhóm + regex)
+      summary: "Gửi lời đáp ẩn danh (D21)"
+      description: |
+        Một lời đáp mỗi người mỗi hoa. Cùng bộ lọc và thứ tự kiểm tra như khi trồng hoa.
+        Không trả lời được hoa của chính mình.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ReplyCreateRequest" }
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
       responses:
         "201":
           description: Đã gửi lời đáp
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-        "429": { description: ERR-GAME-004 Vượt giới hạn }
-        "422": { description: ERR-GAME-006 Dính từ cấm Nhóm 2-5 hoặc thông tin liên hệ; ERR-GAME-007 dính Nhóm 1 (mở khối SOS) }
+              schema: { $ref: "#/components/schemas/InboxReplyResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422":
+          description: "ERR-GAME-006 Dính từ cấm Nhóm 2-5 hoặc thông tin liên hệ; ERR-GAME-007 Dính Nhóm 1; ERR-COMMON-422"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429":
+          description: "ERR-GAME-004 detail.code DAILY_LIMIT (đủ lời đáp trong ngày) hoặc ALREADY_REPLIED (đã đáp hoa này)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /games/secret-garden/reports:
     post:
       operationId: postGamesSecretGardenReports
@@ -4207,22 +4525,62 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Báo cáo hoa/lời đáp (tự ẩn khi >= 3 lượt; tự khóa 7 ngày nếu vi phạm ngưỡng D24)
+      summary: "Báo cáo một bông hoa hoặc lời đáp"
+      description: |
+        Mục bị báo cáo ẩn ngay với người báo cáo. Đủ số báo cáo cấu hình (mặc định 3 người khác nhau)
+        thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được.
+        Vượt ngưỡng lạm dụng (D24) thì báo cáo đó vẫn được tính, từ lượt sau bị khóa.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ReportCreateRequest" }
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
       responses:
+        "200":
+          description: Đã báo cáo mục này trước đó
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReportReceiptResponse" }
         "201":
           description: Đã ghi nhận báo cáo
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
-        "403": { description: ERR-GAME-005 Đang bị tạm khóa quyền báo cáo 7 ngày }
+              schema: { $ref: "#/components/schemas/ReportReceiptResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "ERR-GAME-005 Đang bị tạm khóa quyền báo cáo; ERR-COMMON-403"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "404":
+          description: "ERR-COMMON-404 Không tồn tại, không thấy được, hoặc là nội dung của chính mình"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /games/plays:
+    post:
+      operationId: postGamesPlays
+      tags: [Games]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: "Ghi nhận một lượt chơi cho thống kê ẩn danh"
+      description: |
+        Mỗi người, mỗi trò, mỗi ngày chỉ tính một lượt. Không lưu nội dung nào và không tạo tài nguyên,
+        nên không cần `Idempotency-Key`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GamePlayRequest" }
+      responses:
+        "204": { description: "Đã ghi nhận, kể cả khi hôm nay đã tính rồi" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }

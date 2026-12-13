@@ -12,11 +12,30 @@ Cập nhật lần cuối: 2026-12-13. Mỗi khi xong một giai đoạn, thêm 
 | Spec v1.6 (D39–D46) và hợp đồng API M2 | Xong | commit `42a40ce` |
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
-| **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong trên nhánh, **chưa push, chưa mở PR** | nhánh `feat/backend-m3` |
-| Milestone 4: thư giãn và 6 mini-game | Chưa bắt đầu | |
+| **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong trên nhánh, đã push, **chưa mở PR** | nhánh `feat/backend-m3` |
+| Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) xong, **chờ duyệt**; chưa có code | nhánh `feat/backend-m4` |
 | Frontend (Next.js) | Chưa bắt đầu | thư mục `web/` chưa có |
 
 ## Nhật ký
+
+### 2026-12-13: Milestone 4, Giai đoạn A (hợp đồng API)
+
+Nhánh `feat/backend-m4` (tách từ `feat/backend-m3`), một commit docs, chưa push. `docs/openapi.yaml` lên 1.8.0; mọi endpoint M4 có schema đầy đủ, hết `GenericObjectResponse`/`GenericListResponse`.
+
+Thêm hoặc đổi so với spec v1.6, cần duyệt trước khi viết code:
+
+- Endpoint mới: rút đồng thuận ảnh (`DELETE .../consent`), xóa ảnh ngay (`DELETE .../images/{id}`), ghi lượt chơi (`POST /games/plays`).
+- Khu vườn bí mật trả `404` thay cho `403` khi không phải hoa của mình, để không xác nhận hoa của ai.
+- Mã lỗi mới: `ERR-GAME-008` (ảnh bị từ chối), `009` (đồng thuận cũ), `010` (nhóm quẻ hết câu đang bật).
+- Số hoa đang nở cập nhật bằng cách gọi lại mỗi 30 giây, không thêm SSE.
+- Mỗi bài thư giãn mỗi ngày chỉ một chứng chỉ; lý do báo cáo thành 4 lựa chọn cố định.
+- Khi xóa dữ liệu người nghỉ việc: xóa hẳn hoa, lời đáp, tim, báo cáo, chứng chỉ.
+
+Cần biết khi làm Giai đoạn C:
+
+- Chưa kiểm chứng model ảnh có chịu tạo ảnh "thời thơ ấu" từ ảnh người thật. Phải thử trước bằng ảnh khuôn mặt tổng hợp và khóa dev.
+- Một lời đáp chỉ tác giả bông hoa thấy, nên không bao giờ đạt 3 báo cáo để bị ẩn. Cần chọn: giữ nguyên, hay một báo cáo của người nhận là đủ.
+- `test_error_catalogue_matches_docs` chưa kiểm mã `ERR-GAME-*`; thêm khi viết code.
 
 ### 2026-12-13: Milestone 3, Giai đoạn C (viết code)
 
@@ -151,5 +170,6 @@ Bộ tài liệu BA (BRD, quy trình, SRS, mô hình dữ liệu, màn hình và
 
 1. Xem lại phần M3 đã viết, rồi mở PR vào `main`.
 2. Quyết định về các mục "nợ của Milestone 3" còn lại ở trên.
-3. Chạy `backend/evals/` với model thật khi có khóa; ghi kết quả vào nhật ký này.
-4. Việc ngoài M2, chỉ làm khi được yêu cầu: bảo vệ nhánh `main`, quét lỗ hổng, TLS, chọn region Vertex (thuộc pháp chế), Milestone 3 và 4, frontend.
+3. Duyệt hợp đồng M4, rồi viết code (Giai đoạn C).
+4. Chạy `backend/evals/` với model thật khi có khóa; ghi kết quả vào nhật ký này.
+5. Chỉ làm khi được yêu cầu: bảo vệ nhánh `main`, quét lỗ hổng, TLS, chọn region Vertex (thuộc pháp chế), frontend.

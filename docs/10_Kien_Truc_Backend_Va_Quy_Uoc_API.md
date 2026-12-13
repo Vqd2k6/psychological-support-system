@@ -144,6 +144,7 @@ Các động từ chuyển trạng thái được phép: `deactivate`, `reactiva
 | Chuyển trạng thái (`POST .../deactivate`) | Đã ở trạng thái đích thì trả `200` với trạng thái hiện tại. Không gửi lại email, không ghi lại audit. |
 | `POST` tạo mới sau đăng nhập | Bắt buộc header `Idempotency-Key` (UUID). |
 | `POST /auth/*` | Không dùng key. Mã mời và token tự nó chỉ dùng được một lần. |
+| `POST /games/plays` | Không dùng key: không tạo tài nguyên, mỗi ngày chỉ tính một lượt. |
 
 Luật của `Idempotency-Key`:
 - Phạm vi: một người dùng + một endpoint. Giữ 24 giờ.
