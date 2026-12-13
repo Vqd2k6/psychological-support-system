@@ -1,0 +1,104 @@
+# Nhật ký phát triển WorkWell: tiến độ theo giai đoạn
+
+Cập nhật lần cuối: 2026-12-13. Mỗi khi xong một giai đoạn, thêm một mục vào "Nhật ký" và sửa bảng "Tổng quan".
+
+## Tổng quan
+
+| Mốc (BRD mục 7) | Trạng thái | Nơi theo dõi |
+|---|---|---|
+| Spec v1.2 đến v1.5 (D1–D38), kiến trúc, CSDL, OpenAPI | Xong | commit `b47f36b` … `f29462a` |
+| **Milestone 1:** xác thực, RBAC, quản trị nhân sự, phòng ban, cấu hình, nhật ký | Xong, đã merge | PR #1 |
+| CI: lint, kiểu, kiến trúc, test, Docker Compose cho mỗi pull request | Xong | commit `daa0831` |
+| Spec v1.6 (D39–D46) và hợp đồng API M2 | Xong | commit `42a40ce` |
+| **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
+| Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Code xong, chưa commit | nhánh `fix/m2-hardening` |
+| Milestone 3: cổng Tâm lý viên, dashboard, thông báo | Chưa bắt đầu | |
+| Milestone 4: thư giãn và 6 mini-game | Chưa bắt đầu | |
+| Frontend (Next.js) | Chưa bắt đầu | thư mục `web/` chưa có |
+
+## Nhật ký
+
+### 2026-12-13: làm chắc Milestone 2 (nhánh `fix/m2-hardening`)
+
+Rà soát sau khi PR #2 merge (CI ba job xanh) tìm ra bốn vấn đề. Đã sửa cả bốn, chưa commit.
+
+| Bước | Vấn đề | Cách sửa |
+|---|---|---|
+| P1 | Vòng quét SOS mỗi phút xử lý từng ca nối tiếp và không bắt lỗi. Một ca hỏng (ví dụ nhân viên đã bị xóa) làm dừng cả lượt quét, chặn leo thang của mọi ca khác. | Mỗi ca chạy trong khối bắt lỗi riêng, ca lỗi ghi log `sos_tick_failed` (chỉ id và loại lỗi) rồi đi tiếp. `TickResult` có thêm `failed`. Ca không còn nhân viên được xóa và ghi log `sos_orphaned_removed`, không thử lại mãi. |
+| P2 | Chat và câu mở tự đánh giá gọi AI không giới hạn. | `AiQuota` (`app/modules/ai/quota.py`): mỗi nhân viên 20 tin mỗi phút và 300 tin mỗi ngày, chat và câu mở dùng chung. Tin khớp Nhóm 1 không bao giờ bị chặn. Gửi lại cùng `Idempotency-Key` không tính lượt. Redis lỗi thì cho qua và ghi log. Hợp đồng thêm `429` cho ba endpoint; docs/07 và docs/08 mục 5.2 ghi giới hạn. |
+| P3 | Nháp tự đánh giá quá 24 giờ nằm mãi ở `DRAFT`; câu SOS mới bị ghi vào nháp cũ không bao giờ được nộp. | Migration `0003`: thêm trạng thái `EXPIRED`. Gặp nháp quá hạn (khi gửi câu mở, khi nộp bài, và trong tác vụ dọn dẹp hằng đêm) thì chuyển sang `EXPIRED`. Nháp hết hạn giữ nguyên cho ca SOS của nó, Tâm lý viên vẫn đọc được; câu Nhóm 1 sau đó tạo nháp và ca mới. |
+| P4 | Không có Quản trị ACTIVE nào thì ca lên `ADMIN_NOTIFIED` mà không ai được báo, không có dấu vết. | Ghi log `sos_no_admin_to_notify` ở mức ERROR để cảnh báo vận hành bắt được. |
+| P5 | Chưa thử hỏng giữa ca. | `infra/chaos-test.sh` (chạy tay) và biến `FAKE_AI_DELAY` cho AI giả. Kết quả bên dưới. |
+
+Thay đổi đi kèm: các hàm dùng chung của `smoke-test.sh` chuyển sang `infra/test-helpers.sh` để `chaos-test.sh` dùng lại.
+
+Kết quả kiểm tra:
+
+- `ruff`, `ruff format`, `mypy` (131 file), `lint-imports` (3 hợp đồng), toàn bộ `pytest`: đạt. Test mới: cách ly ca lỗi trong vòng quét, ca mồ côi, không có Quản trị, tin thứ 21 trong một phút bị từ chối còn tin Nhóm 1 thì không, giới hạn ngày dùng chung với câu mở, Redis hỏng không chặn ai, nháp 25 giờ, dọn nháp hằng đêm, migration lên xuống qua `0003`.
+- `redocly lint`: hợp lệ, 14 cảnh báo (giống hệt `main`).
+- `smoke-test.sh` trên Compose sau khi tách hàm: đạt, migration chạy tới `0003`.
+- `chaos-test.sh` với `FAKE_AI_DELAY=60`, chạy hai lần, cả hai đạt:
+
+| Tình huống | Kết quả |
+|---|---|
+| Tắt worker, nhân viên nhắn Nhóm 1 | Ca vẫn lên `SENT_PRIMARY` (AI quá 10 giây nên chốt `TIMEOUT_FALLBACK`). Không email nào được gửi trong 15 giây, một email khẩn chờ trong outbox. Bật worker lại: email tới sau 2 giây. |
+| Tắt Redis | API trả `503` trong 0,006 đến 0,03 giây, không treo. `GET /public/sos-hotlines` vẫn trả `200`. Bật Redis lại: phiên đăng nhập cũ dùng tiếp (Redis ghi xuống đĩa). |
+| Kill API 3 giây sau khi nhân viên nhắn Nhóm 1 (AI giả đang xác nhận) | Ca nằm ở `PENDING_AI_CONFIRM`. Bật API lại: vòng quét chốt ca `TIMEOUT_FALLBACK`, email khẩn tới sau 57 đến 59 giây. |
+
+Log trong lúc thử chỉ có `dependency_unavailable` và lỗi kết nối Redis của worker, không có `sos_tick_failed`, không có nội dung chat.
+
+### 2026-12-13: Milestone 2, Giai đoạn B (viết code)
+
+Nhánh `feat/backend-m2`, hai commit: `d188e9a` (docs và infra), `02f507e` (backend). PR #2 đã merge vào `main` (`35c2d9e`), CI ba job xanh.
+
+| Bước | Nội dung | Trạng thái |
+|---|---|---|
+| B1 | Nền: cấu hình AI và `STAT_HMAC_SECRET` (production chỉ cho Vertex, location khác `global`), migration `0002` (7 bảng mới, `email_outbox.priority`, `case_code_seq`), mã lỗi `ADM-011`, `CHAT-002..006`, `SOS-001/002`, luật tầng import-linter | Xong |
+| B2 | Bộ lọc từ khóa Nhóm 1 (chuẩn hóa dấu, không dấu, lách luật `t u t u`), quản trị từ cấm (xác nhận khi sửa Nhóm 1), câu hỏi mẫu | Xong |
+| B3 | Module `ai`: hợp đồng nhà cung cấp, Gemini (Vertex hoặc API key), FakeProvider, prompt chat, phân loại và tóm tắt | Xong |
+| B4 | `analytics` (băm HMAC, đếm ẩn danh), `cases/clinical.py` (mở hồ sơ, mã `WW-CASE-năm-số`), thông báo (đọc, đánh dấu đã đọc), email khẩn ưu tiên | Xong |
+| B5 | Lõi SOS: đồng hồ từng cấp theo phút làm việc, người vắng bị bỏ qua, tiếp nhận, kết luận, chuyển giao, `LOW_RISK` xóa dấu vết | Xong |
+| B6 | Chat: SSE, trả lời chạy nền, SOS hai bước, thử lại bằng `Idempotency-Key`, gửi và thu hồi phiên, tóm tắt tín hiệu | Xong |
+| B7 | Tự đánh giá: kiểm tra câu mở (nháp mã hóa khi dính Nhóm 1), nộp bài hoàn tất đúng nháp | Xong |
+| B8 | Nối `workforce`: chuyển giao đem theo ca SOS đang chạy, Tâm lý viên còn ca chưa kết luận không khóa được | Xong |
+| B9 | Tác vụ Celery `tick_sos_escalations` và `generate_signal_summaries`, README, smoke test SOS, bộ đánh giá `backend/evals/` | Xong |
+
+Kết quả kiểm tra trước khi mở PR:
+
+- `ruff`, `ruff format`, `mypy` (130 file), `lint-imports` (3 hợp đồng), `pytest` trên PostgreSQL và Redis thật: đều đạt.
+- `redocly lint docs/openapi.yaml`: hợp lệ (14 cảnh báo).
+- `infra/smoke-test.sh` qua Docker Compose và Nginx đạt trong 8,5 giây: chat SSE, email khẩn tới Tâm lý viên trong 10 giây (không nêu tên nhân viên), tiếp nhận, kết luận. Log api, worker, beat không có nội dung chat hay tên.
+
+Điều chỉnh hợp đồng làm cùng đợt này (`docs/openapi.yaml`): `ChatSession` bắt buộc có `submittedAt` và `updatedAt`; `AssessmentCreated` bắt buộc có `sosTriggered`; hai chỗ `403` và `409` trước đây không có nội dung nay trả `ErrorResponse`; mọi danh sách bắt buộc có `meta`. Phiên bản FastAPI đổi thành 1.6.0.
+
+Quyết định thiết kế cần nhớ:
+
+- Việc gọi AI của chat chạy trong tiến trình API. API chết giữa chừng thì `tick_sos_escalations` vẫn chốt ca sau 30 giây; câu trả lời chat bị bỏ và nhân viên gửi lại bằng cùng `Idempotency-Key`.
+- Chưa có Tâm lý viên nhận ca thì nhân viên vẫn thấy đường dây nóng, ca không được tạo và hệ thống ghi log lỗi.
+- Nháp tự đánh giá quá 24 giờ không được dùng lại để hoàn tất bài nộp.
+
+### Chưa kiểm chứng (nợ của Milestone 2)
+
+- Bộ đánh giá AI `backend/evals/` chưa chạy với model thật. Cần `GEMINI_API_KEY` do chủ dự án tự đặt trong `infra/.env`, chỉ dùng dữ liệu giả. Chất lượng phân loại Nhóm 1 và hành vi chat vì thế chưa được đo.
+- ~~Chưa thử tắt Redis, worker hoặc API giữa lúc có ca.~~ Đã thử, xem mục làm chắc M2.
+- Chưa quan sát Nginx với nhà cung cấp AI chậm thật (nhà cung cấp giả trả chữ tức thì).
+
+### 2026-12-13: Milestone 2, Giai đoạn A (spec và hợp đồng)
+
+Commit `42a40ce`. Nâng spec lên v1.6 (D39–D46): SOS chỉ bằng từ khóa Nhóm 1; câu mở tự đánh giá chạy SOS ngay; ca đã ACKNOWLEDGED mà phiên dính lại thì mở ca mới; `LOW_RISK` xóa bản ghi ca và chỉ tăng bộ đếm ẩn danh; đồng hồ leo thang theo từng cấp; chuyển giao đem ca theo người mới; cấu hình AI ở biến môi trường. `docs/openapi.yaml` lên v1.6.0.
+
+### 2026-12-12 đến 2026-12-13: Milestone 1
+
+PR #1, đã merge 2026-12-12. Đăng nhập và phiên, RBAC và chống IDOR, mã mời và đồng thuận, quản trị nhân sự (tạo, import, khóa, mở lại, chuyển giao), phòng ban và Khối, cấu hình hệ thống, đường dây nóng, Audit Log phân nhóm. Sau đó thêm CI (commit `daa0831`).
+
+### 2026-12-12 và trước đó: đặc tả
+
+Bộ tài liệu BA (BRD, quy trình, SRS, mô hình dữ liệu, màn hình và API, kiến trúc, OpenAPI, dữ liệu mẫu) qua các bản v1.2 đến v1.5.
+
+## Việc tiếp theo
+
+1. Commit, push nhánh `fix/m2-hardening` và mở PR khi được đồng ý. Không tự merge.
+2. Milestone 3, Giai đoạn A: hợp đồng cho 17 endpoint còn dùng `GenericObjectResponse` (hồ sơ Tâm lý viên, lời khuyên, phiếu đánh giá, lịch hẹn, kế hoạch, tiến trình nhân viên, dashboard, xóa sớm). Dừng để duyệt trước khi viết code.
+3. Milestone 3, Giai đoạn C: migration `0004` (sáu bảng), cổng Tâm lý viên, dashboard Quản lý với ngưỡng k ≥ 5, thông báo SSE, offboarding.
+4. Chạy `backend/evals/` với model thật khi có khóa; ghi kết quả vào nhật ký này.
+5. Việc ngoài M2, chỉ làm khi được yêu cầu: bảo vệ nhánh `main`, quét lỗ hổng, TLS, chọn region Vertex (thuộc pháp chế), Milestone 3 và 4, frontend.
