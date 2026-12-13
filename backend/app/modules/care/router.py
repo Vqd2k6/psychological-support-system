@@ -19,6 +19,9 @@ from app.modules.care.schemas import (
     CaseDetail,
     CaseQuery,
     CaseSummary,
+    Checkin,
+    CheckinRequest,
+    EmployeeProgress,
     Evaluation,
     EvaluationRequest,
     InviteAssessmentRequest,
@@ -26,6 +29,7 @@ from app.modules.care.schemas import (
     Plan,
     PlanRequest,
     PrivateNotes,
+    ProgressQuery,
     PsychologistDashboard,
     SubmissionDetail,
     SubmissionRead,
@@ -33,7 +37,9 @@ from app.modules.care.schemas import (
 from app.modules.care.service import CareService
 
 router = APIRouter(prefix="/psychologist", tags=["Psychologist"])
+employee_router = APIRouter(prefix="/employee", tags=["Employee"])
 Psychologist = Annotated[Principal, Depends(require(Role.PSYCHOLOGIST))]
+Employee = Annotated[Principal, Depends(require(Role.EMPLOYEE))]
 CaseId = Annotated[UUID, Path(alias="caseId")]
 SubId = Annotated[UUID, Path(alias="subId")]
 
@@ -200,4 +206,36 @@ async def invite_assessment(
         actor,
         body,
         lambda: care.invite_assessment(db, actor.user_id, id, body.reason_for_contact),
+    )
+
+
+@employee_router.get(
+    "/progress", operation_id="getEmployeeProgress", responses=error_responses(401, 403, 422)
+)
+async def progress(
+    actor: Employee, db: DbSession, care: Care, query: Annotated[ProgressQuery, Query()]
+) -> Envelope[EmployeeProgress]:
+    return Envelope(data=await care.progress(db, actor.user_id, query.case_id))
+
+
+@employee_router.post(
+    "/plans/{planId}/checkins",
+    operation_id="postEmployeePlansByPlanIdCheckins",
+    status_code=201,
+    response_model=Envelope[Checkin],
+    responses=error_responses(400, 401, 403, 409, 422),
+)
+async def check_in(
+    actor: Employee,
+    db: DbSession,
+    care: Care,
+    plan_id: Annotated[UUID, Path(alias="planId")],
+    body: CheckinRequest,
+    idempotency: IdempotencyHeader,
+) -> Response:
+    return await idempotency.create(
+        db,
+        actor,
+        body,
+        lambda: care.check_in(db, actor.user_id, plan_id, body.progress_note, body.barriers_note),
     )

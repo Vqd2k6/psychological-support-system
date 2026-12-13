@@ -34,17 +34,22 @@ from app.modules.care.schemas import (
     CaseEmployee,
     CaseInfo,
     CasePlanBrief,
+    CaseProgress,
     CaseQuery,
     CaseSummary,
     CaseTab,
     CaseTimelineEvent,
+    Checkin,
     DashboardKpis,
+    EmployeeProgress,
     Evaluation,
     EvaluationRequest,
     Plan,
     PlanRequest,
     PreviousCase,
     PrivateNotes,
+    ProgressCase,
+    ProgressSubmission,
     PsychologistDashboard,
     SubmissionDetail,
     SubmissionKind,
@@ -89,6 +94,7 @@ _TABS = {
 # Thư gom đầu ca dùng tiêu đề trung tính (docs/03 FR-NOTIF-02).
 EMPLOYEE_NOTICE = "Bạn có thông báo mới về lịch hẹn hoặc tiến trình hỗ trợ"
 EMPLOYEE_PROGRESS_ROUTE = "/employee/progress"
+PSYCHOLOGIST_NOTICE = "Có cập nhật mới trong hồ sơ bạn phụ trách"
 _SOS_LIMIT = SosQuery(limit=100)
 
 
@@ -534,6 +540,96 @@ class CareService:
             )
             self._touch(case)
             return AssessmentInvitation(case_id=case.id, invited_at=now)
+
+    # ---- nhân viên: chỉ hồ sơ của chính mình, không có phần riêng của Tâm lý viên ----
+
+    async def progress(
+        self, db: AsyncSession, employee_id: UUID, case_id: UUID | None
+    ) -> EmployeeProgress:
+        cases = await cases_of_employee(db, employee_id)
+        if case_id is not None:
+            current = next((c for c in cases if c.id == case_id), None)
+            if current is None:
+                raise AppError(ErrorCode.COMMON_403)
+        else:
+            # Đợt đang mở; không còn thì đợt gần nhất, ở chế độ chỉ đọc.
+            current = next(
+                (c for c in cases if c.status not in READ_ONLY), cases[0] if cases else None
+            )
+        return EmployeeProgress(
+            current=await self._case_progress(db, current) if current else None,
+            previous=[
+                ProgressCase(
+                    case_id=c.id,
+                    case_code=c.case_code,
+                    status=CaseStatus(c.status),
+                    created_at=c.created_at,
+                    archived_at=c.archived_at,
+                )
+                for c in cases
+                if current is not None and c.id != current.id
+            ],
+        )
+
+    async def _case_progress(self, db: AsyncSession, case: PsychologyCase) -> CaseProgress:
+        plan = await repository.plan_of(db, case.id)
+        appointment = await repository.appointment_of(db, case.id)
+        checkins = await repository.checkins_of(db, plan.id) if plan else []
+        psychologist = await self._accounts.find(db, case.psychologist_id)
+        read_only = case.status in READ_ONLY
+        return CaseProgress(
+            case_id=case.id,
+            case_code=case.case_code,
+            status=CaseStatus(case.status),
+            read_only=read_only,
+            psychologist_name=psychologist.full_name if psychologist else "",
+            submissions=[
+                ProgressSubmission(
+                    id=s.id,
+                    kind=s.kind,
+                    title=s.title,
+                    submitted_at=s.submitted_at,
+                    reviewed=s.reviewed_at is not None,
+                )
+                for s in (await self.shared_of(db, [case.id])).get(case.id, [])
+            ],
+            advice=[views.advice(self._cipher, a) for a in await repository.advice_of(db, case.id)],
+            appointment=views.appointment(self._cipher, appointment) if appointment else None,
+            plan=views.progress_plan(self._cipher, plan) if plan else None,
+            checkins=[views.checkin(self._cipher, c) for c in checkins],
+            can_checkin=plan is not None and not read_only,
+        )
+
+    async def check_in(
+        self, db: AsyncSession, employee_id: UUID, plan_id: UUID, progress: str, barriers: str
+    ) -> Checkin:
+        async with unit_of_work(db):
+            plan = await repository.plan_by_id(db, plan_id)
+            case = await get_case(db, plan.case_id, lock=True) if plan else None
+            # Kế hoạch của người khác và không tồn tại trả cùng một lỗi.
+            if plan is None or case is None or case.employee_id != employee_id:
+                raise AppError(ErrorCode.COMMON_403)
+            _require_writable(case)
+            row = models.Checkin(id=uuid4(), plan_id=plan.id, created_at=self._clock.now())
+            row.progress_note_encrypted = self._seal(
+                progress, views.CHECKINS, "progress_note_encrypted", row.id
+            )
+            row.barriers_note_encrypted = (
+                self._seal(barriers, views.CHECKINS, "barriers_note_encrypted", row.id)
+                if barriers
+                else None
+            )
+            db.add(row)
+            record(db, AuditAction.CHECKIN_SUBMITTED, actor_id=employee_id, case_id=case.id)
+            add_notification(
+                db,
+                recipient_id=case.psychologist_id,
+                neutral_title=PSYCHOLOGIST_NOTICE,
+                target_route=f"/psychologist/cases/{case.id}",
+                channel=NotificationChannel.EMAIL_DIGEST,
+            )
+            self._touch(case)
+            return views.checkin(self._cipher, row)
 
     # ---- dùng chung ----
 

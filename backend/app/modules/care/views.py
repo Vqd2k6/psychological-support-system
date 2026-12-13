@@ -11,6 +11,7 @@ from app.modules.care.schemas import (
     Evaluation,
     Plan,
     PlanReviewState,
+    ProgressPlan,
 )
 
 ADVICE = "psychologist_advice"
@@ -66,6 +67,15 @@ def plan(cipher: Cipher, row: models.SupportPlan, today: date) -> Plan:
         review_date=row.review_date,
         review_state=review_state(row.review_date, today),
         created_at=row.created_at,
+        updated_at=row.updated_at,
+        **plan_texts(cipher, row),
+    )
+
+
+def progress_plan(cipher: Cipher, row: models.SupportPlan) -> ProgressPlan:
+    return ProgressPlan(
+        id=row.id,
+        review_date=row.review_date,
         updated_at=row.updated_at,
         **plan_texts(cipher, row),
     )

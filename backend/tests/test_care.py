@@ -251,3 +251,62 @@ async def test_statistics_are_anonymous_and_counted_once(scene: CareScene) -> No
     assert case_id not in rows[1]["everything"]
     assert str(scene.employee.id) not in rows[1]["everything"]
     assert "created_at" not in rows[1]["everything"]
+
+
+async def test_employee_sees_progress_without_private_parts(scene: CareScene) -> None:
+    empty = (await scene.worker.get("/employee/progress")).json()["data"]
+    assert empty == {"current": None, "previous": []}
+
+    case_id, session_id = await scene.submit_chat()
+    base = f"/psychologist/cases/{case_id}"
+    await scene.schedule(case_id)
+    plan = await scene.save_plan(case_id)
+    await scene.doctor.put(f"{base}/notes", json={"content": "Bí mật chuyên môn"})
+    await scene.evaluate(case_id, severityLevel="L4_HIGH")
+    await scene.doctor.post(f"{base}/submissions/{session_id}/read")
+
+    response = await scene.worker.get("/employee/progress")
+    current = response.json()["data"]["current"]
+    assert current["canCheckin"] is True
+    assert current["psychologistName"] == scene.primary.full_name
+    assert current["submissions"][0]["reviewed"] is True
+    assert current["plan"]["id"] == plan["id"]
+    for secret in ("Bí mật", "L4_HIGH", "privateNotes", "evaluations", '"sos"', "reviewState"):
+        assert secret not in response.text, secret
+
+    url = f"/employee/plans/{plan['id']}/checkins"
+    sent = await scene.worker.create(url, json={"progressNote": "Ngủ tốt hơn", "barriersNote": " "})
+    assert sent.status_code == 201
+    assert sent.json()["data"]["barriersNote"] is None
+    [seen] = (await scene.detail(case_id))["checkins"]
+    assert seen["progressNote"] == "Ngủ tốt hơn"
+    [listed] = (await scene.doctor.get("/psychologist/cases?tab=PLANS")).json()["data"]
+    assert listed["plan"]["checkinCount"] == 1
+    notices = (await scene.doctor.get("/notifications")).json()["data"]["items"]
+    assert f"/psychologist/cases/{case_id}" in [n["targetRoute"] for n in notices]
+
+    other = await scene.world.login_as(await scene.world.employee())
+    assert (await other.get("/employee/progress", params={"caseId": case_id})).status_code == 403
+    assert (await other.create(url, json={"progressNote": "x"})).status_code == 403
+    assert (await other.get("/employee/progress")).json()["data"]["current"] is None
+
+
+async def test_archived_case_is_read_only_for_the_employee(scene: CareScene) -> None:
+    case_id, _ = await scene.submit_chat()
+    await scene.schedule(case_id)
+    plan = await scene.save_plan(case_id)
+    await scene.evaluate(case_id)
+    await scene.doctor.post(f"/psychologist/cases/{case_id}/archive")
+    current = (await scene.worker.get("/employee/progress")).json()["data"]["current"]
+    assert (current["caseId"], current["readOnly"], current["canCheckin"]) == (case_id, True, False)
+    refused = await scene.worker.create(
+        f"/employee/plans/{plan['id']}/checkins", json={"progressNote": "x"}
+    )
+    assert (refused.status_code, error_code(refused)) == (409, "ERR-CASE-002")
+
+    await scene.submit_assessment()
+    data = (await scene.worker.get("/employee/progress")).json()["data"]
+    assert data["current"]["caseId"] != case_id
+    assert [c["caseId"] for c in data["previous"]] == [case_id]
+    old = await scene.worker.get("/employee/progress", params={"caseId": case_id})
+    assert old.json()["data"]["current"]["readOnly"] is True

@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, AwareDatetime, BeforeValidator, Field
 
-from app.core.pagination import PageQuery, SearchText
+from app.core.pagination import PageQuery, QueryModel, SearchText
 from app.core.schemas import RequestModel, ResponseModel, UtcDatetime, invalid
 from app.modules.analytics.public import IssueCategory, ProgressStatus, SeverityLevel
 from app.modules.cases.clinical import CaseStatus
@@ -283,3 +283,54 @@ class PsychologistDashboard(ResponseModel):
     kpis: DashboardKpis
     sos_banner: list[SosSummary]
     routed_sos: list[SosSummary]
+
+
+# ---- phía nhân viên: không có ghi chú chuyên môn, phiếu đánh giá hay thông tin SOS ----
+
+
+class ProgressSubmission(ResponseModel):
+    id: UUID
+    kind: SubmissionKind
+    title: str | None
+    submitted_at: UtcDatetime
+    reviewed: bool
+
+
+class ProgressPlan(ResponseModel):
+    id: UUID
+    goal: str
+    employee_actions: str
+    specialist_support: str
+    review_date: date
+    updated_at: UtcDatetime
+
+
+class CaseProgress(ResponseModel):
+    case_id: UUID
+    case_code: str
+    status: CaseStatus
+    read_only: bool
+    psychologist_name: str
+    submissions: list[ProgressSubmission]
+    advice: list[Advice]
+    appointment: Appointment | None
+    plan: ProgressPlan | None
+    checkins: list[Checkin]
+    can_checkin: bool
+
+
+class ProgressCase(ResponseModel):
+    case_id: UUID
+    case_code: str
+    status: CaseStatus
+    created_at: UtcDatetime
+    archived_at: UtcDatetime | None
+
+
+class EmployeeProgress(ResponseModel):
+    current: CaseProgress | None
+    previous: list[ProgressCase]
+
+
+class ProgressQuery(QueryModel):
+    case_id: UUID | None = None

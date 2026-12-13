@@ -122,6 +122,9 @@ MILESTONES = frozenset(
         "putPsychologistCasesByCaseIdNotes",
         "postPsychologistCasesByCaseIdArchive",
         "postPsychologistEmployeesByIdAssessmentInvitations",
+        # M3: phía nhân viên.
+        "getEmployeeProgress",
+        "postEmployeePlansByPlanIdCheckins",
     }
 )
 

@@ -41,7 +41,13 @@ OWNED = {
 }
 # Danh sách cố định vài mục cho màn hình SOS, không phân trang. `/notifications` có phân trang
 # nhưng bọc thêm `unreadCount` nên không dùng PageEnvelope chung.
-UNPAGED = {"/public/sos-hotlines", "/me", "/notifications", "/psychologist/dashboard"}
+UNPAGED = {
+    "/public/sos-hotlines",
+    "/me",
+    "/notifications",
+    "/psychologist/dashboard",
+    "/employee/progress",
+}
 
 
 @pytest.fixture(scope="module")
