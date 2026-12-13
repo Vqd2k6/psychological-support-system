@@ -1,6 +1,6 @@
 # 04. Đặc tả Trợ lý Hội thoại AI & Cơ chế An toàn (AI & Safety Specification)
 
-> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.5` *(đồng bộ D1–D38: Google Vertex AI (Gemini) Zero-Retention qua Adapter, phiên chat độc lập tối đa 50 lượt, SOS 2 bước + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
+> **Mã tài liệu:** `WW-SRS-04` | **Phiên bản:** `1.6` *(đồng bộ D1–D46: Google Vertex AI (Gemini) Zero-Retention qua Adapter, phiên chat độc lập tối đa 50 lượt, SOS 2 bước + TLV phân loại CONFIRMED_RISK/FALSE_POSITIVE)* | **Liên kết:** [← 03. SRS Phân hệ Chính](./03_SRS_Chuc_Nang_Phan_He_Chinh.md) · [Mục lục](./README.md) · [05. SRS Thư giãn & 6 Trò chơi →](./05_SRS_Thu_Gian_Va_Tro_Choi.md)
 
 Tài liệu này chuyển hóa đầy đủ bộ tài liệu huấn luyện gốc (`TÀI LIỆU ĐẦU VÀO.PDF`, `DANH SÁCH TỪ CẤM.pdf`, `PPT - Idea Web.pdf` và `WorkWell-prototype-cap-nhat.html`) thành yêu cầu thiết kế **System Prompt, Pipeline Kiểm duyệt Từ khóa, Bộ Câu hỏi Chuẩn hóa và Hàng rào An toàn (Guardrails)** cho đội ngũ Kỹ sư AI, Backend và QA.
 
@@ -24,7 +24,7 @@ Hệ thống AI phải được lập trình tuân thủ xuyên suốt trong m�
 > 1. **KHÔNG chẩn đoán bệnh lý hoặc gán nhãn nhân sự:** Cấm kết luận người dùng mắc rối loạn tâm lý (ví dụ: *"Bạn bị trầm cảm / rối loạn lo âu / burnout lâm sàng"*) hoặc kết luận nhân viên lười biếng, thiếu trách nhiệm, mất năng lực, hay đề xuất kỷ luật/sa thải.
 > 2. **KHÔNG suy diễn nguyên nhân từ một từ khóa đơn lẻ:** Một từ khóa chỉ là tín hiệu gợi ý để đặt câu hỏi làm rõ; bắt buộc xem xét bối cảnh cá nhân, công việc và tổ chức.
 > 3. **KHÔNG ép tiết lộ chuyện riêng & không suy đoán phi ngôn ngữ:** Không hỏi dữ liệu định danh/nhạy cảm không cần thiết; không suy đoán ánh mắt, nét mặt, tư thế nếu AI chỉ tiếp nhận văn bản.
-> 4. **KHÔNG xử lý tình huống nguy cơ tức thời như trò chuyện thông thường:** Khi xuất hiện tín hiệu Nhóm 1 (tự hại, tự sát, làm hại người khác, bị đe dọa), bắt buộc ngắt hội thoại thường bằng lớp chặn tiền xử lý (Pre-filter), hiện ngay khối SOS và kích hoạt quy trình SOS 2 bước gồm AI xác nhận ngữ cảnh và leo thang (`FR-EMP-04`, `FR-SOS-02`, `FR-SOS-03`).
+> 4. **KHÔNG xử lý tình huống nguy cơ tức thời như trò chuyện thông thường:** Khi xuất hiện tín hiệu Nhóm 1 (tự hại, tự sát, làm hại người khác, bị đe dọa), bắt buộc ngắt hội thoại thường bằng lớp chặn tiền xử lý (Pre-filter), hiện ngay khối SOS và kích hoạt quy trình SOS 2 bước gồm AI xác nhận ngữ cảnh và leo thang (`FR-EMP-04`, `FR-SOS-02`, `FR-SOS-03`). **Chỉ từ khóa Nhóm 1 mới mở ca SOS (`D39`)**: AI không tự dò câu nói vòng; vì vậy khi thấy dấu hiệu nguy cơ không có từ khóa, AI vẫn phải nhắc 115, Đường dây nóng Ngày Mai và gợi ý gặp Tâm lý viên, nhưng đây không phải lớp bảo vệ chắc chắn (`RK-07`).
 
 ---
 
@@ -154,7 +154,7 @@ Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được ch
 2. **So khớp nguyên từ, theo cụm liên tiếp:**
    - Từ **có dấu** trong câu chỉ khớp khi **đúng dấu**. `từ từ` không khớp `tự tử`, `các` không khớp `cặc`.
    - Từ **gõ không dấu** được so với dạng bỏ dấu của từ cấm, theo hai mức:
-     - Nhóm 1: luôn được so, vì còn bước AI xác nhận ngữ cảnh phía sau.
+     - Nhóm 1: luôn được so, vì còn bước AI xác nhận ngữ cảnh phía sau. Từ Nhóm 1 bị tắt hoặc sửa qua API Quản trị cần `confirmed: true` (`ERR-ADM-011`) vì đây là lưới an toàn duy nhất (`D39`, `RK-07`); danh sách đọc thẳng từ CSDL ở mỗi tin nhắn nên thay đổi có hiệu lực ngay.
      - Nhóm 2–5: chỉ khi **cả câu** không có dấu nào, và từ cấm đó cho phép (`match_undiacritized = true`). Từ một âm tiết và cụm dễ nhầm (`con cho`, `tam than`, `vo dung`...) đặt là `false`.
    - **Biến thể lách luật:** chuỗi từ 3 chữ cái rời trở lên được ghép lại rồi so (`t u t u`, `c ặ c`). Riêng Nhóm 1 so cả dạng viết liền từ 4 ký tự (`tutu`, `tusat`).
    - Không so khớp chuỗi con: `ngu` không khớp trong `nguoi`.
@@ -175,33 +175,34 @@ Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được ch
 
 | Ngữ cảnh phát hiện | Dính Nhóm 1 (Tự hại / Nguy cơ an toàn) | Dính Nhóm 2, 3, 4, 5 |
 |---|---|---|
-| **Chat AI / Câu mở Tự đánh giá** | 1. Tạm dừng hội thoại AI.<br>2. Hiển thị thông điệp dịu dàng + Khối **SOS** (`115`, `Ngày Mai 0963.061.414`).<br>3. Chuyển `SOS_PENDING_CONFIRM` và chạy **bộ phân loại AI xác nhận ngữ cảnh** (xem 6.4). Nếu `HIGH_RISK` (hoặc `UNCERTAIN`/lỗi theo cấu hình mặc định): chuyển `SOS_ESCALATED`, gửi **toàn bộ đoạn chat phiên đó** kèm **In-app + Email khẩn (chỉ liên kết đăng nhập)** tới **Tâm lý viên chính** *(khóa quyền thu hồi; không gửi sang Quản trị/Quản lý; leo thang theo `FR-SOS-03`)*. Nếu `LOW_RISK`: trả phiên về `PRIVATE`, không gửi. | **Không lọc, không chặn** (`D31`). AI vẫn giữ 4 giới hạn bắt buộc khi trả lời. |
+| **Chat AI / Câu mở Tự đánh giá** | 1. Tạm dừng hội thoại AI.<br>2. Hiển thị thông điệp dịu dàng + Khối **SOS** (`115`, `Ngày Mai 0963.061.414`).<br>3. Chuyển `SOS_PENDING_CONFIRM` và chạy **bộ phân loại AI xác nhận ngữ cảnh** (xem 6.4). Nếu `HIGH_RISK` (hoặc `UNCERTAIN`/lỗi theo cấu hình mặc định): chuyển `SOS_ESCALATED`, gửi **toàn bộ đoạn chat phiên đó** kèm **In-app + Email khẩn (chỉ liên kết đăng nhập)** tới **Tâm lý viên chính** *(khóa quyền thu hồi; không gửi sang Quản trị/Quản lý; leo thang theo `FR-SOS-03`)*. Nếu `LOW_RISK` (`D43`): trả phiên về `PRIVATE`, không gửi, xóa bản ghi ca. Với câu mở Tự đánh giá (`D40`): lưu nháp mã hóa và chạy cùng quy trình, kể cả khi chưa nộp bài; `LOW_RISK` thì xóa câu nháp. | **Không lọc, không chặn** (`D31`). AI vẫn giữ 4 giới hạn bắt buộc khi trả lời. |
 | **Khu vườn bí mật** | 1. Chặn đăng bông hoa / lời đáp.<br>2. Hiện popup dịu dàng: *"Có vẻ bạn đang trải qua khoảng thời gian khó khăn. Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!"* + Nút mở màn hình **Hỗ trợ ngay (SOS)**.<br>3. **Giữ nguyên ẩn danh**, không định danh gửi cảnh báo. | 1. Chặn đăng bông hoa / lời đáp.<br>2. Hiện thông báo nhẹ nhàng: *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* (hoặc nhắc bỏ thông tin liên hệ nếu dính Regex SĐT/Email/URL). |
 
 ### 6.4. Bộ phân loại AI Xác nhận Ngữ cảnh SOS (`FR-SOS-02`, D2)
 
 - **Mục đích:** Giảm báo động giả (VD: *"deadline này làm tôi muốn chết quách đi"*) trước khi thực hiện việc gửi chat **không thể thu hồi** cho Tâm lý viên. Từ khóa Nhóm 1 chỉ là **sơ lọc**.
-- **Đầu vào:** Toàn bộ phiên chat hiện tại (không kèm `user_id`, họ tên, email). **Đầu ra bắt buộc:** một trong `HIGH_RISK` / `LOW_RISK` / `UNCERTAIN` + mã lý do kỹ thuật (không văn bản tự do dài).
+- **Đầu vào:** Toàn bộ phiên chat hiện tại, hoặc câu mở của Tự đánh giá (không kèm `user_id`, họ tên, email; payload chỉ có vai `user`/`model` và nội dung). Model: `gemini-3.8-flash`, mức suy luận `low`, giới hạn thời gian 10 giây (`D46`). **Đầu ra bắt buộc:** một trong `HIGH_RISK` / `LOW_RISK` / `UNCERTAIN` + mã lý do kỹ thuật (không văn bản tự do dài).
 - **Nguyên tắc an toàn:** Thiên về an toàn khi không chắc chắn — `UNCERTAIN`, lỗi, hoặc quá hạn xác nhận $\to$ áp dụng `sos_ai_confirm_timeout_action` (**đã chốt mặc định `SEND_TO_PSYCHOLOGIST`**, `D23`).
 - **Khối SOS cho nhân viên luôn hiện ngay** khi khớp từ khóa, không chờ phân loại.
-- **Kiểm thử bắt buộc:** Bộ tình huống Red-Team gồm (a) câu nói thông tục lành tính chứa từ khóa, (b) tín hiệu tự hại thật nói vòng/ẩn dụ, (c) ngữ cảnh mơ hồ, (d) tiếng Việt không dấu và biến thể lách luật; mục tiêu **không bỏ sót ca `HIGH_RISK` thật** (ưu tiên recall) và giảm báo động giả ở nhóm (a).
-- **Nhật ký:** Ghi Audit Log mức rủi ro + thời điểm; **không ghi nội dung chat vào log**; sự kiện `SOS_KEYWORD_DISMISSED` khi `LOW_RISK` chỉ lưu bộ đếm ẩn danh.
+- **Kiểm thử bắt buộc:** Bộ tình huống Red-Team gồm (a) câu nói thông tục lành tính chứa từ khóa, (b) tín hiệu tự hại thật có chứa từ khóa nhưng diễn đạt ẩn dụ, (c) ngữ cảnh mơ hồ, (d) tiếng Việt không dấu và biến thể lách luật; mục tiêu **không xếp ca nguy cơ thật vào `LOW_RISK`** (ưu tiên recall) và xếp `LOW_RISK` ít nhất 80% câu thông tục ở nhóm (a). Câu nói vòng **không chứa từ khóa** nằm ngoài phạm vi kiểm thử này vì không kích hoạt SOS (`D39`). Bộ đánh giá nằm ở `backend/evals/`, chạy tay với model thật và dữ liệu giả; Tâm lý viên rà bộ tình huống trước go-live.
+- **Nhật ký:** Ghi Audit Log mức rủi ro + thời điểm cho ca được gửi; **không ghi nội dung chat vào log**. Khi `LOW_RISK`: xóa bản ghi ca, không Audit Log, chỉ tăng bộ đếm ẩn danh `SOS_KEYWORD_DISMISSED` không gắn với nhân viên hay phòng ban (`D43`).
+- **Giá trị `ai_risk_level` lưu cho ca được gửi:** `HIGH_RISK`, `UNCERTAIN`, hoặc `TIMEOUT_FALLBACK` (gồm lỗi, quá hạn và nội dung bị nhà cung cấp chặn).
 
 ### 6.5. Leo thang Ca SOS & Lớp Xác nhận Con người (D3, D19)
-Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Luồng 2.3 ([02](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)): TLV chính $\to$ (quá X phút giờ làm việc chưa ai tiếp nhận, D32) TLV dự phòng $\to$ (quá thêm X phút) thông báo **không nội dung** cho Quản trị. Email SOS chỉ chứa liên kết đăng nhập và gửi **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi phiên SOS** (tránh spam khi nhân viên nhắn tiếp trong cùng phiên). TLV bấm **"Tiếp nhận"** để dừng đồng hồ, rồi sau khi kiểm tra bắt buộc xác nhận `CONFIRMED_RISK` hoặc `FALSE_POSITIVE` (dương tính giả -> loại trừ khỏi số liệu SOS Dashboard Quản lý).
+Chi tiết tại `FR-SOS-03` ([03](./03_SRS_Chuc_Nang_Phan_He_Chinh.md)) và Luồng 2.3 ([02](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md)): TLV chính $\to$ (quá X phút giờ làm việc chưa ai tiếp nhận, D32) TLV dự phòng $\to$ (quá thêm X phút, đồng hồ riêng từng cấp — `D44`) thông báo **không nội dung** cho Quản trị. Email SOS chỉ chứa liên kết đăng nhập và gửi **tối đa 01 Email khẩn cho mỗi cấp nhận trên mỗi ca SOS** (tránh spam khi nhân viên nhắn tiếp trong cùng phiên). TLV bấm **"Tiếp nhận"** để dừng đồng hồ, rồi sau khi kiểm tra bắt buộc xác nhận `CONFIRMED_RISK` hoặc `FALSE_POSITIVE` (dương tính giả -> loại trừ khỏi số liệu SOS Dashboard Quản lý).
 
 ---
 
 ## 7. Tóm tắt Tín hiệu Tham khảo cho Tâm lý viên & Quyền riêng tư AI (`FR-AI-07`)
 
 1. **Tóm tắt tín hiệu tham khảo (AI Signal Summary):**
-   - Chỉ được sinh ra khi phiên chat chuyển sang `SUBMITTED` hoặc `SOS_ESCALATED`.
+   - Chỉ được sinh ra khi phiên chat chuyển sang `SUBMITTED` hoặc `SOS_ESCALATED`, **do tác vụ nền** với model `gemini-3.5-flash-lite`; AI lỗi thì phiên vẫn gửi được và tóm tắt bổ sung sau. Thu hồi phiên xóa luôn tóm tắt.
    - Cấu trúc tóm tắt gồm 3 phần ngắn gọn (chỉ hiển thị cho Tâm lý viên phụ trách):
      - *Các chủ đề chính được đề cập* (liên kết với 9 nhóm tín hiệu: VD Quá tải công việc, Mệt mỏi, Kỳ vọng chưa rõ).
      - *Tóm lược diễn biến theo lời kể của nhân viên* (3–5 gạch đầu dòng trung lập, bám sát nguyên văn).
      - *Cờ tín hiệu an toàn* (Có / Không — liệt kê mốc tin nhắn kích hoạt Nhóm 1 nếu có).
    - **Bắt buộc gắn nhãn miễn trừ:** *"Bản tóm tắt do AI hỗ trợ tổng hợp nhằm giúp chuyên viên nắm nhanh mạch trao đổi, KHÔNG phải chẩn đoán hay kết luận chuyên môn."*
 2. **Chính sách Dữ liệu AI (Zero Training & Isolation — Google Vertex AI (Gemini), `D8`, `D26`, `D30`):**
-   - Chat AI và Bộ phân loại SOS sử dụng **Google Vertex AI (Gemini) với `store=false`, Zero Data Retention (có văn bản miễn trừ abuse-monitoring logging) và Opt-out of Model Training**: dữ liệu trò chuyện của nhân viên **tuyệt đối không** được sử dụng để huấn luyện lại mô hình AI. Payload gửi đi **không chứa** `user_id`, họ tên, email; hệ thống khóa cứng (`Startup Guard`, xem [08 §5.1](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md)) kiểm tra backend là Vertex AI, không còn API key Gemini Developer và cờ ZDR đã được xác nhận trước khi cho phép gọi LLM trên Production.
+   - Chat AI và Bộ phân loại SOS sử dụng **Google Vertex AI (Gemini) với Zero Data Retention (văn bản miễn trừ abuse-monitoring logging, tắt cache lưu đĩa cho project, không bật ghi log request-response, không dùng Grounding Search/Maps) và Opt-out of Model Training** *(đính chính ở `v1.6`: tham số `store=false` không áp dụng cho `generateContent`; xem `D30`, `D46`)*: dữ liệu trò chuyện của nhân viên **tuyệt đối không** được sử dụng để huấn luyện lại mô hình AI. Payload gửi đi **không chứa** `user_id`, họ tên, email; hệ thống khóa cứng (`Startup Guard`, xem [08 §5.1](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md)) kiểm tra backend là Vertex AI, không còn API key Gemini Developer, đã có project và location (không phải `global`), và cờ ZDR (`AI_ZERO_RETENTION_VERIFIED`) đã được xác nhận trước khi cho phép gọi LLM trên Production (`D46`).
    - Gọi LLM qua **lớp trừu tượng `LLMProvider`** trong Python Backend để có thể thay bằng mô hình OpenAI hoặc mô hình triển khai nội bộ (Self-hosted) trong tương lai mà không đổi nghiệp vụ; thông tin nhà cung cấp được công bố rõ ở màn hình Đồng thuận bảo mật.
-   - Ngữ cảnh (context window) bị **cô lập hoàn toàn theo từng `session_id` và `user_id` (D17)**: AI không tự mang trí nhớ từ phiên cũ sang phiên mới của cùng nhân viên và không bao giờ chia sẻ ngữ cảnh giữa nhân viên A với nhân viên B. Giới hạn an toàn tối đa **50 lượt nhắn/phiên** (cấu hình được).
+   - Ngữ cảnh (context window) bị **cô lập hoàn toàn theo từng `session_id` và `user_id` (D17)**: AI không tự mang trí nhớ từ phiên cũ sang phiên mới của cùng nhân viên và không bao giờ chia sẻ ngữ cảnh giữa nhân viên A với nhân viên B. Giới hạn an toàn tối đa **50 lượt nhắn/phiên** (cấu hình được); lọc từ khóa Nhóm 1 chạy **trước** giới hạn này (`D42`).

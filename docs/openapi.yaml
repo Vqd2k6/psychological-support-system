@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: WorkWell Psychological Support System API
-  version: 1.5.0
+  version: 1.6.0
   description: |
     Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Next.js + FastAPI).
     Quy ước thiết kế (8 nguyên tắc, `D38`) xem docs/10 mục 3. Tóm tắt:
@@ -11,7 +11,8 @@ info:
     - Danh sách dùng `page`, `limit`, `sort`, `q` và bộ lọc theo tên trường; tham số lạ trả 422.
     - Thao tác ghi có header `Origin` khác địa chỉ của hệ thống trả 403 (`ERR-COMMON-403`), kể cả `/auth/*`.
     - Mọi endpoint có thể trả 500 (`ERR-COMMON-500`) và 503 (`ERR-COMMON-503`); chỉ ghi rõ 503 ở nơi client cần xử lý riêng.
-    Phần Milestone 1 (Public, Auth, Me, Admin, cấp lại mã mời) đã có schema đầy đủ. Các endpoint của mốc sau còn dùng `GenericObjectResponse`/`GenericListResponse` và sẽ được chi tiết hóa khi lập kế hoạch mốc đó.
+    Phần Milestone 1 (Public, Auth, Me, Admin, cấp lại mã mời) và Milestone 2 (Chat AI, Tự đánh giá, ca SOS, từ cấm, câu hỏi mẫu, thông báo) đã có schema đầy đủ. Các endpoint của mốc sau còn dùng `GenericObjectResponse`/`GenericListResponse` và sẽ được chi tiết hóa khi lập kế hoạch mốc đó.
+    Sự kiện SSE của `POST /chat/sessions/{id}/messages` được khai báo ở phần mở rộng `x-sse-events` của operation (OpenAPI 3.1 chưa mô tả được từng sự kiện).
 servers:
   - url: /api/v1
     description: Same-Origin Nginx Reverse Proxy
@@ -223,6 +224,20 @@ components:
         targetRoute: { type: [string, "null"] }
         isRead: { type: boolean }
         createdAt: { type: string, format: date-time }
+    NotificationResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/Notification" }
+    NotificationBatchResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [updatedCount]
+          properties:
+            updatedCount: { type: integer, minimum: 0 }
     NotificationListResponse:
       type: object
       required: [data]
@@ -241,18 +256,44 @@ components:
         id: { $ref: "#/components/schemas/Uuid" }
         title: { type: string, maxLength: 200 }
         visibility: { $ref: "#/components/schemas/ChatVisibility" }
-        messageCount: { type: integer, minimum: 0, maximum: 50 }
+        messageCount: { type: integer, minimum: 0, description: "Số lượt nhân viên đã nhắn. Giới hạn 50 lượt nằm ở cấu hình `max_chat_turns_per_session` nên không khai báo `maximum` ở đây" }
         submittedAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     ChatMessage:
       type: object
-      required: [id, sender, content, createdAt]
+      required: [id, sender, content, triggeredSos, createdAt]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         sender: { type: string, enum: [EMPLOYEE, AI] }
         content: { type: string }
+        triggeredSos: { type: boolean, description: "Tin nhắn của nhân viên đã khớp từ khóa Nhóm 1" }
         createdAt: { type: string, format: date-time }
+    ChatQuickPrompt:
+      type: object
+      required: [id, topicCode, promptText]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        topicCode: { type: string }
+        promptText: { type: string }
+    ChatQuickPromptListResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ChatQuickPrompt" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    SendChatMessageRequest:
+      type: object
+      required: [content]
+      additionalProperties: false
+      properties:
+        content: { type: string, minLength: 1, maxLength: 2000 }
+    SubmitChatSessionRequest:
+      type: object
+      required: [consentConfirmed]
+      additionalProperties: false
+      properties:
+        consentConfirmed: { type: boolean, const: true }
     ChatSessionResponse:
       type: object
       required: [data]
@@ -272,9 +313,26 @@ components:
           allOf:
             - { $ref: "#/components/schemas/ChatSession" }
             - type: object
-              required: [messages]
+              required: [messages, isReplying]
               properties:
+                isReplying: { type: boolean, description: "AI đang trả lời hoặc đang xác nhận an toàn; gửi thêm tin nhắn sẽ nhận ERR-CHAT-006" }
                 messages: { type: array, items: { $ref: "#/components/schemas/ChatMessage" } }
+    SosHotlineBrief:
+      type: object
+      required: [label, phone]
+      properties:
+        label: { type: string }
+        phone: { type: string }
+        hours: { type: [string, "null"] }
+    SosBlock:
+      type: object
+      description: "Nội dung khối SOS hiện ngay cho nhân viên khi khớp từ khóa Nhóm 1 (FR-SOS-01), không chờ AI"
+      required: [state, message, hotlines, responseNotice]
+      properties:
+        state: { type: string, const: SOS_PENDING_CONFIRM }
+        message: { type: string }
+        hotlines: { type: array, items: { $ref: "#/components/schemas/SosHotlineBrief" } }
+        responseNotice: { type: string, description: "Thông điệp trung thực về thời điểm Tâm lý viên phản hồi (theo giờ làm việc)" }
     SseMessageDelta:
       type: object
       description: "event: message_delta"
@@ -287,33 +345,48 @@ components:
       required: [messageId, messageCount]
       properties:
         messageId: { $ref: "#/components/schemas/Uuid" }
-        messageCount: { type: integer }
+        messageCount: { type: integer, minimum: 1 }
     SseSosTriggered:
-      type: object
       description: "event: sos_triggered (đẩy ngay sau khi khớp từ khóa Nhóm 1, không chờ AI)"
-      required: [sessionId, state, message, hotlines]
-      properties:
-        sessionId: { $ref: "#/components/schemas/Uuid" }
-        state: { type: string, const: SOS_PENDING_CONFIRM }
-        message: { type: string }
-        hotlines:
-          type: array
-          items:
-            type: object
-            required: [label, phone]
-            properties:
-              label: { type: string }
-              phone: { type: string }
-              hours: { type: [string, "null"] }
-        responseNotice: { type: string }
+      allOf:
+        - { $ref: "#/components/schemas/SosBlock" }
+        - type: object
+          required: [sessionId]
+          properties:
+            sessionId: { $ref: "#/components/schemas/Uuid" }
     SseSosConfirmationResult:
       type: object
-      description: "event: sos_confirmation_result"
-      required: [sessionId, state]
+      description: "event: sos_confirmation_result (tối đa 10 giây sau sos_triggered). PRIVATE khi LOW_RISK; SOS_ESCALATED khi HIGH_RISK, UNCERTAIN hoặc AI lỗi/quá hạn/bị chặn"
+      required: [sessionId, state, retractable]
       properties:
         sessionId: { $ref: "#/components/schemas/Uuid" }
         state: { type: string, enum: [PRIVATE, SOS_ESCALATED] }
         retractable: { type: boolean }
+    SseReplyFailed:
+      type: object
+      description: "event: reply_failed. AI lỗi hoặc nội dung bị nhà cung cấp chặn. Phiên được mở khóa; gửi lại cùng Idempotency-Key để thử lại"
+      required: [code, message, hotlines]
+      properties:
+        code: { type: string, enum: [AI_UNAVAILABLE, AI_BLOCKED] }
+        message: { type: string }
+        hotlines: { type: array, items: { $ref: "#/components/schemas/SosHotlineBrief" } }
+    OpenAnswerRequest:
+      type: object
+      required: [answer]
+      additionalProperties: false
+      properties:
+        answer: { type: string, minLength: 1, maxLength: 2000 }
+    OpenAnswerResult:
+      type: object
+      required: [sosTriggered]
+      properties:
+        sosTriggered: { type: boolean }
+        sos: { $ref: "#/components/schemas/SosBlock" }
+    OpenAnswerResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/OpenAnswerResult" }
     ForgotPasswordRequest:
       type: object
       required: [email]
@@ -389,21 +462,186 @@ components:
       type: object
       properties:
         reasonForContact: { type: string, maxLength: 500 }
-    SosEscalation:
+    SosState:
+      type: string
+      description: "Không còn DISMISSED (D43): LOW_RISK xóa hẳn bản ghi ca"
+      enum: [PENDING_AI_CONFIRM, SENT_PRIMARY, PRIMARY_ESCALATED, ADMIN_NOTIFIED, ACCEPTED, ACKNOWLEDGED]
+    SosEscalationSummary:
       type: object
-      required: [id, state]
+      required: [id, state, source, myRole, employeeName, sentAt, acceptedByMe]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
-        state:
-          type: string
-          enum: [PENDING_AI_CONFIRM, DISMISSED, SENT_PRIMARY, PRIMARY_ESCALATED, ADMIN_NOTIFIED, ACCEPTED, ACKNOWLEDGED]
-        aiRiskLevel: { type: [string, "null"], enum: [HIGH_RISK, LOW_RISK, UNCERTAIN, TIMEOUT_FALLBACK, null] }
+        state: { $ref: "#/components/schemas/SosState" }
+        source: { type: string, enum: [CHAT, ASSESSMENT] }
+        myRole: { type: string, enum: [PRIMARY, BACKUP], description: "Vai của người đang xem trên ca này" }
+        employeeName: { type: string }
+        aiRiskLevel: { type: [string, "null"], enum: [HIGH_RISK, UNCERTAIN, TIMEOUT_FALLBACK, null] }
         reviewOutcome: { oneOf: [ { $ref: "#/components/schemas/SosOutcome" }, { type: "null" } ] }
-        workingMinutesElapsed: { type: integer, minimum: 0 }
-        sentAt: { type: [string, "null"], format: date-time }
-        escalatedAt: { type: [string, "null"], format: date-time }
+        sentAt: { type: string, format: date-time, description: "Lúc ca được gửi cho Tâm lý viên chính" }
+        escalatedAt: { type: [string, "null"], format: date-time, description: "Lúc leo thang tới Tâm lý viên dự phòng" }
         acceptedAt: { type: [string, "null"], format: date-time, description: "Thời điểm bấm Tiếp nhận; dừng đồng hồ leo thang (D32)" }
+        acceptedByMe: { type: boolean }
         acknowledgedAt: { type: [string, "null"], format: date-time, description: "Thời điểm có kết luận; tắt banner đỏ" }
+    SosChatMessage:
+      type: object
+      required: [id, sender, content, triggeredSos, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        sender: { type: string, enum: [EMPLOYEE, AI] }
+        content: { type: string }
+        triggeredSos: { type: boolean, description: "Để giao diện đánh dấu đoạn khớp từ khóa Nhóm 1" }
+        createdAt: { type: string, format: date-time }
+    SosOpenAnswer:
+      type: object
+      required: [position, answer, triggeredSos]
+      properties:
+        position: { type: integer, enum: [1, 2] }
+        answer: { type: string }
+        triggeredSos: { type: boolean }
+    SosEscalationDetail:
+      allOf:
+        - { $ref: "#/components/schemas/SosEscalationSummary" }
+        - type: object
+          required: [contact, messages, openAnswers]
+          properties:
+            contact:
+              type: object
+              required: [email, phoneNumber, personalEmail]
+              description: "Thông tin liên hệ khẩn của nhân viên (FR-PSY-01); không bao giờ lên Dashboard"
+              properties:
+                email: { type: string, format: email }
+                phoneNumber: { type: [string, "null"] }
+                personalEmail: { type: [string, "null"], format: email }
+            caseId: { type: [string, "null"], format: uuid, description: "Hồ sơ độc lập mà ca được gắn vào" }
+            messages:
+              type: array
+              description: "Toàn bộ phiên chat theo thứ tự thời gian; rỗng với ca nguồn ASSESSMENT"
+              items: { $ref: "#/components/schemas/SosChatMessage" }
+            openAnswers:
+              type: array
+              description: "Câu mở của bài tự đánh giá (kể cả nháp chưa nộp); rỗng với ca nguồn CHAT"
+              items: { $ref: "#/components/schemas/SosOpenAnswer" }
+            aiSignalSummary: { type: [string, "null"], description: "Tóm tắt tín hiệu tham khảo; null nếu chưa sinh xong hoặc AI lỗi" }
+    SosEscalationDetailResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/SosEscalationDetail" }
+    SosEscalationListResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/SosEscalationSummary" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    SosOutcomeRequest:
+      type: object
+      required: [outcome]
+      additionalProperties: false
+      properties:
+        outcome: { $ref: "#/components/schemas/SosOutcome" }
+    AdminSosEscalation:
+      type: object
+      description: "Chỉ trạng thái, thời gian chờ và tên hai Tâm lý viên. Không id ca, không id nhân viên, không nội dung (tên hai TLV có thể thu hẹp tập ứng viên theo phân công; đánh đổi đã chấp nhận)"
+      required: [state, waitingWorkingMinutes, notifiedAt, primaryPsychologist, backupPsychologist]
+      properties:
+        state: { type: string, const: ADMIN_NOTIFIED }
+        waitingWorkingMinutes: { type: integer, minimum: 0, description: "Số phút làm việc kể từ lúc ca được gửi" }
+        notifiedAt: { type: string, format: date-time }
+        primaryPsychologist: { $ref: "#/components/schemas/PsychologistName" }
+        backupPsychologist: { $ref: "#/components/schemas/PsychologistName" }
+    PsychologistName:
+      type: object
+      required: [fullName]
+      properties:
+        fullName: { type: string }
+    AdminSosEscalationListResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/AdminSosEscalation" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    BannedKeywordChannel:
+      type: string
+      enum: [AI_CHAT, ASSESSMENT, SECRET_GARDEN]
+    BannedKeyword:
+      type: object
+      required: [id, groupNumber, term, matchUndiacritized, channels, isActive]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        groupNumber: { type: integer, minimum: 1, maximum: 5 }
+        term: { type: string, minLength: 1, maxLength: 150, description: "Chữ thường, NFC, giữ nguyên dấu" }
+        matchUndiacritized: { type: boolean }
+        channels: { type: array, minItems: 1, items: { $ref: "#/components/schemas/BannedKeywordChannel" } }
+        isActive: { type: boolean }
+    BannedKeywordResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/BannedKeyword" }
+    BannedKeywordListResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/BannedKeyword" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    CreateBannedKeywordRequest:
+      type: object
+      required: [groupNumber, term]
+      additionalProperties: false
+      description: "Nhóm 1 mặc định gán cả ba kênh; Nhóm 2-5 chỉ gán SECRET_GARDEN (D31). Gửi `channels` khác quy tắc này thì 422"
+      properties:
+        groupNumber: { type: integer, minimum: 1, maximum: 5 }
+        term: { type: string, minLength: 1, maxLength: 150 }
+        matchUndiacritized: { type: boolean }
+        channels: { type: array, minItems: 1, items: { $ref: "#/components/schemas/BannedKeywordChannel" } }
+    UpdateBannedKeywordRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      description: "Tắt hoặc sửa từ Nhóm 1 cần `confirmed: true`, thiếu thì 409 ERR-ADM-011 (D39, RK-07). Không đổi được `groupNumber`"
+      properties:
+        term: { type: string, minLength: 1, maxLength: 150 }
+        matchUndiacritized: { type: boolean }
+        channels: { type: array, minItems: 1, items: { $ref: "#/components/schemas/BannedKeywordChannel" } }
+        isActive: { type: boolean }
+        confirmed: { type: boolean }
+    QuickPrompt:
+      type: object
+      required: [id, topicCode, promptText, sortOrder, isActive]
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        topicCode: { type: string, maxLength: 40 }
+        promptText: { type: string, maxLength: 300 }
+        sortOrder: { type: integer, minimum: 0 }
+        isActive: { type: boolean }
+    QuickPromptResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/QuickPrompt" }
+    QuickPromptListResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/QuickPrompt" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
+    CreateQuickPromptRequest:
+      type: object
+      required: [topicCode, promptText]
+      additionalProperties: false
+      properties:
+        topicCode: { type: string, minLength: 1, maxLength: 40 }
+        promptText: { type: string, minLength: 1, maxLength: 300 }
+        sortOrder: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+    UpdateQuickPromptRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        topicCode: { type: string, minLength: 1, maxLength: 40 }
+        promptText: { type: string, minLength: 1, maxLength: 300 }
+        sortOrder: { type: integer, minimum: 0, maximum: 10000 }
+        isActive: { type: boolean }
     DashboardCell:
       type: object
       required: [level, count, suppressed]
@@ -702,7 +940,7 @@ components:
       properties:
         key: { type: string, examples: [k_anonymity_threshold] }
         value: { description: "Kiểu JSON tùy theo key, xem docs/09 mục 2.1" }
-        editable: { type: boolean, description: "false với cấu hình chỉ đổi khi triển khai, ví dụ model AI" }
+        editable: { type: boolean, description: "false với cấu hình chỉ đổi khi triển khai, ví dụ sos_ai_confirm_timeout_action" }
         updatedAt: { type: string, format: date-time }
     ReplaceSystemConfigRequest:
       type: object
@@ -1104,12 +1342,10 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Đánh dấu đã đọc 1 thông báo
+      summary: Đánh dấu đã đọc 1 thông báo của chính mình
+      description: "Thông báo của người khác và thông báo không tồn tại trả cùng một 403."
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
@@ -1121,7 +1357,12 @@ paths:
               properties:
                 isRead: { type: boolean }
       responses:
-        "200": { description: Đã cập nhật }
+        "200":
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -1132,7 +1373,8 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Đánh dấu đã đọc nhiều thông báo; bỏ trống ids là tất cả
+      summary: Đánh dấu đã đọc nhiều thông báo của chính mình; bỏ trống ids là tất cả
+      description: "Được hết hoặc không gì cả: một id không thuộc người gọi thì cả lô trả 403 và không đổi gì."
       requestBody:
         required: true
         content:
@@ -1145,7 +1387,12 @@ paths:
                 isRead: { type: boolean, const: true }
                 ids: { type: array, minItems: 1, maxItems: 500, items: { type: string, format: uuid } }
       responses:
-        "200": { description: Đã cập nhật }
+        "200":
+          description: Đã cập nhật
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationBatchResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -1159,10 +1406,10 @@ paths:
         - $ref: "#/components/parameters/Limit"
       responses:
         "200":
-          description: Danh sách câu hỏi gợi ý
+          description: Câu hỏi gợi ý đang bật, theo `sortOrder`
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/ChatQuickPromptListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -1211,6 +1458,7 @@ paths:
       operationId: getChatSessionsById
       tags: [Employee]
       summary: Xem chi tiết tin nhắn của phiên chat thuộc sở hữu
+      description: "Phiên của người khác và phiên không tồn tại trả cùng một 403 (không tiết lộ phiên có tồn tại)."
       parameters:
         - name: id
           in: path
@@ -1253,6 +1501,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionResponse" }
+        "409":
+          description: "ERR-CHAT-005 Phiên đã gửi Tâm lý viên nên chỉ đọc"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -1281,34 +1534,50 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Gửi tin nhắn -> Lọc Nhóm 1 (D31) -> Stream SSE phản hồi AI hoặc SOS 2 bước
+      summary: Gửi tin nhắn -> Lọc Nhóm 1 (D31, D42) -> Stream SSE phản hồi AI hoặc SOS 2 bước
+      description: |
+        Header `Idempotency-Key` được dùng làm `client_key` của tin nhắn (không dùng bảng idempotency vì đây là luồng SSE).
+        Gửi lại cùng key: đã có câu trả lời thì phát lại, chưa có thì sinh lại (cách thử lại khi AI lỗi).
+        Lọc Nhóm 1 chạy trước giới hạn 50 lượt (D42). Việc gọi AI chạy nền tách khỏi kết nối: đóng tab thì câu trả lời vẫn được lưu và SOS vẫn chạy.
+        Phiên `SOS_ESCALATED` vẫn nhắn tiếp được; phiên `SUBMITTED` thì không.
+        Luồng thường: `message_delta`... -> `message_done`. Luồng Nhóm 1: `sos_triggered` -> `sos_confirmation_result`. AI lỗi: `reply_failed`.
+        Phiên của người khác và phiên không tồn tại trả cùng một 403.
+      x-sse-events:
+        message_delta: { $ref: "#/components/schemas/SseMessageDelta" }
+        message_done: { $ref: "#/components/schemas/SseMessageDone" }
+        sos_triggered: { $ref: "#/components/schemas/SseSosTriggered" }
+        sos_confirmation_result: { $ref: "#/components/schemas/SseSosConfirmationResult" }
+        reply_failed: { $ref: "#/components/schemas/SseReplyFailed" }
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [content]
-              properties:
-                content: { type: string, minLength: 1, maxLength: 2000 }
+            schema: { $ref: "#/components/schemas/SendChatMessageRequest" }
       responses:
         "200":
           description: >-
-            SSE Stream (`text/event-stream`) qua fetch + ReadableStream (EventSource không hỗ trợ POST). Các sự kiện: `message_delta` (SseMessageDelta), `message_done` (SseMessageDone), `sos_triggered` (SseSosTriggered), `sos_confirmation_result` (SseSosConfirmationResult).
+            SSE Stream (`text/event-stream`) qua fetch + ReadableStream (EventSource không hỗ trợ POST). Các sự kiện: `message_delta` (SseMessageDelta), `message_done` (SseMessageDone), `sos_triggered` (SseSosTriggered), `sos_confirmation_result` (SseSosConfirmationResult), `reply_failed` (SseReplyFailed).
+          headers:
+            Cache-Control: { description: "no-store", schema: { type: string } }
           content:
             text/event-stream:
               schema: { type: string }
-        "422": { description: ERR-CHAT-002 Vượt 50 lượt }
-        "409": { description: ERR-CHAT-005 Phiên không còn PRIVATE }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "ERR-CHAT-005 Phiên đã gửi (chỉ đọc); ERR-CHAT-006 Phiên đang bận (AI đang trả lời hoặc đang xác nhận an toàn); ERR-COMMON-409 cùng Idempotency-Key nhưng khác nội dung"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          description: "ERR-CHAT-002 Phiên đã đủ 50 lượt (không áp dụng với tin nhắn khớp Nhóm 1, D42); hoặc nội dung không hợp lệ"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /chat/sessions/{id}/submit:
     post:
       operationId: postChatSessionsByIdSubmit
@@ -1317,28 +1586,28 @@ paths:
         - SessionCookie: []
           CsrfHeader: []
       summary: Gửi phiên chat cho Tâm lý viên chính (kèm xác nhận đồng thuận)
+      description: "Gọi lại trên phiên đã SUBMITTED hoặc SOS_ESCALATED trả 200 (idempotent), không gửi lại thông báo. Tóm tắt tín hiệu do tác vụ nền sinh sau; AI lỗi thì phiên vẫn được gửi."
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [consentConfirmed]
-              properties:
-                consentConfirmed: { type: boolean, const: true }
+            schema: { $ref: "#/components/schemas/SubmitChatSessionRequest" }
       responses:
         "200":
           description: Đã gửi lên hồ sơ độc lập đang mở (hoặc tạo hồ sơ đợt mới)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "ERR-CHAT-006 Phiên đang bận (AI đang trả lời hoặc đang xác nhận an toàn)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /chat/sessions/{id}/retract:
     post:
@@ -1348,6 +1617,7 @@ paths:
         - SessionCookie: []
           CsrfHeader: []
       summary: Thu hồi phiên SUBMITTED trước khi Tâm lý viên mở đọc (trừ SOS)
+      description: "Gỡ phiên khỏi hồ sơ, xóa tóm tắt, xóa thông báo chưa đọc và sự kiện thống kê CHAT_SUBMITTED gần nhất của cùng nhân viên. Hồ sơ rỗng sau thu hồi vẫn giữ ở PENDING_REVIEW."
       parameters:
         - name: id
           in: path
@@ -1359,7 +1629,42 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionResponse" }
-        "409": { description: ERR-CHAT-004 Đã được TLV đọc hoặc là ca SOS }
+        "409":
+          description: "ERR-CHAT-004 Đã được TLV đọc hoặc phiên là SOS_PENDING_CONFIRM/SOS_ESCALATED; ERR-CHAT-006 Phiên đang bận"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /assessments/open-answers/{position}:
+    put:
+      operationId: putAssessmentsOpenAnswersByPosition
+      tags: [Employee]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: Kiểm tra câu mở khi nhân viên rời ô nhập (D40); dính Nhóm 1 thì chạy SOS ngay, kể cả khi chưa nộp bài
+      description: |
+        Không dính Nhóm 1: **không lưu gì**, trả `sosTriggered: false`.
+        Dính Nhóm 1: lưu nháp mã hóa (tối đa một nháp cho mỗi nhân viên), trả `sosTriggered: true` kèm khối SOS, chạy xác nhận ngữ cảnh ở nền. `LOW_RISK` thì xóa nháp.
+      parameters:
+        - name: position
+          in: path
+          required: true
+          schema: { type: integer, enum: [1, 2] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OpenAnswerRequest" }
+      responses:
+        "200":
+          description: Kết quả kiểm tra
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OpenAnswerResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -1371,6 +1676,9 @@ paths:
         - SessionCookie: []
           CsrfHeader: []
       summary: Nộp bài Tự đánh giá cấu trúc (2 câu mở + 12 câu trắc nghiệm)
+      description: |
+        Có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó, không tạo ca trùng. Câu đã kích hoạt SOS được giữ riêng dù nhân viên sửa lại.
+        Câu mở dính Nhóm 1 lúc nộp cũng chạy SOS 2 bước.
       requestBody:
         required: true
         content:
@@ -1378,6 +1686,7 @@ paths:
             schema:
               type: object
               required: [openAnswers, quizChoices]
+              additionalProperties: false
               properties:
                 openAnswers:
                   type: array
@@ -1499,22 +1808,42 @@ paths:
         "403": { description: Không phải TLV chính phụ trách }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "422": { $ref: "#/components/responses/ValidationError" }
+  /psychologist/sos-escalations:
+    get:
+      operationId: listPsychologistSosEscalations
+      tags: [Psychologist]
+      summary: Danh sách ca SOS của mình (kéo từ M3 lên M2)
+      description: "TLV chính thấy ca từ lúc được gửi; TLV dự phòng chỉ từ lúc leo thang tới mình cho tới khi ca có kết luận (D44). Người cũ mất quyền khi chuyển giao (D45)."
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          description: "OPEN = chưa có kết luận (mặc định); ACKNOWLEDGED = đã kết luận"
+          schema: { type: string, enum: [OPEN, ACKNOWLEDGED], default: OPEN }
+      responses:
+        "200":
+          description: Danh sách ca SOS, ca chưa tiếp nhận lên trước
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SosEscalationListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/sos-escalations/{id}:
     get:
       operationId: getPsychologistSosEscalationsById
       tags: [Psychologist]
-      summary: Xem duy nhất phiên SOS định tuyến (TLV chính hoặc TLV dự phòng) + SĐT/Email khẩn
+      summary: Xem ca SOS được định tuyến cho mình + SĐT/Email khẩn của nhân viên
+      description: "Chỉ xem thì không dừng đồng hồ. Người không được định tuyến và ca không tồn tại trả cùng một 403."
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
       responses:
         "200":
-          description: Chi tiết phiên SOS
+          description: Chi tiết ca SOS
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/SosEscalationDetailResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -1526,17 +1855,22 @@ paths:
         - SessionCookie: []
           CsrfHeader: []
       summary: Tiếp nhận ca SOS; dừng đồng hồ leo thang, banner đỏ vẫn giữ tới khi có kết luận (D32)
+      description: "Gọi lại bởi cùng người trả 200 (không ghi lại audit). Hai người bấm cùng lúc: một người được, người kia nhận 409 ERR-SOS-001."
       parameters:
         - $ref: "#/components/parameters/Id"
       responses:
         "200":
-          description: Ca ở trạng thái ACCEPTED; gọi lại an toàn
+          description: Ca ở trạng thái ACCEPTED
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/SosEscalationDetailResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "422": { $ref: "#/components/responses/ValidationError" }
+        "409":
+          description: "ERR-SOS-001 Ca đã được Tâm lý viên khác tiếp nhận"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
   /psychologist/sos-escalations/{id}/outcome:
     put:
       operationId: putPsychologistSosEscalationsByIdOutcome
@@ -1545,28 +1879,28 @@ paths:
         - SessionCookie: []
           CsrfHeader: []
       summary: Kết luận ca SOS (CONFIRMED_RISK hoặc FALSE_POSITIVE); tắt banner đỏ (D19)
+      description: "Bao hàm tiếp nhận. Gọi lại cùng kết luận trả 200. FALSE_POSITIVE loại trừ khỏi số liệu SOS Dashboard Quản lý."
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [outcome]
-              properties:
-                outcome: { $ref: "#/components/schemas/SosOutcome" }
+            schema: { $ref: "#/components/schemas/SosOutcomeRequest" }
       responses:
         "200":
-          description: Đã xác nhận & cập nhật số liệu Dashboard
+          description: Đã ghi kết luận, ca ở trạng thái ACKNOWLEDGED
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/SosEscalationDetailResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "ERR-SOS-001 Ca đã được Tâm lý viên khác tiếp nhận; ERR-SOS-002 Ca đã có kết luận khác"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}/submissions/{subId}/read:
     post:
@@ -2587,41 +2921,45 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
   /admin/banned-keywords:
     get:
-      operationId: getAdminBannedKeywords
+      operationId: listBannedKeywords
       tags: [Admin]
-      summary: Danh sách từ cấm (M2)
+      summary: Danh sách từ cấm 5 nhóm, gồm cả mục đang tắt
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Search"
+        - { name: groupNumber, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: isActive, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, description: "Cho phép: groupNumber, term", schema: { type: string, default: "groupNumber,term" } }
       responses:
         "200":
           description: Từ cấm
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/BannedKeywordListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
     post:
-      operationId: postAdminBannedKeywords
+      operationId: createBannedKeyword
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Thêm từ cấm (M2)
+      summary: Thêm từ cấm (có hiệu lực ngay, không cache)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+            schema: { $ref: "#/components/schemas/CreateBannedKeywordRequest" }
       responses:
         "201":
-          description: Từ cấm
+          description: Đã tạo
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/BannedKeywordResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -2629,65 +2967,75 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
   /admin/banned-keywords/{id}:
     patch:
-      operationId: patchAdminBannedKeywordsById
+      operationId: updateBannedKeyword
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Sửa hoặc tắt từ cấm (M2)
+      summary: Sửa hoặc tắt từ cấm
+      description: "Tắt hoặc sửa từ Nhóm 1 cần `confirmed: true` (cảnh báo 2 bước). Ghi audit nhóm ADMINISTRATION."
       parameters:
         - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema: { $ref: "#/components/schemas/UpdateBannedKeywordRequest" }
       responses:
         "200":
-          description: Từ cấm
+          description: Đã cập nhật
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/BannedKeywordResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "ERR-ADM-011 Tắt hoặc sửa từ Nhóm 1 mà thiếu confirmed: true; hoặc trùng (nhóm, từ)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /admin/quick-prompts:
     get:
-      operationId: getAdminQuickPrompts
+      operationId: listQuickPrompts
       tags: [Admin]
-      summary: Danh sách câu hỏi mẫu (M2)
+      summary: Danh sách câu hỏi mẫu, gồm cả mục đang tắt
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
+        - { name: isActive, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, description: "Cho phép: sortOrder", schema: { type: string, default: "sortOrder" } }
       responses:
         "200":
           description: Câu hỏi mẫu
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/QuickPromptListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
     post:
-      operationId: postAdminQuickPrompts
+      operationId: createQuickPrompt
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Thêm câu hỏi mẫu (M2)
+      summary: Thêm câu hỏi mẫu
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
+            schema: { $ref: "#/components/schemas/CreateQuickPromptRequest" }
       responses:
         "201":
-          description: Câu hỏi mẫu
+          description: Đã tạo
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/QuickPromptResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -2695,27 +3043,29 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
   /admin/quick-prompts/{id}:
     patch:
-      operationId: patchAdminQuickPromptsById
+      operationId: updateQuickPrompt
       tags: [Admin]
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Sửa hoặc tắt câu hỏi mẫu (M2)
+      summary: Sửa hoặc tắt câu hỏi mẫu
       parameters:
         - $ref: "#/components/parameters/Id"
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema: { $ref: "#/components/schemas/UpdateQuickPromptRequest" }
       responses:
         "200":
-          description: Câu hỏi mẫu
+          description: Đã cập nhật
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericObjectResponse" }
+              schema: { $ref: "#/components/schemas/QuickPromptResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /admin/fortune-quotes:
     get:
@@ -2785,18 +3135,19 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
   /admin/sos-escalations:
     get:
-      operationId: getAdminSosEscalations
+      operationId: listAdminSosEscalations
       tags: [Admin]
-      summary: Giám sát ca SOS quá hạn leo thang (KHÔNG nội dung, KHÔNG danh tính)
+      summary: Giám sát ca SOS quá hạn leo thang (KHÔNG nội dung, KHÔNG danh tính nhân viên)
+      description: "Chỉ ca đã báo Quản trị (ADMIN_NOTIFIED) và chưa có ai tiếp nhận. Không có id ca hay id nhân viên; chỉ trạng thái, thời gian chờ và tên hai Tâm lý viên."
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
       responses:
         "200":
-          description: Danh sách trạng thái chờ leo thang
+          description: Danh sách ca quá hạn
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GenericListResponse" }
+              schema: { $ref: "#/components/schemas/AdminSosEscalationListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }

@@ -1,6 +1,6 @@
 # 05. Đặc tả Yêu cầu Chức năng (SRS) — Phân hệ Thư giãn & 6 Trò chơi Giải trí Tâm lý
 
-> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.5` *(đồng bộ D7, D9, D12, D15, D21, D24, D26, D29, D30, D31, D38: Vertex AI (Gemini) Image Generation qua Adapter, hoàn quota khi lỗi kỹ thuật, Khu vườn bí mật chống spam + khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
+> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.6` *(đồng bộ D7, D9, D12, D15, D21, D24, D26, D29, D30, D31, D38: Vertex AI (Gemini) Image Generation qua Adapter, hoàn quota khi lỗi kỹ thuật, Khu vườn bí mật chống spam + khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
 
 Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi** dành cho **Nhân viên**, dựa trên `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf`, `DANH SÁCH TỪ CẤM.pdf`, `WorkWell-prototype-cap-nhat.html` và các quyết định đã chốt cùng Stakeholder.
 
