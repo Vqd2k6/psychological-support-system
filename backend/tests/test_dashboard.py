@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from app.core.auth import Role
-from app.modules.analytics.suppression import hidden_in_series
+from app.modules.analytics.suppression import hidden_in_series, hidden_in_sum
 from tests.support import Api, User, World, detail_codes, error_code
 
 MARCH = {"periodType": "MONTH", "from": "2026-03-01", "to": "2026-03-31", "scopeType": "COMPANY"}
@@ -28,16 +28,18 @@ async def events(
     *,
     day: str = "2026-03-10",
     department_id: UUID | None = None,
+    group_id: UUID | None = None,
     codes: dict[str, Any] | None = None,
 ) -> None:
     """Ghi thẳng sự kiện vào DB; mỗi nhân viên một sự kiện, mã hồ sơ trùng mã nhân viên."""
     for employee in employees:
         await world.database.run(
-            "INSERT INTO anonymized_stat_events (id, department_id, employee_anon_hash, "
-            "case_anon_hash, event_type, metadata_codes, event_date) "
-            "VALUES ($1, $2, $3, $3, $4, $5::jsonb, $6)",
+            "INSERT INTO anonymized_stat_events (id, department_id, group_id, "
+            "employee_anon_hash, case_anon_hash, event_type, metadata_codes, event_date) "
+            "VALUES ($1, $2, $3, $4, $4, $5, $6::jsonb, $7)",
             uuid4(),
             department_id,
+            group_id,
             employee,
             event_type,
             json.dumps(codes or {}),
@@ -46,14 +48,28 @@ async def events(
 
 
 async def evaluations(
-    world: World, employees: list[str], severity: str, *, day: str = "2026-03-10"
+    world: World,
+    employees: list[str],
+    severity: str,
+    *,
+    day: str = "2026-03-10",
+    department_id: UUID | None = None,
+    group_id: UUID | None = None,
 ) -> None:
     codes = {
         "severity_level": severity,
         "progress_status": "NEW",
         "issue_category_codes": ["WORKLOAD"],
     }
-    await events(world, "EVALUATION_SAVED", employees, day=day, codes=codes)
+    await events(
+        world,
+        "EVALUATION_SAVED",
+        employees,
+        day=day,
+        department_id=department_id,
+        group_id=group_id,
+        codes=codes,
+    )
 
 
 async def manager(world: World, *scopes: tuple[str, UUID]) -> Api:
@@ -92,6 +108,73 @@ def test_complementary_suppression() -> None:
     assert hidden_in_series({"a": 6, "b": 9}, 5, ()) == set()
     assert hidden_in_series({"a": 3, "b": 0}, 5, ()) == {"a"}
     assert hidden_in_series({"a": 8, "b": 9, "c": 7}, 5, ("b",)) == {"b", "c"}
+
+
+def test_suppression_across_scopes() -> None:
+    parts = {"a": 3, "b": 8, "c": 9, "d": 0}
+    # Chỉ một phạm vi con bị ẩn thì ẩn thêm con nhỏ nhất khác 0.
+    assert hidden_in_sum(False, parts, {"a"}, 0, 5) == (False, "b")
+    assert hidden_in_sum(False, parts, {"a", "b"}, 0, 5) == (False, None)
+    assert hidden_in_sum(False, parts, set(), 0, 5) == (False, None)
+    # Không còn con nào để ẩn thì ẩn cả tổng.
+    assert hidden_in_sum(False, {"a": 3, "d": 0}, {"a"}, 0, 5) == (True, None)
+    # Tổng đã ẩn thì các con không được cộng lại mà ra.
+    assert hidden_in_sum(True, parts, set(), 0, 5) == (False, "a")
+    assert hidden_in_sum(True, parts, {"c"}, 0, 5) == (False, None)
+    # Phần không thuộc phạm vi nào: che được một con đã ẩn; nhỏ hơn k thì phải được che.
+    assert hidden_in_sum(False, parts, {"a"}, 2, 5) == (False, None)
+    assert hidden_in_sum(False, parts, set(), 2, 5) == (False, "a")
+    assert hidden_in_sum(False, parts, set(), 12, 5) == (False, None)
+
+
+async def severity(client: Api, level: str = "L5_CRITICAL", **params: Any) -> Any:
+    return cells(await overview(client, **params), "severityDistributionLatestPerCase")[level]
+
+
+def department_scope(department_id: UUID) -> dict[str, str]:
+    return {"scopeType": "DEPARTMENT", "scopeId": str(department_id)}
+
+
+async def test_hidden_cell_cannot_be_subtracted_from_the_company(world: World) -> None:
+    """Công ty trừ các phòng ban còn hiện không được ra số của phòng bị ẩn."""
+    a, b, c = [await world.department(code) for code in ("AA", "BB", "CC")]
+    await evaluations(world, people("a", 3), "L5_CRITICAL", department_id=a.id)
+    await evaluations(world, people("b", 8), "L5_CRITICAL", department_id=b.id)
+    await evaluations(world, people("c", 9), "L5_CRITICAL", department_id=c.id)
+    client = await manager(world)
+
+    # Xem phòng B trước: quyết định đã xét cả cây phạm vi, không phụ thuộc thứ tự xem.
+    assert await severity(client, **department_scope(b.id)) == "Ẩn bảo mật"
+    assert await severity(client) == 20
+    assert await severity(client, **department_scope(a.id)) == "<5"
+    assert await severity(client, **department_scope(c.id)) == 9
+
+    await evaluations(world, people("d", 10), "L5_CRITICAL", department_id=a.id)
+    assert await severity(client, **department_scope(a.id)) == "Ẩn bảo mật"
+    assert await severity(client, **department_scope(b.id)) == "Ẩn bảo mật"
+
+
+async def test_hidden_group_hides_its_only_department(world: World) -> None:
+    tech, sales = uuid4(), uuid4()
+    for group_id, code in ((tech, "TECH"), (sales, "SALES")):
+        await world.database.run(
+            "INSERT INTO department_groups (id, code, name) VALUES ($1, $2, $2)", group_id, code
+        )
+    d = await world.department("DD", group_id=tech)
+    f = await world.department("FF", group_id=sales)
+    e = await world.department("EE")
+    await evaluations(world, people("d", 3), "L5_CRITICAL", department_id=d.id, group_id=tech)
+    await evaluations(world, people("f", 8), "L5_CRITICAL", department_id=f.id, group_id=sales)
+    await evaluations(world, people("e", 10), "L5_CRITICAL", department_id=e.id)
+    client = await manager(world)
+
+    assert await severity(client) == 21
+    assert await severity(client, scopeType="GROUP", scopeId=str(tech)) == "<5"
+    assert await severity(client, **department_scope(d.id)) == "<5"
+    # Khối Kinh doanh bị ẩn bù, nên phòng duy nhất của khối cũng phải ẩn.
+    assert await severity(client, scopeType="GROUP", scopeId=str(sales)) == "Ẩn bảo mật"
+    assert await severity(client, **department_scope(f.id)) == "Ẩn bảo mật"
+    assert await severity(client, **department_scope(e.id)) == 10
 
 
 async def test_small_groups_are_hidden(world: World) -> None:

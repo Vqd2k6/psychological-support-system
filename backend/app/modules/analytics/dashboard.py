@@ -1,9 +1,11 @@
 """Tổng hợp số liệu ẩn danh cho Quản lý (docs/08 mục 4.1, FR-MGR-01).
 
 Mỗi con số đi kèm số nhân viên duy nhất đứng sau nó; dưới ngưỡng k thì ẩn. Ô đã ẩn ở một tháng thì
-ẩn cả quý và các tháng cùng quý, và được ghi lại để không bao giờ hiện ra lại.
+ẩn cả quý và các tháng cùng quý. Công ty, Khối và phòng ban được xét cùng lúc để không lấy phạm vi
+lớn trừ các phạm vi nhỏ mà ra một ô đã ẩn. Quyết định ẩn được ghi lại và không bao giờ bỏ.
 """
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
@@ -64,6 +66,16 @@ type Cell = tuple[str, str]
 
 
 @dataclass(frozen=True, slots=True)
+class Rollup:
+    """Một phép cộng giữa các phạm vi: tổng = các phạm vi con + phần không thuộc phạm vi nào."""
+
+    total: str
+    parts: tuple[str, ...]
+    # Số liệu của phần không thuộc phạm vi con nào, theo từng kỳ.
+    rest: list[Figures]
+
+
+@dataclass(frozen=True, slots=True)
 class _Scope:
     type: ScopeType
     id: UUID | None
@@ -73,7 +85,50 @@ class _Scope:
 
     @property
     def key(self) -> str:
-        return self.type.value if self.id is None else f"{self.type.value}:{self.id}"
+        return _key(self.type, self.id)
+
+
+def _key(kind: ScopeType, target: UUID | None) -> str:
+    return kind.value if target is None else f"{kind.value}:{target}"
+
+
+def tree(
+    events: list[EventRow], found_periods: Sequence[Period]
+) -> tuple[dict[str, list[Figures]], list[Rollup]]:
+    """Số liệu của mọi phạm vi có sự kiện, và các phép cộng nối chúng với nhau.
+
+    Phòng ban đổi Khối giữa chừng được tính là con của cả hai Khối.
+    """
+    company = _key(ScopeType.COMPANY, None)
+    members: dict[str, list[EventRow]] = {company: events}
+    parts: dict[str, set[str]] = {company: set()}
+    rest: dict[str, list[EventRow]] = {company: []}
+    for event in events:
+        department = group = None
+        if event.department_id is not None:
+            department = _key(ScopeType.DEPARTMENT, event.department_id)
+            members.setdefault(department, []).append(event)
+        if event.group_id is not None:
+            group = _key(ScopeType.GROUP, event.group_id)
+            members.setdefault(group, []).append(event)
+            parts[company].add(group)
+            parts.setdefault(group, set())
+        parent = group or company
+        if department is not None:
+            parts[parent].add(department)
+        else:
+            rest.setdefault(parent, []).append(event)
+
+    def per_period(rows: list[EventRow]) -> list[Figures]:
+        return [figures(rows, p) for p in found_periods]
+
+    found = {node: per_period(rows) for node, rows in sorted(members.items())}
+    # Khối trước, công ty sau: ẩn ở dưới rồi mới xét lên trên.
+    totals = sorted(parts, key=lambda node: (node == company, node))
+    rollups = [
+        Rollup(node, tuple(sorted(parts[node])), per_period(rest.get(node, []))) for node in totals
+    ]
+    return found, rollups
 
 
 def figures(events: list[EventRow], period: Period) -> Figures:
@@ -102,23 +157,49 @@ def _has(event: EventRow, dimension: str, code: str) -> bool:
     return bool(event.codes.get(key) == code)
 
 
-def hidden_cells(found: list[Figures], k: int, already: set[Cell]) -> set[Cell]:
-    """Ô phải ẩn chung cho cả họ kỳ: lặp tới khi không kỳ nào thêm ô mới."""
-    hidden = set(already)
+def hidden_cells(
+    found: Mapping[str, list[Figures]],
+    rollups: Sequence[Rollup],
+    k: int,
+    already: Mapping[str, set[Cell]],
+) -> dict[str, set[Cell]]:
+    """Ô phải ẩn của mọi phạm vi, chung cho cả họ kỳ: lặp tới khi không còn thêm ô nào.
+
+    Ba chiều ảnh hưởng lẫn nhau: trong một dãy phân bổ, giữa các kỳ lồng nhau và giữa các phạm vi.
+    """
+    hidden = {node: set(already.get(node, ())) for node in found}
     while True:
-        before = len(hidden)
-        for period in found:
-            for cell, (_, people) in period.items():
-                if cell[0] == _SUMMARY and suppression.is_small(people, k):
-                    hidden.add(cell)
-            for dimension, codes in _DISTRIBUTIONS.items():
-                counts = {code: period[(dimension, code)][1] for code in codes}
-                marked = {code for d, code in hidden if d == dimension}
-                hidden |= {
-                    (dimension, code) for code in suppression.hidden_in_series(counts, k, marked)
-                }
-        if len(hidden) == before:
+        before = sum(map(len, hidden.values()))
+        for node, per_period in found.items():
+            for values in per_period:
+                _hide_within(values, k, hidden[node])
+        for rollup in rollups:
+            for index, rest in enumerate(rollup.rest):
+                for cell, (_, rest_people) in rest.items():
+                    total_hidden, part = suppression.hidden_in_sum(
+                        cell in hidden[rollup.total],
+                        {node: found[node][index][cell][1] for node in rollup.parts},
+                        {node for node in rollup.parts if cell in hidden[node]},
+                        rest_people,
+                        k,
+                    )
+                    if total_hidden:
+                        hidden[rollup.total].add(cell)
+                    if part is not None:
+                        hidden[part].add(cell)
+        if sum(map(len, hidden.values())) == before:
             return hidden
+
+
+def _hide_within(values: Figures, k: int, hidden: set[Cell]) -> None:
+    """Một phạm vi, một kỳ: ô tổng hợp dưới ngưỡng và ẩn bù trong từng dãy phân bổ."""
+    for cell, (_, people) in values.items():
+        if cell[0] == _SUMMARY and suppression.is_small(people, k):
+            hidden.add(cell)
+    for dimension, codes in _DISTRIBUTIONS.items():
+        counts = {code: values[(dimension, code)][1] for code in codes}
+        marked = {code for d, code in hidden if d == dimension}
+        hidden |= {(dimension, code) for code in suppression.hidden_in_series(counts, k, marked)}
 
 
 class Dashboard:
@@ -238,32 +319,36 @@ class Dashboard:
     ) -> tuple[Figures, set[Cell]]:
         family = periods.family(period)
         events = await repository.events_between(
-            db,
-            min(p.start for p in family),
-            max(p.end for p in family),
-            department_id=scope.id if scope.type is ScopeType.DEPARTMENT else None,
-            group_id=scope.id if scope.type is ScopeType.GROUP else None,
+            db, min(p.start for p in family), max(p.end for p in family)
         )
-        found = {p: figures(events, p) for p in {*family, period}}
-        stored = await repository.suppressed(db, scope.key, [p.key for p in found])
-        hidden = hidden_cells(list(found.values()), k, {(s.dimension, s.code) for s in stored})
-        values = found[period]
+        # Giữ thứ tự cố định để cùng dữ liệu cho cùng quyết định ẩn.
+        found_periods = list(dict.fromkeys([*family, period]))
+        found, rollups = tree(events, found_periods)
+        if scope.key not in found:
+            found[scope.key] = [figures([], p) for p in found_periods]
+        stored: dict[str, set[Cell]] = {}
+        for row in await repository.suppressed(db, list(found), [p.key for p in found_periods]):
+            stored.setdefault(row.scope_key, set()).add((row.dimension, row.code))
+        hidden = hidden_cells(found, rollups, k, stored)
+        index = found_periods.index(period)
         if remember:
+            # Ghi cho mọi phạm vi: ô ẩn bù ở phạm vi khác cũng không được hiện lại về sau.
             await repository.remember_suppressed(
                 db,
                 [
                     {
                         "id": str(uuid4()),
-                        "scope_key": scope.key,
+                        "scope_key": node,
                         "period_key": period.key,
                         "dimension": dimension,
                         "code": code,
-                        "reason": suppression.reason(values[(dimension, code)][1], k),
+                        "reason": suppression.reason(found[node][index][(dimension, code)][1], k),
                     }
-                    for dimension, code in sorted(hidden)
+                    for node, cells in sorted(hidden.items())
+                    for dimension, code in sorted(cells)
                 ],
             )
-        return values, hidden
+        return found[scope.key][index], hidden[scope.key]
 
     async def _comparison(
         self,

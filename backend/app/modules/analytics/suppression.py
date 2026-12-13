@@ -1,6 +1,6 @@
 """Ẩn ô theo k-anonymity và ẩn bù (docs/08 mục 4.1). Hàm thuần, không đụng DB."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Final, Literal
 
 BELOW_K = "BELOW_K_THRESHOLD"
@@ -41,6 +41,34 @@ def hidden_in_series(counts: Mapping[str, int], k: int, already: Iterable[str]) 
         if others:
             hidden.add(min(others)[2])
     return hidden
+
+
+def hidden_in_sum(
+    total_hidden: bool,
+    parts: Mapping[str, int],
+    hidden: Collection[str],
+    rest: int,
+    k: int,
+) -> tuple[bool, str | None]:
+    """Phép cộng giữa các phạm vi: tổng = các phạm vi con + phần không thuộc phạm vi nào.
+
+    Trả (có phải ẩn thêm tổng không, phạm vi con cần ẩn thêm). `rest` không hiển thị ở đâu, nên che
+    được cho một ô con đã ẩn, và chỉ cần được che khi chính nó nhỏ hơn k.
+    """
+    covered = sum(1 for part in parts if part in hidden)
+    if total_hidden:
+        # Tổng đã ẩn thì không được cộng các phần lại mà ra.
+        safe = covered > 0 or rest > 0
+    elif covered == 0:
+        safe = not is_small(rest, k)
+    else:
+        safe = covered + (rest > 0) >= 2
+    if safe:
+        return False, None
+    shown = [(people, part) for part, people in parts.items() if part not in hidden and people > 0]
+    if shown:
+        return False, min(shown)[1]
+    return not total_hidden, None
 
 
 def reason(people: int, k: int) -> Reason:

@@ -718,6 +718,12 @@ CREATE TABLE system_configs (
      - **Lưu ý:** một nhân viên có thể có nhiều hồ sơ (1-N, `D18`) với mức độ khác nhau trong cùng kỳ ⇒ tổng các ô theo mức độ có thể lớn hơn số nhân viên duy nhất; Dashboard phải tính "Tổng nhân viên duy nhất" riêng bằng `COUNT(DISTINCT employee_anon_hash)` trên toàn tập, không cộng các ô.
    - Đếm số ô bị ẩn sơ cấp (`suppressed_count`):
      - **Nếu `suppressed_count == 1`**: Kẻ tấn công có thể lấy `Tổng - Tổng_các_ô_hiện` để suy ngược chính xác số lượng của ô bị ẩn! Do đó, hệ thống chọn thêm **01 ô khác có giá trị nhỏ nhất (khác 0)** trong cùng dãy và đánh dấu ẩn bù: `suppressed = True`, `display_value = "Ẩn bảo mật"` (**không** dùng `"<5"` vì giá trị thật của ô ẩn bù có thể $\ge 5$), `reason = "COMPLEMENTARY_SUPPRESSION"`.
+4. **Ẩn bù giữa các phạm vi:** các phạm vi nối với nhau bằng phép cộng (Công ty = các Khối + phòng ban không thuộc Khối; Khối = các phòng ban của nó), nên phải xét **mọi phạm vi cùng lúc**, không chỉ phạm vi đang xem. Cây phạm vi dựng từ phòng ban và Khối ghi trên sự kiện. Với từng ô của từng phép cộng:
+   - Tổng đang hiện thì số phạm vi con bị ẩn phải là 0 hoặc từ 2 trở lên; nếu là 1 thì ẩn thêm phạm vi con nhỏ nhất khác 0, không còn thì ẩn tổng.
+   - Tổng đang ẩn thì phải có ít nhất một phạm vi con bị ẩn, để không cộng lại mà ra.
+   - Sự kiện không thuộc phòng ban nào không hiển thị ở đâu: che được cho một phạm vi con đã ẩn, và khi ít hơn `k` người thì chính nó cũng phải được che.
+   Ba chiều ẩn (trong dãy, giữa các kỳ lồng nhau, giữa các phạm vi) lặp tới khi không thêm ô nào. Quyết định được lưu cho mọi phạm vi trong `dashboard_suppressions`.
+   - *Giới hạn còn lại:* chỉ kiểm từng phép cộng một, không giải cả hệ phương trình; hai ô `"<5"` có tổng đúng bằng 2 hoặc 8 vẫn đoán được; ở phạm vi Công ty, kỳ tuần và kỳ tùy chọn chồng lấn chưa được ẩn bù theo thời gian.
 
 ### 4.2. Thuật toán Tính Giờ làm việc `working_hours` cho Leo thang SOS (`D3`, `D23`)
 - Tham số cấu hình mặc định trong `system_configs`:

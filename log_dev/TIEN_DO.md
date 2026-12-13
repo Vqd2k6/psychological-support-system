@@ -54,7 +54,8 @@ Quyết định cần nhớ:
 
 ### Còn thiếu (nợ của Milestone 3)
 
-- Ẩn bù chỉ tính trong từng phạm vi. Lấy số toàn công ty trừ tổng các phòng ban vẫn có thể suy ra một ô đã ẩn.
+- ~~Ẩn bù chỉ tính trong từng phạm vi.~~ Đã sửa: Công ty, Khối và phòng ban được xét cùng lúc (docs/08 mục 4.1 bước 4, thêm 3 test; `pytest` 486 test và smoke test đạt).
+- Ẩn ô còn giới hạn: chỉ kiểm từng phép cộng một; hai ô `"<5"` có tổng đúng bằng 2 hoặc 8 vẫn đoán được; ở phạm vi Công ty, kỳ tuần và kỳ tùy chọn chồng lấn chưa được ẩn bù theo thời gian.
 - Chuyển giao và nâng quyền Tâm lý viên chưa gửi thông báo cho nhân viên và người mới (một dòng trong FR-NOTIF-02, thiếu từ M2).
 
 ### 2026-12-13: Milestone 3, Giai đoạn A (hợp đồng API)
@@ -148,7 +149,7 @@ Bộ tài liệu BA (BRD, quy trình, SRS, mô hình dữ liệu, màn hình và
 
 ## Việc tiếp theo
 
-1. Xem lại phần M3 đã viết, rồi push và mở PR vào `main`.
-2. Quyết định về hai mục "nợ của Milestone 3" ở trên.
+1. Xem lại phần M3 đã viết, rồi mở PR vào `main`.
+2. Quyết định về các mục "nợ của Milestone 3" còn lại ở trên.
 3. Chạy `backend/evals/` với model thật khi có khóa; ghi kết quả vào nhật ký này.
 4. Việc ngoài M2, chỉ làm khi được yêu cầu: bảo vệ nhánh `main`, quét lỗ hổng, TLS, chọn region Vertex (thuộc pháp chế), Milestone 3 và 4, frontend.
