@@ -3,7 +3,7 @@ info:
   title: WorkWell Psychological Support System API
   version: 1.8.0
   description: |
-    Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Next.js + FastAPI).
+    Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Vite/React SPA + FastAPI).
     Quy ước thiết kế (8 nguyên tắc, `D38`) xem docs/10 mục 3. Tóm tắt:
     - Xác thực bằng cookie HttpOnly `ww_session`; thao tác ghi sau đăng nhập bắt buộc header `X-CSRF-Token`.
     - Thành công: `{ "data": ..., "meta": ... }`. Lỗi: `ErrorResponse` (mã `ERR-*` xem docs/07 mục 4).

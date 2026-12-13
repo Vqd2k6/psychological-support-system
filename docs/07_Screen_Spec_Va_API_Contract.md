@@ -1,6 +1,6 @@
 # 07. Đặc tả Màn hình & Hợp đồng API (Screen Spec & API Contract)
 
-> **Mã tài liệu:** `WW-SPEC-07` | **Phiên bản:** `1.6` *(Design-Locked Baseline — Single-Tenant · Nginx Same-Origin + Next.js + FastAPI · D1–D46)* | **Liên kết:** [← 06. Mô hình Dữ liệu, Phân quyền & NFR](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) · [Mục lục](./README.md) · [08. Thiết kế Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
+> **Mã tài liệu:** `WW-SPEC-07` | **Phiên bản:** `1.6` *(Design-Locked Baseline — Single-Tenant · Nginx Same-Origin + Vite/React SPA + FastAPI · D1–D47)* | **Liên kết:** [← 06. Mô hình Dữ liệu, Phân quyền & NFR](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) · [Mục lục](./README.md) · [08. Thiết kế Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) · [09. OpenAPI & Seed Data →](./09_OpenAPI_Va_Seed_Data.md)
 
 Tài liệu này là đầu vào trực tiếp cho đội ngũ **UI/UX, Frontend, Backend, AI Engineer và QA** nhằm thống nhất danh mục màn hình (`SCR-*`), các trạng thái giao diện bắt buộc, hợp đồng REST/SSE API (`/api/v1/...`) và mã lỗi nghiệp vụ (`ERR-*`).
 
@@ -100,7 +100,7 @@ flowchart TD
 ## 3. Hợp đồng API Chuẩn hóa (`/api/v1`)
 
 ### 3.1. Quy ước Kỹ thuật Chung
-- **Giao thức & Xác thực (`D27`):** Giao tiếp **Same-Origin** qua **Nginx Reverse Proxy** (`/` → Next.js App Router, `/api/v1/*` → FastAPI Python, không mở CORS public); phiên xác thực bằng `HttpOnly; Secure; SameSite=Lax` Cookie + `X-CSRF-Token` header cho mọi request thay đổi dữ liệu (`POST`/`PUT`/`PATCH`/`DELETE`). Tài liệu chuẩn OpenAPI 3.1 xem tại [openapi.yaml](./openapi.yaml) và [09_OpenAPI_Va_Seed_Data.md](./09_OpenAPI_Va_Seed_Data.md).
+- **Giao thức & Xác thực (`D27`):** Giao tiếp **Same-Origin** qua **Nginx Reverse Proxy** (`/` → file tĩnh của SPA Vite + React (`D47`), `/api/v1/*` → FastAPI Python, không mở CORS public); phiên xác thực bằng `HttpOnly; Secure; SameSite=Lax` Cookie + `X-CSRF-Token` header cho mọi request thay đổi dữ liệu (`POST`/`PUT`/`PATCH`/`DELETE`). Tài liệu chuẩn OpenAPI 3.1 xem tại [openapi.yaml](./openapi.yaml) và [09_OpenAPI_Va_Seed_Data.md](./09_OpenAPI_Va_Seed_Data.md).
 - **Múi giờ:** Mọi timestamp lưu `UTC` và trả chuẩn ISO-8601 (`2026-12-12T08:00:00+07:00` hoặc `Z`); mọi tính toán ngày/ca/quota theo `Asia/Ho_Chi_Minh (UTC+7)`.
 - **Quy ước thiết kế (`D38`):** 8 nguyên tắc, idempotency, envelope, status code, phân trang và versioning nằm ở [10 §2](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md). Tóm tắt:
   - Thành công: `{ "data": { ... }, "meta": { "page": 1, "limit": 20, "total": 100 } }` (`meta` chỉ có ở danh sách).

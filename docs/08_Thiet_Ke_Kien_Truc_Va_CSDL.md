@@ -20,7 +20,7 @@ Tài liệu này đặc tả chi tiết **kiến trúc hạ tầng Docker, mô h
 flowchart TB
     Browser["Trình duyệt Nhân viên / Tâm lý viên / Quản lý / Quản trị"] -->|"HTTPS TLS 1.3 (Same-Origin)"| Nginx["Nginx Reverse Proxy"]
 
-    Nginx -->|"/* (App Router & Static)"| Web["web: Next.js (TypeScript + Tailwind CSS)"]
+    Nginx -->|"/* (file tĩnh, fallback index.html)"| Web["Frontend SPA: Vite + React + TypeScript + Tailwind CSS (bản build nằm trong image nginx)"]
     Nginx -->|"/api/v1/* (REST + SSE Stream)"| Api["api: Python FastAPI (Async + Pydantic v2 + SQLAlchemy 2.0)"]
 
     Api -->|"asyncpg"| Pg[("postgres: PostgreSQL 16")]
@@ -37,8 +37,8 @@ flowchart TB
 
 | Service | Image / Runtime | Vai trò & Cấu hình Trọng yếu |
 |---|---|---|
-| `nginx` | `nginx:stable-alpine` *(pin minor/digest khi build)* | Điểm vào duy nhất (Same-Origin). Route `/` $\to$ `web:3000`; route `/api/v1/` $\to$ `api:8000`. **`proxy_buffering off`, `proxy_http_version 1.1`, `proxy_read_timeout 300s`** chỉ áp cho 2 location SSE: `location ~ ^/api/v1/chat/sessions/[^/]+/messages$` và `location = /api/v1/notifications/stream` (Nginx **không** hỗ trợ mẫu glob `/chat/*/messages`). Giới hạn kích thước upload `client_max_body_size 12m` cho ảnh *Dear Little Me*. Gắn Security Headers (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, CSP chặt chẽ). |
-| `web` | `node:24-alpine` (Next.js App Router) | Frontend TypeScript + Tailwind CSS + HTML5 Canvas PNG renderer (Chứng chỉ, *Dear Little Me*, *Gieo quẻ*, *Energy Map*). Giao tiếp backend qua `/api/v1/*` dùng chung Origin (Cookie tự động đính kèm, không lộ API key ra trình duyệt). **Lưu ý triển khai:** (a) Server Components/SSR gọi `api:8000` qua mạng Docker nội bộ **phải tự forward cookie `ww_session`** của request gốc; (b) route guard 5 portal dựa trên kết quả `GET /api/v1/me` (Next middleware chạy ở edge, không truy cập được Redis); (c) luồng Chat dùng `fetch` + `ReadableStream` để đọc SSE vì `EventSource` không hỗ trợ `POST`. |
+| `nginx` | `nginx:stable-alpine` *(pin minor/digest khi build)* | Điểm vào duy nhất (Same-Origin). Route `/` phục vụ bản build tĩnh của frontend (`try_files $uri /index.html`; file có hash trong `/assets/` cache dài hạn, `index.html` gửi `Cache-Control: no-cache`); route `/api/v1/` $\to$ `api:8000`. **`proxy_buffering off`, `proxy_http_version 1.1`, `proxy_read_timeout 300s`** chỉ áp cho 2 location SSE: `location ~ ^/api/v1/chat/sessions/[^/]+/messages$` và `location = /api/v1/notifications/stream` (Nginx **không** hỗ trợ mẫu glob `/chat/*/messages`). Giới hạn kích thước upload `client_max_body_size 12m` cho ảnh *Dear Little Me*. Gắn Security Headers (`Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, CSP chặt chẽ). |
+| *(frontend, `D47`)* | `node:24-alpine` **chỉ ở bước build** (multi-stage), kết quả chép vào image `nginx` | SPA Vite + React + TypeScript + Tailwind CSS + HTML5 Canvas PNG renderer (Chứng chỉ, *Dear Little Me*, *Gieo quẻ*, *Energy Map*). Không có container frontend lúc chạy. Giao tiếp backend qua `/api/v1/*` dùng chung Origin (Cookie tự động đính kèm, không lộ API key ra trình duyệt). **Lưu ý triển khai:** (a) route guard 5 portal bằng loader của React Router gọi `GET /api/v1/me`; đây chỉ là trải nghiệm, quyền thật vẫn do API kiểm; (b) luồng Chat dùng `fetch` + `ReadableStream` để đọc SSE vì `EventSource` không hỗ trợ `POST`; (c) khi phát triển, Vite dev server proxy `/api/v1` tới API để vẫn chung Origin. |
 | `api` | `python:3.12-slim` (FastAPI + Gunicorn/Uvicorn) | Xác thực Session, RBAC & Anti-IDOR Guards, Mã hóa AES-256-GCM, băm mật khẩu **Argon2id (`argon2-cffi`)**, Lọc từ cấm 5 nhóm ($<200$ms), SSE Streaming Gemini Chat, SOS 2 bước, Dashboard *k-anonymity* SQL, Import CSV/Excel (`openpyxl`/`csv`), Export PDF (`weasyprint`/`reportlab`) & CSV. **Gọi `ImageGenerationProvider` cho *Dear Little Me* chạy trực tiếp trong `api`** (async, timeout cứng 60s theo `NFR-PERF-04`, không qua Celery) và lưu ảnh tạm vào Redis (§1.3). Dùng SQLAlchemy **async** + `asyncpg`. |
 | `worker` | `python:3.12-slim` (Celery Worker) | Chạy bất đồng bộ: (1) Gửi Email tức thì SOS / Mã mời / Quên MK; (2) Gửi Email Digest tổng hợp đầu ca; (3) Sinh AI Signal Summary khi nhân viên gửi phiên chat; (4) Thực thi dọn sạch dữ liệu định danh Offboarding 12 tháng; (5) **Outbox Dispatcher** gửi mọi bản ghi `email_outbox` đang chờ. **Task Celery là vỏ mỏng: gọi đúng service bất đồng bộ của API qua `asyncio.run`, với engine `asyncpg` + `NullPool` tạo riêng cho từng task** ([10 §1.4](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md)). Cấu hình bắt buộc: `task_acks_late=True`, `task_reject_on_worker_lost=True`, task idempotent. |
 | `beat` | `python:3.12-slim` (Celery Beat) | Lập lịch Cron theo `Asia/Ho_Chi_Minh`: (a) Mỗi **1 phút** kiểm tra đồng hồ leo thang SOS trong `working_hours`; (b) **08:00 & 13:30** hằng ngày gửi Email Digest; (c) **02:00** hằng ngày chạy Daily Offboarding Purge; (d) Mỗi **1 phút** chạy `dispatch_email_outbox` (quét `email_outbox`, gồm email SOS và mã mời). Cấu hình `timezone="Asia/Ho_Chi_Minh"`, `enable_utc=True`. Chỉ chạy **đúng 1 instance** `beat`. |
@@ -63,7 +63,7 @@ flowchart TB
 | SQLAlchemy / Alembic / asyncpg | SQLAlchemy 2.0.x, Alembic 1.13+, asyncpg (API và worker) | Alembic autogenerate **không** phát hiện trigger/partial index ⇒ viết tay trong migration |
 | Celery | 5.4+ (broker Redis) | `acks_late`, Outbox |
 | PostgreSQL | 16 (hỗ trợ tới 11/2028) | `gen_random_uuid()` có sẵn từ PG 13 |
-| Node.js / Next.js | Node 24 LTS / Next.js 15+ (App Router) | Node 22 ở chế độ Maintenance |
+| Node.js / Vite / React | Node 24 LTS (chỉ để build); Vite, React, React Router (data router), TanStack Query, openapi-typescript/openapi-fetch: bản ổn định mới nhất lúc dựng khung | Pin trong `package.json` + lockfile. Node 22 ở chế độ Maintenance |
 | Nginx | nhánh `stable` | Không dùng nhánh mainline cũ (1.27) |
 | Redis | 8.x (hoặc Valkey 8) | `redis:7` đổi giấy phép; chọn bản có AOF |
 | `google-genai` | bản mới nhất, chế độ `vertexai=True` | Pin phiên bản + pin **model ID** trong `system_configs` |
@@ -826,7 +826,7 @@ psychological-support-system/
 │   ├── nginx/nginx.conf                 # Reverse proxy Same-Origin (SSE và TLS thêm ở mốc sau)
 │   ├── postgres/01-roles.sh             # Tạo ba role DB khi khởi tạo
 │   ├── .env.example                     # Biến môi trường mẫu cho phát triển
-│   └── docker-compose.yml               # Điều phối 7-8 containers (nginx, web, api, worker, beat, postgres, redis, [mailpit])
+│   └── docker-compose.yml               # Điều phối nginx (kèm bản build frontend), api, worker, beat, postgres, redis, [mailpit]
 ├── backend/                             # Python 3.12 + FastAPI, quản lý bằng uv
 │   ├── alembic/                         # Database migrations
 │   ├── app/
@@ -852,9 +852,9 @@ psychological-support-system/
 │   │   └── workers/                     # Celery app, Beat schedule, task vỏ mỏng
 │   ├── evals/                           # Bộ đánh giá AI với model thật (chạy tay, không vào CI)
 │   └── tests/                           # Unit, tích hợp, phân quyền, contract
-└── frontend/                            # Next.js App Router (TypeScript + Tailwind CSS)
+└── frontend/                            # Vite + React + TypeScript + Tailwind CSS (D47)
     └── src/
-        ├── app/                         # Routes cho (public), (employee), (psychologist), (manager), (admin)
+        ├── routes/                      # React Router: public, employee, psychologist, manager, admin
         ├── components/                  # Calming UI, Chat SSE, Games Canvas, Charts k-Anonymity
         └── lib/                         # Typed API client sinh từ docs/openapi.yaml
 ```

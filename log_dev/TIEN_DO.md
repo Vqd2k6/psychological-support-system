@@ -1,6 +1,6 @@
 # Nhật ký phát triển WorkWell: tiến độ theo giai đoạn
 
-Cập nhật lần cuối: 2026-12-13. Mỗi khi xong một giai đoạn, thêm một mục vào "Nhật ký" và sửa bảng "Tổng quan".
+Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm một mục vào "Nhật ký" và sửa bảng "Tổng quan".
 
 ## Tổng quan
 
@@ -14,9 +14,21 @@ Cập nhật lần cuối: 2026-12-13. Mỗi khi xong một giai đoạn, thêm 
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
 | Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) xong, đã merge; chưa có code | PR #5 |
-| Frontend (Next.js) | Chưa bắt đầu | thư mục `web/` chưa có |
+| Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
+| Frontend (Vite + React) | Chưa bắt đầu | thư mục `frontend/` chưa có |
 
 ## Nhật ký
+
+### 2026-12-14: Frontend đổi sang Vite + React (D47)
+
+Chủ dự án chốt ngày 2026-12-14. Frontend viết bằng Vite + React + TypeScript + Tailwind CSS, thay Next.js trong D27:
+
+- Bản build là file tĩnh, Nginx phục vụ trực tiếp và fallback về `index.html`. Không có container Node lúc chạy; Node chỉ dùng ở bước build.
+- Định tuyến bằng React Router (data router). Loader gọi `GET /api/v1/me` để chặn cổng theo vai trò.
+- Kiểu sinh từ `docs/openapi.yaml` bằng openapi-typescript, gọi qua openapi-fetch, cache bằng TanStack Query.
+- Hết việc chuyển tiếp cookie `ww_session` từ Server Components.
+
+Sửa docs/01 (D27, thêm D47), 03, 06, 07, 08 (sơ đồ, bảng container, bảng phiên bản, cây thư mục), 09, README của docs, `openapi.yaml` (chỉ phần mô tả, không đổi hợp đồng) và README gốc. Chưa sửa `infra/nginx/nginx.conf`: việc đó đi cùng bộ khung frontend.
 
 ### 2026-12-13: Milestone 4, Giai đoạn A (hợp đồng API)
 
