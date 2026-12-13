@@ -64,10 +64,39 @@ const sessions = useQuery({
 - Hiện `errorMessage(error)` cho người dùng: đó là câu tiếng Việt của backend. Lỗi theo trường lấy bằng `error.fieldErrors()`.
 - Gặp `401` giữa chừng thì ứng dụng tự quên dữ liệu và đưa về `/login?next=…`.
 
+**Endpoint trả SSE (chat).** `EventSource` không gửi được `POST`, nên gọi bằng `parseAs: 'stream'` rồi đọc bằng `readSse` trong `lib/api/sse.ts`. Middleware vẫn chạy như mọi request khác. Lỗi trước khi luồng mở (`409`, `422`, `429`) vẫn là JSON, đọc bằng `toApiError`:
+
+```ts
+const result = await api.POST('/chat/sessions/{id}/messages', {
+  params: { path: { id }, header: { 'Idempotency-Key': key } },
+  body: { content },
+  parseAs: 'stream',
+  signal: controller.signal,
+})
+if (!result.response.ok || !result.data) throw toApiError(result.error, result.response)
+for await (const { event, data } of readSse(result.data)) {
+  /* message_delta, message_done, sos_triggered, sos_confirmation_result, reply_failed */
+}
+```
+
+Backend trả lời và xác nhận SOS ở nền, tách khỏi kết nối. Luồng đứt thì chỉ cần tải lại phiên; phiên còn `isReplying: true` thì hỏi lại tới khi xong (`features/chat/queries.ts`).
+
+**Khối SOS.** Dùng `SosPanel` trong `features/support/SosPanel.tsx`:
+
+- Truyền `block` mà backend trả về (sự kiện `sos_triggered`, kết quả kiểm câu mở). Không có `block` thì khối dùng danh sách đường dây công khai.
+- Đặt `focusOnMount` khi khối tự mở, để trình đọc màn hình đọc ngay.
+- Số 115 luôn hiện, kể cả khi không tải được danh sách.
+
+**Nội dung bài tự đánh giá.** Lấy từ `features/assessment/questions.ts`. Backend chỉ lưu chỉ số phương án, nên màn hình Tâm lý viên phải dùng đúng file này. Đổi thứ tự câu hay phương án là đổi nghĩa của dữ liệu đã lưu.
+
 **Thêm một màn hình.** Mỗi trang tạm trong `router.tsx` ghi mã `SCR-*` ở docs/07 mục 2. Thay `soon(...)` bằng component thật đặt trong `features/<nghiệp-vụ>/`. Đường dẫn phải giữ nguyên: email và `targetRoute` của thông báo trỏ tới chúng.
 
 **Chặn cổng.** Loader `requireRole` chỉ dẫn đường; quyền thật luôn do API kiểm.
 
 **Trợ năng (NFR-UX-03).** Mỗi trang có một `h1` (`PageTitle`); ô nhập dùng `FormField` để có nhãn và lỗi đọc được; lỗi dùng `FormError` (`role="alert"`). Màu đã kiểm tương phản AA; thêm màu mới thì kiểm lại.
 
-**Riêng tư.** Không dùng script hay font từ dịch vụ ngoài (CSP chặn). Không `console.log` dữ liệu người dùng. Chỉ lưu lựa chọn sáng/tối trong trình duyệt.
+**Riêng tư.**
+
+- Không dùng script hay font từ dịch vụ ngoài: CSP chặn.
+- Không `console.log` dữ liệu người dùng.
+- Chỉ lưu lựa chọn sáng/tối trong trình duyệt. Tin nhắn chưa gửi và bài đánh giá làm dở chỉ nằm trong bộ nhớ; rời trang khi bài chưa nộp thì trang hỏi lại.
