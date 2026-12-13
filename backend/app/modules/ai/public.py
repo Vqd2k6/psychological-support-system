@@ -13,11 +13,13 @@ from app.modules.ai.provider import (
     RiskLevel,
     SignalSummary,
 )
+from app.modules.ai.quota import AiQuota
 
 __all__ = [
     "SUMMARY_DISCLAIMER",
     "AiBlocked",
     "AiError",
+    "AiQuota",
     "AiUnavailable",
     "AnonymizedMessage",
     "FakeProvider",

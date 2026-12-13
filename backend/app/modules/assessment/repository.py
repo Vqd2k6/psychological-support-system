@@ -1,6 +1,7 @@
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import fetch_one
@@ -8,6 +9,7 @@ from app.modules.assessment.models import AssessmentSubmission
 
 DRAFT = "DRAFT"
 SUBMITTED = "SUBMITTED"
+EXPIRED = "EXPIRED"
 
 
 async def draft_of(
@@ -28,6 +30,18 @@ async def get(
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
     return await fetch_one(db, query)
+
+
+async def expire_drafts(db: AsyncSession, created_before: datetime) -> int:
+    result = await db.execute(
+        update(AssessmentSubmission)
+        .where(
+            AssessmentSubmission.status == DRAFT,
+            AssessmentSubmission.created_at < created_before,
+        )
+        .values(status=EXPIRED)
+    )
+    return result.rowcount  # type: ignore[attr-defined, no-any-return]
 
 
 async def delete_draft(db: AsyncSession, submission_id: UUID) -> None:

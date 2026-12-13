@@ -23,6 +23,7 @@ from app.core.pagination import Page
 from app.modules.ai.public import (
     AiBlocked,
     AiError,
+    AiQuota,
     AiUnavailable,
     AnonymizedMessage,
     LLMProvider,
@@ -112,9 +113,11 @@ class ChatService:
         sos: SosService,
         analytics: Analytics,
         ai: LLMProvider,
+        quota: AiQuota,
         cipher: Cipher,
         clock: Clock,
     ) -> None:
+        self._quota = quota
         self._factory = session_factory
         self._accounts = accounts
         self._sos = sos
@@ -244,6 +247,8 @@ class ChatService:
             raise AppError(ErrorCode.COMMON_403)
         # Lọc Nhóm 1 chạy trước giới hạn lượt (D42).
         triggered = (await scan(db, content, Channel.AI_CHAT)).matched
+        if not triggered:
+            await self._quota.charge(employee_id)
         if not triggered and session.message_count >= await max_chat_turns(db):
             raise AppError(ErrorCode.CHAT_002)
         message = ChatMessage(

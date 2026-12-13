@@ -37,6 +37,8 @@ Thao tác ghi sau đăng nhập cần header `X-CSRF-Token` bằng giá trị co
 
 Kiểm tra nhanh cả hệ thống: `./smoke-test.sh` (tạo thêm tài khoản và phòng ban thử, nên chỉ chạy trên môi trường thử). Script thử đăng nhập, gửi email, chữ trả lời của chat hiện qua Nginx, và luồng an toàn: nhân viên nhắn từ khóa Nhóm 1 thì Tâm lý viên chính nhận email khẩn trong 10 giây rồi tiếp nhận và kết luận ca. Cần `AI_BACKEND=fake` (mặc định của `.env.example`).
 
+Thử hỏng giữa lúc có ca SOS (chạy tay, mất khoảng 5 phút): khởi động bằng `FAKE_AI_DELAY=60 docker compose up -d` rồi chạy `./chaos-test.sh`. Script tắt worker, tắt Redis, và kill API khi AI giả đang xác nhận, rồi kiểm tra email khẩn vẫn tới Tâm lý viên. `FAKE_AI_DELAY` chỉ có tác dụng với `AI_BACKEND=fake`.
+
 Dừng: `docker compose down`. Xóa cả dữ liệu: `docker compose down -v`.
 
 ## Phát triển

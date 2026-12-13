@@ -9,7 +9,9 @@ log = get_logger(__name__)
 
 def build_provider(settings: Settings) -> LLMProvider:
     if settings.ai_backend is AiBackend.FAKE:
-        return FakeProvider()
+        fake = FakeProvider()
+        fake.classify_delay = settings.fake_ai_delay
+        return fake
     if settings.ai_backend is AiBackend.GEMINI_API and settings.app_env is AppEnv.PRODUCTION:
         # `Settings` đã chặn trường hợp này ở production; giữ ở đây như lớp phòng thủ thứ hai.
         raise RuntimeError("Production bắt buộc dùng Vertex AI.")

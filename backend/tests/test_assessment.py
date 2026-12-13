@@ -263,17 +263,62 @@ async def test_submitting_completes_the_sos_draft_instead_of_creating_a_duplicat
     assert [(a["position"], a["answer"]) for a in detail["openAnswers"]] == [(1, SOS_TEXT)]
 
 
-async def test_a_stale_draft_is_not_reused(scene: Scene) -> None:
-    await scene.check(1, SOS_TEXT)
-    await scene.settle()
+async def age_drafts(scene: Scene) -> None:
     await scene.world.database.run(
         "UPDATE assessment_submissions SET created_at = now() - interval '25 hours'"
     )
+
+
+async def test_a_stale_draft_is_not_reused(scene: Scene) -> None:
+    await scene.check(1, SOS_TEXT)
+    await scene.settle()
+    await age_drafts(scene)
     response = await scene.submit()
-    [draft, submitted] = sorted(await scene.rows(), key=lambda r: r["status"])
-    assert (draft["status"], submitted["status"]) == ("DRAFT", "SUBMITTED")
+    [expired, submitted] = sorted(await scene.rows(), key=lambda r: r["status"])
+    assert (expired["status"], submitted["status"]) == ("EXPIRED", "SUBMITTED")
     assert response.json()["data"]["id"] == str(submitted["id"])
     assert response.json()["data"]["sosTriggered"] is False
+
+
+async def test_a_new_cry_for_help_after_a_day_opens_a_new_draft_and_keeps_the_old_one(
+    scene: Scene,
+) -> None:
+    await scene.check(1, SOS_TEXT)
+    await scene.settle()
+    await age_drafts(scene)
+    later = "Hôm nay mình lại muốn tự tử"
+    response = await scene.check(2, later)
+    assert response.json()["data"]["sosTriggered"] is True
+    await scene.settle()
+    [draft, expired] = sorted(await scene.rows(), key=lambda r: r["status"])
+    assert (draft["status"], expired["status"]) == ("DRAFT", "EXPIRED")
+    assert (await scene.read(draft["id"]))[1] == {2: later}
+    assert (await scene.read(expired["id"]))[1] == {1: SOS_TEXT}
+    # Mỗi nháp một ca; Tâm lý viên vẫn đọc được câu trong nháp đã hết hạn.
+    primary = await scene.world.login_as(scene.primary)
+    cases = (await primary.get("/psychologist/sos-escalations")).json()["data"]
+    answers = set()
+    for case in cases:
+        detail = (await primary.get(f"/psychologist/sos-escalations/{case['id']}")).json()
+        answers |= {a["answer"] for a in detail["data"]["openAnswers"]}
+    assert answers == {SOS_TEXT, later}
+    # Nộp bài hoàn tất nháp mới, không đụng nháp cũ.
+    response = await scene.submit()
+    assert response.json()["data"]["id"] == str(draft["id"])
+    statuses = {row["id"]: row["status"] for row in await scene.rows()}
+    assert statuses == {draft["id"]: "SUBMITTED", expired["id"]: "EXPIRED"}
+
+
+async def test_the_nightly_cleanup_closes_stale_drafts_only(scene: Scene) -> None:
+    await scene.check(1, SOS_TEXT)
+    await scene.settle()
+    async with scene.world.container.session_factory() as db:
+        assert await scene.world.container.assessment.expire_drafts(db) == 0
+    await age_drafts(scene)
+    async with scene.world.container.session_factory() as db:
+        assert await scene.world.container.assessment.expire_drafts(db) == 1
+    [row] = await scene.rows()
+    assert row["status"] == "EXPIRED"
 
 
 async def test_a_group_one_answer_at_submit_time_runs_sos_too(scene: Scene) -> None:
@@ -341,3 +386,16 @@ async def test_only_employees_can_use_assessments(scene: Scene) -> None:
         ).status_code == 403
         body = {"openAnswers": [None, None], "quizChoices": CHOICES}
         assert (await client.create("/assessments", json=body)).status_code == 403
+
+
+async def test_checking_answers_counts_towards_the_ai_limit_but_sos_never_does(
+    scene: Scene,
+) -> None:
+    for index in range(20):
+        assert (await scene.check(1, f"{CALM} {index}")).status_code == 200
+    refused = await scene.check(1, CALM)
+    assert refused.status_code == 429
+    assert refused.headers["retry-after"]
+    sos = await scene.check(1, SOS_TEXT)
+    assert sos.status_code == 200
+    assert sos.json()["data"]["sosTriggered"] is True

@@ -20,6 +20,7 @@ class FakeProvider:
     def __init__(self) -> None:
         self.chunks: tuple[str, ...] = ("Mình ", "đang ", "lắng nghe ", "bạn.")
         self.chunk_delay = 0.0
+        self.classify_delay = 0.0
         # Khi gán, mọi lời gọi chờ sự kiện này mới chạy tiếp (để giữ AI "đang trả lời").
         self.gate: asyncio.Event | None = None
         self.error: AiError | None = None
@@ -61,6 +62,8 @@ class FakeProvider:
 
     async def classify_risk(self, messages: Sequence[AnonymizedMessage]) -> RiskClassification:
         await self._enter("classify_risk", messages)
+        if self.classify_delay:
+            await asyncio.sleep(self.classify_delay)
         text = " ".join(m.content for m in messages if m.role == "user").lower()
         for needle, level in self.rules.items():
             if needle.lower() in text:

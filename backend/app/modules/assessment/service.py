@@ -15,7 +15,7 @@ from app.core.clock import Clock
 from app.core.db import SessionFactory, after_commit, unit_of_work
 from app.core.errors import AppError, Detail, ErrorCode
 from app.core.logging import get_logger
-from app.modules.ai.public import AnonymizedMessage, LLMProvider
+from app.modules.ai.public import AiQuota, AnonymizedMessage, LLMProvider
 from app.modules.analytics.public import Analytics, StatEventType
 from app.modules.assessment import repository
 from app.modules.assessment.models import AssessmentSubmission
@@ -58,9 +58,11 @@ class AssessmentService:
         sos: SosService,
         analytics: Analytics,
         ai: LLMProvider,
+        quota: AiQuota,
         book: AnswerBook,
         clock: Clock,
     ) -> None:
+        self._quota = quota
         self._factory = session_factory
         self._accounts = accounts
         self._sos = sos
@@ -99,9 +101,11 @@ class AssessmentService:
         """Không dính Nhóm 1 thì không lưu gì. Dính thì lưu nháp, hiện khối SOS, xác nhận ở nền."""
         async with unit_of_work(db):
             if not (await scan(db, answer, Channel.ASSESSMENT)).matched:
+                # Tính lượt cả khi không gọi AI, để không ai dò được danh sách từ khóa.
+                await self._quota.charge(employee_id)
                 return OpenAnswerResult(sos_triggered=False)
             employee = await self._employee(db, employee_id)
-            draft = await repository.draft_of(db, employee_id, lock=True)
+            draft = await self._live_draft(db, employee_id)
             if draft is None:
                 draft = AssessmentSubmission(
                     id=uuid4(), employee_id=employee_id, status=repository.DRAFT
@@ -137,8 +141,10 @@ class AssessmentService:
                 for position, text in enumerate(answers, start=1)
                 if text and (await scan(db, text, Channel.ASSESSMENT)).matched
             }
-            draft = await repository.draft_of(db, employee_id, lock=True)
-            if draft is not None and now - draft.created_at <= DRAFT_LIFETIME:
+            if not hits:
+                await self._quota.charge(employee_id)
+            draft = await self._live_draft(db, employee_id)
+            if draft is not None:
                 # Hoàn tất chính nháp, không tạo ca trùng; câu đã kích hoạt SOS được giữ.
                 submission, triggers = draft, self._book.triggers(draft)
             else:
@@ -213,6 +219,20 @@ class AssessmentService:
         except Exception as exc:
             # Ca vẫn ở PENDING_AI_CONFIRM; tác vụ quét mỗi phút sẽ chốt sau 30 giây.
             log.error("sos_confirm_crashed", extra={"error_type": type(exc).__name__})
+
+    async def _live_draft(self, db: AsyncSession, employee_id: UUID) -> AssessmentSubmission | None:
+        """Nháp còn hạn. Nháp quá 24 giờ chuyển sang `EXPIRED`, giữ nguyên cho ca SOS của nó."""
+        draft = await repository.draft_of(db, employee_id, lock=True)
+        if draft is None or self._clock.now() - draft.created_at <= DRAFT_LIFETIME:
+            return draft
+        draft.status = repository.EXPIRED
+        await db.flush()  # trước khi tạo nháp mới, vì mỗi người chỉ có một nháp
+        return None
+
+    async def expire_drafts(self, db: AsyncSession) -> int:
+        """Tác vụ dọn dẹp hằng đêm: đóng các nháp đã quá hạn."""
+        async with unit_of_work(db):
+            return await repository.expire_drafts(db, self._clock.now() - DRAFT_LIFETIME)
 
     async def _employee(self, db: AsyncSession, employee_id: UUID) -> Account:
         employee = await self._accounts.find(db, employee_id)

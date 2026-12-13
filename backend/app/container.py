@@ -13,7 +13,7 @@ from app.core.crypto import Cipher, TokenHasher
 from app.core.db import SessionFactory, create_engine, create_session_factory
 from app.core.ratelimit import RateLimiter
 from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
-from app.modules.ai.public import LLMProvider, build_provider
+from app.modules.ai.public import AiQuota, LLMProvider, build_provider
 from app.modules.analytics.public import Analytics, AnonHasher
 from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
 from app.modules.chat.public import ChatService, ChatSubject
@@ -99,6 +99,7 @@ def build_container(
     analytics = Analytics(AnonHasher(settings.stat_hmac_secret.get_secret_value()), clock)
     subjects = SubjectRegistry()
     ai = build_provider(settings)
+    quota = AiQuota(limiter)
     sos = SosService(
         accounts=accounts,
         emails=emails,
@@ -128,6 +129,7 @@ def build_container(
             sos=sos,
             analytics=analytics,
             ai=ai,
+            quota=quota,
             cipher=cipher,
             clock=clock,
         ),
@@ -137,6 +139,7 @@ def build_container(
             sos=sos,
             analytics=analytics,
             ai=ai,
+            quota=quota,
             book=book,
             clock=clock,
         ),
