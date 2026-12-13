@@ -19,6 +19,7 @@ from app.core.middleware import RequestContextMiddleware
 from app.modules.analytics.router import router as analytics_router
 from app.modules.assessment.router import router as assessment_router
 from app.modules.audit.router import router as audit_router
+from app.modules.care.router import admin_router as care_admin_router
 from app.modules.care.router import employee_router as care_employee_router
 from app.modules.care.router import router as care_router
 from app.modules.chat.router import router as chat_router
@@ -70,6 +71,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         assessment_router,
         care_router,
         care_employee_router,
+        care_admin_router,
         analytics_router,
     ):
         api.include_router(router)
@@ -97,6 +99,7 @@ def _bind(app: FastAPI, settings: Settings, container: Container) -> None:
     app.state.chat = container.chat
     app.state.assessment = container.assessment
     app.state.care = container.care
+    app.state.erasure = container.erasure
     app.state.dashboard = container.dashboard
     app.state.notification_bus = container.notification_bus
 

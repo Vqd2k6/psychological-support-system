@@ -183,6 +183,11 @@ async def delete_unread(db: AsyncSession, target_route: str) -> None:
         wake_after_commit(db, recipient_id)
 
 
+async def delete_all_for(db: AsyncSession, recipient_id: UUID) -> None:
+    await repository.delete_all_for(db, recipient_id)
+    wake_after_commit(db, recipient_id)
+
+
 async def pending_digest(
     db: AsyncSession, before: datetime, also: Collection[UUID] = ()
 ) -> Sequence[Notification]:

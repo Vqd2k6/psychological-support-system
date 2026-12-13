@@ -592,6 +592,28 @@ class SosService:
         """Tâm lý viên còn ca chưa kết luận thì không được khóa tài khoản (D45)."""
         return await repository.has_unfinished_for(db, psychologist_id)
 
+    async def has_unfinished_of_employee(self, db: AsyncSession, employee_id: UUID) -> bool:
+        """Còn ca chưa kết luận thì chưa được xóa nội dung: Tâm lý viên còn cần đọc nó."""
+        return bool(await repository.of_employees_unfinished(db, [employee_id]))
+
+    async def retain_for_legal(
+        self,
+        db: AsyncSession,
+        employee_id: UUID | None,
+        case_ids: Collection[UUID],
+        months: int,
+    ) -> bool:
+        """Biên bản ca (không có nội dung) được giữ thêm `months` tháng (D25). True khi có ca."""
+        return await repository.retain(db, employee_id, case_ids, self._clock.now(), months)
+
+    async def employees_with_records(
+        self, db: AsyncSession, employee_ids: Collection[UUID]
+    ) -> set[UUID]:
+        return await repository.employees_with_records(db, employee_ids)
+
+    async def delete_expired_records(self, db: AsyncSession) -> int:
+        return await repository.delete_expired_records(db, self._clock.now())
+
     async def reroute(self, db: AsyncSession, employee_ids: Collection[UUID]) -> int:
         """Sau khi gán lại Tâm lý viên cho nhân viên (cùng transaction): ca chưa kết luận đi theo
         người mới, đồng hồ tính lại, người đang ở cấp hiện tại nhận cảnh báo mới, người cũ mất

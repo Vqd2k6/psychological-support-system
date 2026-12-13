@@ -95,3 +95,4 @@ class ErasureRequest(Base):
     requested_at: Mapped[datetime] = mapped_column(server_default=func.now())
     due_at: Mapped[datetime]
     completed_at: Mapped[datetime | None]
+    due_notified_on: Mapped[date | None]

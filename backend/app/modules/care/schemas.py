@@ -6,12 +6,13 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, AwareDatetime, BeforeValidator, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from app.core.pagination import PageQuery, QueryModel, SearchText
 from app.core.schemas import RequestModel, ResponseModel, UtcDatetime, invalid
 from app.modules.analytics.public import IssueCategory, ProgressStatus, SeverityLevel
 from app.modules.cases.clinical import CaseStatus
-from app.modules.identity.public import UserStatus
+from app.modules.identity.public import PersonRef, UserStatus
 from app.modules.safety.public import (
     SosChatMessage,
     SosOpenAnswerOut,
@@ -66,6 +67,26 @@ LongText = Annotated[str, BeforeValidator(_strip), Field(min_length=1, max_lengt
 class CaseQuery(PageQuery):
     tab: CaseTab = CaseTab.ACTIVE
     q: SearchText = None
+
+
+class ErasureStatus(StrEnum):
+    RECEIVED = "RECEIVED"
+    IN_PROGRESS = "IN_PROGRESS"
+    COMPLETED = "COMPLETED"
+    PARTIALLY_RETAINED = "PARTIALLY_RETAINED"
+
+
+class ErasureQuery(PageQuery):
+    status: ErasureStatus | SkipJsonSchema[None] = None
+
+
+class ErasureRequestCreate(RequestModel):
+    user_id: UUID
+    assigned_psychologist_id: UUID
+
+
+class ErasureRequestReassign(RequestModel):
+    assigned_psychologist_id: UUID
 
 
 class AdviceRequest(RequestModel):
@@ -334,3 +355,30 @@ class EmployeeProgress(ResponseModel):
 
 class ProgressQuery(QueryModel):
     case_id: UUID | None = None
+
+
+# ---- yêu cầu xóa sớm ----
+
+
+class AdminErasureRequest(ResponseModel):
+    """Không cho biết người đó có hồ sơ tâm lý hay ca SOS hay không (FR-ADM-02)."""
+
+    id: UUID
+    user: PersonRef
+    assigned_psychologist: PersonRef | None
+    status: ErasureStatus
+    requested_at: UtcDatetime
+    due_at: UtcDatetime
+    completed_at: UtcDatetime | None
+    overdue: bool
+
+
+class PsychologistErasureRequest(ResponseModel):
+    id: UUID
+    employee: PersonRef
+    status: ErasureStatus
+    requested_at: UtcDatetime
+    due_at: UtcDatetime
+    completed_at: UtcDatetime | None
+    overdue: bool
+    has_sos_records: bool

@@ -26,10 +26,12 @@ ACTIONS = {
     "read",
     "archive",
     "dashboard-exports",
+    "execute",
 }
 # Tài nguyên của riêng người gọi: không tồn tại và không phải của mình cùng trả 403, nên ngay cả
 # vai trò được phép cũng nhận 403 với id ngẫu nhiên (các test riêng kiểm đúng chủ vẫn vào được).
 OWNED = {
+    ("POST", "/psychologist/erasure-requests/{reqId}/execute"),
     ("GET", "/psychologist/sos-escalations/{id}"),
     ("POST", "/psychologist/sos-escalations/{id}/accept"),
     ("GET", "/chat/sessions/{id}"),

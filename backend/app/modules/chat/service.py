@@ -196,6 +196,13 @@ class ChatService:
             await db.refresh(session)
             return ChatSessionOut.model_validate(session)
 
+    async def purge(
+        self, db: AsyncSession, employee_id: UUID | None, case_ids: Collection[UUID]
+    ) -> None:
+        """Xóa cứng khi hết hạn lưu trữ hoặc theo yêu cầu xóa sớm; `employee_id` là mọi phiên,
+        kể cả riêng tư."""
+        await repository.delete_owned_by(db, employee_id, case_ids)
+
     async def delete(self, db: AsyncSession, employee_id: UUID, session_id: UUID) -> None:
         """Xóa cứng. Thống kê ẩn danh đã ghi không bị đụng tới."""
         async with unit_of_work(db):

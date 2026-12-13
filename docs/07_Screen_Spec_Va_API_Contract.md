@@ -164,7 +164,7 @@ flowchart TD
 | `POST` | `/api/v1/psychologist/employees/:id/assessment-invitations` | `PSYCHOLOGIST` | Gửi lời mời làm bài Tự đánh giá chủ động (kèm `reasonForContact`, lưu mã hóa trên hồ sơ đang mở hoặc hồ sơ mới) -> `201 {caseId, invitedAt}`. Nhân viên không `ACTIVE` -> `409 ERR-CASE-004`. |
 | `POST` | `/api/v1/psychologist/employees/:id/invitations` | `PSYCHOLOGIST` | Cấp lại mã mời 72h nếu NV `PENDING`; chỉ TLV chính của nhân viên đó. |
 | `GET` | `/api/v1/psychologist/erasure-requests` | `PSYCHOLOGIST` | Yêu cầu xóa sớm được giao cho mình (tên người yêu cầu, hạn `dueAt`, quá hạn, `hasSosRecords`). |
-| `POST` | `/api/v1/psychologist/erasure-requests/:reqId/execute` | `PSYCHOLOGIST` | Thực thi xóa/ẩn danh toàn bộ dữ liệu định danh cho người nghỉ việc. Kết quả **tự động**: có ca SOS -> `PARTIALLY_RETAINED` (giữ metadata 24 tháng, D25), không có -> `COMPLETED`; TLV không chọn. Đã hoàn tất -> `409 ERR-ERA-001`. |
+| `POST` | `/api/v1/psychologist/erasure-requests/:reqId/execute` | `PSYCHOLOGIST` | Thực thi xóa/ẩn danh toàn bộ dữ liệu định danh cho người nghỉ việc. Kết quả **tự động**: có ca SOS -> `PARTIALLY_RETAINED` (giữ metadata 24 tháng, D25), không có -> `COMPLETED`; TLV không chọn. Đã hoàn tất -> `409 ERR-ERA-001`; người đó đã được mở lại tài khoản -> `409 ERR-ERA-002`; còn ca SOS chưa kết luận -> `409 ERR-ERA-003`. |
 
 #### D. Cổng Quản lý — Dashboard Ẩn danh (`MGR`)
 | Method | Endpoint | Roles | Mô tả & Ràng buộc Tường lửa |
@@ -371,6 +371,7 @@ Với phiên chat, `messages` và `aiSignalSummary` có dữ liệu còn `openAn
 | `ERR-CASE-004` | `409` | Mời làm Tự đánh giá khi nhân viên chưa kích hoạt hoặc đã nghỉ việc | *"Nhân viên này chưa thể nhận lời mời."* |
 | `ERR-ERA-001` | `409` | Sửa hoặc thực hiện lại yêu cầu xóa sớm đã hoàn tất | *"Yêu cầu này đã được xử lý xong."* |
 | `ERR-ERA-002` | `409` | Tạo yêu cầu xóa sớm cho người chưa nghỉ việc, hoặc người đã có yêu cầu chưa hoàn tất | *"Không thể tạo yêu cầu xóa sớm cho người này lúc này."* |
+| `ERR-ERA-003` | `409` | Thực hiện xóa sớm khi người đó còn ca SOS chưa kết luận (xóa lúc này sẽ mất nội dung Tâm lý viên cần đọc) | *"Người này còn một ca an toàn chưa có kết luận. Vui lòng xử lý ca đó trước."* |
 | `ERR-MGR-001` | `422` | Quản lý lọc kỳ `WEEK`/`CUSTOM` ở cấp Phòng ban/Khối hoặc kỳ chồng lấn | *"Để bảo vệ quyền riêng tư, thống kê theo Phòng ban/Khối chỉ hỗ trợ kỳ Tháng hoặc Quý theo lịch."* (cũng trả khi `from`/`to` không trùng ranh giới tháng/quý dương lịch, `WEEK` không phải thứ Hai đến Chủ nhật, hoặc `CUSTOM` dài quá 366 ngày) |
 | `ERR-GAME-001` | `403` | Gọi AI *Dear Little Me* khi chưa bấm đồng thuận riêng (D7) | *"Vui lòng xác nhận đồng thuận xử lý ảnh trước khi dùng tính năng AI, hoặc chọn tự tải 2 ảnh thủ công."* |
 | `ERR-GAME-002` | `429` | Hết hạn mức 3 lượt tạo ảnh AI/ngày (*Dear Little Me*) | *"Bạn đã dùng hết 3 lượt tạo ảnh AI hôm nay. Bạn vẫn có thể tự tải ảnh ngày bé thủ công hoặc quay lại vào ngày mai."* |

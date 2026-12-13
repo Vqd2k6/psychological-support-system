@@ -197,6 +197,12 @@ class AssessmentService:
 
     # ---- phần dành cho cổng Tâm lý viên; người gọi đã kiểm quyền trên hồ sơ ----
 
+    async def purge(
+        self, db: AsyncSession, employee_id: UUID | None, case_ids: Collection[UUID]
+    ) -> None:
+        """Xóa cứng khi hết hạn lưu trữ hoặc theo yêu cầu xóa sớm."""
+        await repository.delete_owned_by(db, employee_id, case_ids)
+
     async def shared_with_cases(
         self, db: AsyncSession, case_ids: Collection[UUID]
     ) -> list[SharedSubmission]:

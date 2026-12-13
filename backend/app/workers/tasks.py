@@ -61,6 +61,10 @@ async def send_digest(container: Container) -> int:
     return queued
 
 
+async def purge_offboarded_job(container: Container) -> int:
+    return await container.wiper.purge_offboarded(container.session_factory)
+
+
 async def summarize_sessions(container: Container) -> int:
     return await container.chat.summarize_pending()
 
@@ -100,6 +104,12 @@ def tick_sos_escalations(self: "Task[[], None]") -> None:
 def send_email_digest(self: "Task[[], None]") -> None:
     queued = _run(send_digest)
     log.info("email_digest_sent", extra={"task": self.name, "count": queued})
+
+
+@shared_task(name="purge_offboarded", bind=True)
+def purge_offboarded(self: "Task[[], None]") -> None:
+    purged = _run(purge_offboarded_job)
+    log.info("offboarded_purged", extra={"task": self.name, "count": purged})
 
 
 @shared_task(name="generate_signal_summaries", bind=True)

@@ -138,6 +138,10 @@ async def delete_unread_by_target(db: AsyncSession, target_route: str) -> Sequen
     return (await db.scalars(statement.returning(Notification.recipient_id))).all()
 
 
+async def delete_all_for(db: AsyncSession, recipient_id: UUID) -> None:
+    await db.execute(delete(Notification).where(Notification.recipient_id == recipient_id))
+
+
 async def cancel_pending_for_target(db: AsyncSession, target_route: str) -> None:
     ids = select(Notification.id).where(Notification.target_route == target_route)
     await db.execute(

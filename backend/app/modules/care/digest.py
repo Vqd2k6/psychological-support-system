@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import Clock
 from app.core.db import unit_of_work
 from app.modules.care import repository
+from app.modules.care.erasure import ERASURE_ROUTE
 from app.modules.configuration.public import email_digest_times
 from app.modules.identity.public import Account, Accounts, UserStatus
 from app.modules.notifications.public import (
@@ -29,6 +30,7 @@ from app.modules.notifications.public import (
 _TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 APPOINTMENT_NOTICE = "Bạn có một lịch trao đổi trong hôm nay"
 REVIEW_NOTICE = "Có kế hoạch hỗ trợ đến hạn rà soát"
+ERASURE_DUE_NOTICE = "Có yêu cầu xử lý dữ liệu đến hạn"
 
 
 def latest_slot(now: datetime, times: list[str]) -> datetime:
@@ -67,6 +69,7 @@ class Digest:
             if now >= morning:
                 queued += await self._remind_appointments(db, today, now)
                 reviews = await self._remind_reviews(db, today)
+                reviews += await self._remind_erasures(db, today)
             return queued + await self._send(db, latest_slot(now, times), reviews, now)
 
     async def _active(self, db: AsyncSession, ids: Collection[UUID]) -> dict[UUID, Account]:
@@ -120,6 +123,29 @@ class Digest:
                     )
                 )
         return notices
+
+    async def _remind_erasures(self, db: AsyncSession, today: date) -> list[UUID]:
+        """Yêu cầu xóa sớm tới hạn trong hôm nay: nhắc người thực hiện và Quản trị, một lần."""
+        end = datetime.combine(today + timedelta(days=1), time(), _TIMEZONE)
+        due = await repository.erasures_due(db, end)
+        if not due:
+            return []
+        admins = await self._accounts.lock_active_admins(db)
+        recipients = {admin: "/admin/erasure-requests" for admin in admins}
+        for row in due:
+            row.due_notified_on = today
+            if row.assigned_psy_id is not None:
+                recipients[row.assigned_psy_id] = ERASURE_ROUTE
+        return [
+            add_notification(
+                db,
+                recipient_id=user_id,
+                neutral_title=ERASURE_DUE_NOTICE,
+                target_route=route,
+                channel=NotificationChannel.EMAIL_DIGEST,
+            )
+            for user_id, route in recipients.items()
+        ]
 
     async def _send(
         self, db: AsyncSession, before: datetime, also: list[UUID], now: datetime

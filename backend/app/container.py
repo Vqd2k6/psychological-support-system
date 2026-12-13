@@ -16,7 +16,7 @@ from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
 from app.modules.ai.public import AiQuota, LLMProvider, build_provider
 from app.modules.analytics.public import Analytics, AnonHasher, Dashboard
 from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
-from app.modules.care.public import CareService, Digest
+from app.modules.care.public import CareService, Digest, ErasureService, Wiper
 from app.modules.chat.public import ChatService, ChatSubject
 from app.modules.identity.public import (
     Accounts,
@@ -58,6 +58,8 @@ class Container:
     assessment: AssessmentService
     care: CareService
     digest: Digest
+    wiper: Wiper
+    erasure: ErasureService
     notification_bus: NotificationBus
     rate_limiter: RateLimiter
     accounts: Accounts
@@ -137,6 +139,14 @@ def build_container(
         book=book,
         clock=clock,
     )
+    wiper = Wiper(
+        accounts=accounts,
+        chat=chat,
+        assessment=assessment,
+        sos=sos,
+        emails=emails,
+        clock=clock,
+    )
     return Container(
         settings=settings,
         engine=engine,
@@ -167,6 +177,8 @@ def build_container(
             clock=clock,
             public_base_url=settings.public_base_url,
         ),
+        wiper=wiper,
+        erasure=ErasureService(accounts=accounts, sos=sos, wiper=wiper, emails=emails, clock=clock),
         notification_bus=bus,
         rate_limiter=limiter,
         accounts=accounts,

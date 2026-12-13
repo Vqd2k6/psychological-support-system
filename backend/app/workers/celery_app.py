@@ -44,6 +44,11 @@ def create_celery() -> Celery:
                 "schedule": 60.0,
                 "options": {"expires": 55},
             },
+            # Xóa dữ liệu của người nghỉ việc đã hết hạn lưu trữ.
+            "purge-offboarded": {
+                "task": "purge_offboarded",
+                "schedule": crontab(hour="2", minute="0"),
+            },
             "generate-signal-summaries": {
                 "task": "generate_signal_summaries",
                 "schedule": 60.0,

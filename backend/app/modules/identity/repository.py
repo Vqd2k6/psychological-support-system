@@ -132,6 +132,16 @@ async def count_active_employees(db: AsyncSession, department_ids: Collection[UU
     return await db.scalar(query) or 0
 
 
+async def departed_employees(db: AsyncSession, now: datetime, months: int) -> list[UUID]:
+    """Nhân viên đã khóa tài khoản quá `months` tháng."""
+    query = select(User.id).where(
+        User.role == Role.EMPLOYEE,
+        User.status == UserStatus.DEACTIVATED,
+        User.deactivated_at <= now - func.make_interval(0, months),
+    )
+    return list(await db.scalars(query))
+
+
 # ---- mã mời ----
 
 

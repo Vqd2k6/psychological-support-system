@@ -5,6 +5,7 @@ code quản trị không có đường nào biết nhân viên nào có hồ sơ
 """
 
 from collections.abc import Collection
+from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
@@ -18,6 +19,8 @@ __all__ = [
     "PsychologyCase",
     "cases_of_employee",
     "cases_of_psychologist",
+    "employees_due_for_purge",
+    "frozen_without_employee",
     "get_case",
     "open_or_find_case",
 ]
@@ -46,6 +49,14 @@ async def cases_of_psychologist(
 
 async def cases_of_employee(db: AsyncSession, employee_id: UUID) -> list[PsychologyCase]:
     return await repository.of_employee(db, employee_id)
+
+
+async def employees_due_for_purge(db: AsyncSession, now: datetime) -> list[UUID]:
+    return [found for found in await repository.due_for_purge(db, now) if found is not None]
+
+
+async def frozen_without_employee(db: AsyncSession, now: datetime) -> list[PsychologyCase]:
+    return await repository.frozen_without_employee(db, now)
 
 
 async def open_or_find_case(

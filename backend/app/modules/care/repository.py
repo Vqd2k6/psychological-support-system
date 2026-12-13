@@ -2,11 +2,19 @@ from collections.abc import Collection, Sequence
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import fetch_one
-from app.modules.care.models import Advice, Appointment, Checkin, Evaluation, SupportPlan
+from app.core.pagination import Page, PageQuery, fetch_page
+from app.modules.care.models import (
+    Advice,
+    Appointment,
+    Checkin,
+    ErasureRequest,
+    Evaluation,
+    SupportPlan,
+)
 from app.modules.cases.clinical import CaseStatus, PsychologyCase
 
 
@@ -102,3 +110,48 @@ async def plans_to_review(
         .with_for_update(of=SupportPlan, skip_locked=True)
     )
     return [(plan, case) for plan, case in await db.execute(query)]
+
+
+async def delete_case_records(db: AsyncSession, case_ids: Collection[UUID]) -> None:
+    """Lời khuyên, phiếu đánh giá, lịch hẹn, kế hoạch (check-in đi theo kế hoạch)."""
+    for model in (Advice, Evaluation, Appointment, SupportPlan):
+        await db.execute(delete(model).where(model.case_id.in_(case_ids)))
+
+
+# ---- yêu cầu xóa sớm ----
+
+_PENDING = ErasureRequest.status.in_(["RECEIVED", "IN_PROGRESS"])
+
+
+async def erasure_requests(
+    db: AsyncSession, page: PageQuery, status: str | None, assigned_to: UUID | None = None
+) -> Page[ErasureRequest]:
+    """Chưa xong và gần hạn lên trước, rồi tới các yêu cầu vừa hoàn tất."""
+    query = select(ErasureRequest).order_by(
+        case((_PENDING, ErasureRequest.due_at)).asc().nulls_last(),
+        ErasureRequest.completed_at.desc(),
+        ErasureRequest.id,
+    )
+    if status:
+        query = query.where(ErasureRequest.status == status)
+    if assigned_to:
+        query = query.where(ErasureRequest.assigned_psy_id == assigned_to)
+    return await fetch_page(db, query, page)
+
+
+async def erasure_request(db: AsyncSession, request_id: UUID) -> ErasureRequest | None:
+    query = select(ErasureRequest).where(ErasureRequest.id == request_id)
+    return await fetch_one(db, query.with_for_update().execution_options(populate_existing=True))
+
+
+async def open_erasure_of(db: AsyncSession, user_id: UUID) -> ErasureRequest | None:
+    query = select(ErasureRequest).where(ErasureRequest.user_id == user_id, _PENDING)
+    return await fetch_one(db, query)
+
+
+async def erasures_due(db: AsyncSession, before: datetime) -> list[ErasureRequest]:
+    """Chưa xong, tới hạn trước `before` và chưa nhắc."""
+    query = select(ErasureRequest).where(
+        _PENDING, ErasureRequest.due_at < before, ErasureRequest.due_notified_on.is_(None)
+    )
+    return list(await db.scalars(query.with_for_update(skip_locked=True)))

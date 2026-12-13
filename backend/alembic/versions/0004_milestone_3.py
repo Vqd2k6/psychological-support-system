@@ -89,7 +89,8 @@ _TABLES = (
         legal_retention_note TEXT,
         requested_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         due_at               TIMESTAMPTZ NOT NULL,
-        completed_at         TIMESTAMPTZ
+        completed_at         TIMESTAMPTZ,
+        due_notified_on      DATE
     )
     """,
     """

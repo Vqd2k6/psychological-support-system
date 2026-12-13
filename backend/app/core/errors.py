@@ -156,6 +156,11 @@ class ErrorCode(Enum):
 
     ERA_001 = ("ERR-ERA-001", 409, "Yêu cầu này đã được xử lý xong.")
     ERA_002 = ("ERR-ERA-002", 409, "Không thể tạo yêu cầu xóa sớm cho người này lúc này.")
+    ERA_003 = (
+        "ERR-ERA-003",
+        409,
+        "Người này còn một ca an toàn chưa có kết luận. Vui lòng xử lý ca đó trước.",
+    )
 
     MGR_001 = (
         "ERR-MGR-001",

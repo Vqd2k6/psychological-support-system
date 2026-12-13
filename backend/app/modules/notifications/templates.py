@@ -12,6 +12,7 @@ class EmailTemplate(StrEnum):
     SOS_ESCALATED_NOTICE = "SOS_ESCALATED_NOTICE"
     DIGEST = "DIGEST"
     APPOINTMENT_REMINDER = "APPOINTMENT_REMINDER"
+    ERASURE_COMPLETED = "ERASURE_COMPLETED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,6 +100,18 @@ def _appointment_reminder(values: Mapping[str, str]) -> RenderedEmail:
     )
 
 
+def _erasure_completed(values: Mapping[str, str]) -> RenderedEmail:
+    return RenderedEmail(
+        subject="WorkWell: yêu cầu xử lý dữ liệu của bạn đã hoàn tất",
+        text=(
+            f"Chào {values['fullName']},\n\n"
+            "Yêu cầu xử lý dữ liệu bạn gửi tới WorkWell đã được thực hiện xong. "
+            "Nếu cần trao đổi thêm, hãy liên hệ đầu mối dữ liệu của công ty.\n\n"
+            "WorkWell\n"
+        ),
+    )
+
+
 _RENDERERS: Mapping[EmailTemplate, Callable[[Mapping[str, str]], RenderedEmail]] = {
     EmailTemplate.INVITATION: _invitation,
     EmailTemplate.PASSWORD_RESET: _password_reset,
@@ -106,6 +119,7 @@ _RENDERERS: Mapping[EmailTemplate, Callable[[Mapping[str, str]], RenderedEmail]]
     EmailTemplate.SOS_ESCALATED_NOTICE: _sos_escalated_notice,
     EmailTemplate.DIGEST: _digest,
     EmailTemplate.APPOINTMENT_REMINDER: _appointment_reminder,
+    EmailTemplate.ERASURE_COMPLETED: _erasure_completed,
 }
 
 

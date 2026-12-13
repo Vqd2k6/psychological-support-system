@@ -101,6 +101,23 @@ async def of_psychologist(
     return list(await db.scalars(query))
 
 
+async def due_for_purge(db: AsyncSession, now: datetime) -> list[UUID | None]:
+    """Nhân viên (không trùng) có hồ sơ đóng băng đã tới hạn xóa."""
+    query = select(PsychologyCase.employee_id).where(
+        PsychologyCase.status == FROZEN, PsychologyCase.purge_scheduled_at <= now
+    )
+    return list(await db.scalars(query.distinct()))
+
+
+async def frozen_without_employee(db: AsyncSession, now: datetime) -> list[PsychologyCase]:
+    query = select(PsychologyCase).where(
+        PsychologyCase.status == FROZEN,
+        PsychologyCase.purge_scheduled_at <= now,
+        PsychologyCase.employee_id.is_(None),
+    )
+    return list(await db.scalars(query.with_for_update()))
+
+
 async def of_employee(db: AsyncSession, employee_id: UUID) -> list[PsychologyCase]:
     """Mọi đợt của một nhân viên, mới nhất trước."""
     query = (

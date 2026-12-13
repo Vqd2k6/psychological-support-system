@@ -517,7 +517,8 @@ CREATE TABLE erasure_requests (
     legal_retention_note TEXT,
     requested_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     due_at               TIMESTAMPTZ NOT NULL, -- requested_at + system_configs.erasure_due_hours (mặc định 72)
-    completed_at         TIMESTAMPTZ
+    completed_at         TIMESTAMPTZ,
+    due_notified_on      DATE -- đã nhắc "đến hạn" trong email gom, không nhắc lại
 );
 -- Quản trị tạo được yêu cầu cho mọi người đã DEACTIVATED, kể cả người không có hồ sơ, nên việc tạo
 -- không cho biết ai có hồ sơ tâm lý. Kết quả do hệ thống quyết: có sos_escalations thì PARTIALLY_RETAINED

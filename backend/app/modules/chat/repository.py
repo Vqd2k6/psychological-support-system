@@ -141,3 +141,13 @@ async def unsummarized(db: AsyncSession, limit: int) -> list[UUID]:
         .limit(limit)
     )
     return list(await db.scalars(query))
+
+
+async def delete_owned_by(
+    db: AsyncSession, employee_id: UUID | None, case_ids: Collection[UUID]
+) -> None:
+    """Xóa phiên (và tin nhắn) của các hồ sơ; có `employee_id` thì xóa cả phiên của người đó."""
+    wanted: ColumnElement[bool] = ChatSession.case_id.in_(case_ids)
+    if employee_id is not None:
+        wanted = or_(wanted, ChatSession.employee_id == employee_id)
+    await db.execute(delete(ChatSession).where(wanted))

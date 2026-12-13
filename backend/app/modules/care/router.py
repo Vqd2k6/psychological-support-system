@@ -9,7 +9,9 @@ from app.core.errors import error_responses
 from app.core.idempotency import IdempotencyHeader
 from app.core.pagination import page_envelope
 from app.core.schemas import Envelope, PageEnvelope
+from app.modules.care.erasure import ErasureService
 from app.modules.care.schemas import (
+    AdminErasureRequest,
     Advice,
     AdviceRequest,
     Appointment,
@@ -22,6 +24,9 @@ from app.modules.care.schemas import (
     Checkin,
     CheckinRequest,
     EmployeeProgress,
+    ErasureQuery,
+    ErasureRequestCreate,
+    ErasureRequestReassign,
     Evaluation,
     EvaluationRequest,
     InviteAssessmentRequest,
@@ -31,6 +36,7 @@ from app.modules.care.schemas import (
     PrivateNotes,
     ProgressQuery,
     PsychologistDashboard,
+    PsychologistErasureRequest,
     SubmissionDetail,
     SubmissionRead,
 )
@@ -42,6 +48,18 @@ Psychologist = Annotated[Principal, Depends(require(Role.PSYCHOLOGIST))]
 Employee = Annotated[Principal, Depends(require(Role.EMPLOYEE))]
 CaseId = Annotated[UUID, Path(alias="caseId")]
 SubId = Annotated[UUID, Path(alias="subId")]
+
+
+admin_router = APIRouter(prefix="/admin/erasure-requests", tags=["Admin"])
+Admin = Annotated[Principal, Depends(require(Role.ADMIN))]
+
+
+def _erasure(request: Request) -> ErasureService:
+    service: ErasureService = request.app.state.erasure
+    return service
+
+
+Erasure = Annotated[ErasureService, Depends(_erasure)]
 
 
 def _care(request: Request) -> CareService:
@@ -239,3 +257,73 @@ async def check_in(
         body,
         lambda: care.check_in(db, actor.user_id, plan_id, body.progress_note, body.barriers_note),
     )
+
+
+@router.get(
+    "/erasure-requests",
+    operation_id="getPsychologistErasureRequests",
+    responses=error_responses(401, 403, 422),
+)
+async def list_assigned_erasures(
+    actor: Psychologist, db: DbSession, erasure: Erasure, query: Annotated[ErasureQuery, Query()]
+) -> PageEnvelope[PsychologistErasureRequest]:
+    page = await erasure.list_assigned(db, actor.user_id, query)
+    return page_envelope(page.items, page.total, query)
+
+
+@router.post(
+    "/erasure-requests/{reqId}/execute",
+    operation_id="postPsychologistErasureRequestsByReqIdExecute",
+    responses=error_responses(401, 403, 409, 422),
+)
+async def execute_erasure(
+    actor: Psychologist,
+    db: DbSession,
+    erasure: Erasure,
+    req_id: Annotated[UUID, Path(alias="reqId")],
+) -> Envelope[PsychologistErasureRequest]:
+    return Envelope(data=await erasure.execute(db, actor.user_id, req_id))
+
+
+@admin_router.get(
+    "", operation_id="getAdminErasureRequests", responses=error_responses(401, 403, 422)
+)
+async def list_erasures(
+    actor: Admin, db: DbSession, erasure: Erasure, query: Annotated[ErasureQuery, Query()]
+) -> PageEnvelope[AdminErasureRequest]:
+    page = await erasure.list_all(db, query)
+    return page_envelope(page.items, page.total, query)
+
+
+@admin_router.post(
+    "",
+    operation_id="postAdminErasureRequests",
+    status_code=201,
+    response_model=Envelope[AdminErasureRequest],
+    responses=error_responses(400, 401, 403, 409, 422),
+)
+async def create_erasure(
+    actor: Admin,
+    db: DbSession,
+    erasure: Erasure,
+    idempotency: IdempotencyHeader,
+    body: ErasureRequestCreate,
+) -> Response:
+    return await idempotency.create(
+        db,
+        actor,
+        body,
+        lambda: erasure.create(db, actor.user_id, body),
+        location=lambda created: f"/api/v1/admin/erasure-requests/{created.id}",
+    )
+
+
+@admin_router.patch(
+    "/{id}",
+    operation_id="patchAdminErasureRequestsById",
+    responses=error_responses(400, 401, 403, 404, 409, 422),
+)
+async def reassign_erasure(
+    actor: Admin, db: DbSession, erasure: Erasure, id: UUID, body: ErasureRequestReassign
+) -> Envelope[AdminErasureRequest]:
+    return Envelope(data=await erasure.reassign(db, actor.user_id, id, body))

@@ -131,6 +131,12 @@ MILESTONES = frozenset(
         "postManagerDashboardExports",
         # M3: thông báo tức thời.
         "getNotificationsStream",
+        # M3: xóa sớm.
+        "getAdminErasureRequests",
+        "postAdminErasureRequests",
+        "patchAdminErasureRequestsById",
+        "getPsychologistErasureRequests",
+        "postPsychologistErasureRequestsByReqIdExecute",
     }
 )
 
