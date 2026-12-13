@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
@@ -38,6 +38,12 @@ async def get_session(
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
     return await fetch_one(db, query)
+
+
+async def of_cases(db: AsyncSession, case_ids: Collection[UUID]) -> Sequence[ChatSession]:
+    """Phiên đang nằm trong các hồ sơ: đã gửi, hoặc đã gắn ca SOS. Thu hồi thì rời hồ sơ."""
+    query = select(ChatSession).where(ChatSession.case_id.in_(case_ids))
+    return (await db.scalars(query)).all()
 
 
 async def list_sessions(
@@ -135,3 +141,13 @@ async def unsummarized(db: AsyncSession, limit: int) -> list[UUID]:
         .limit(limit)
     )
     return list(await db.scalars(query))
+
+
+async def delete_owned_by(
+    db: AsyncSession, employee_id: UUID | None, case_ids: Collection[UUID]
+) -> None:
+    """Xóa phiên (và tin nhắn) của các hồ sơ; có `employee_id` thì xóa cả phiên của người đó."""
+    wanted: ColumnElement[bool] = ChatSession.case_id.in_(case_ids)
+    if employee_id is not None:
+        wanted = or_(wanted, ChatSession.employee_id == employee_id)
+    await db.execute(delete(ChatSession).where(wanted))

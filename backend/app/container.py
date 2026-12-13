@@ -14,8 +14,9 @@ from app.core.db import SessionFactory, create_engine, create_session_factory
 from app.core.ratelimit import RateLimiter
 from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
 from app.modules.ai.public import AiQuota, LLMProvider, build_provider
-from app.modules.analytics.public import Analytics, AnonHasher
+from app.modules.analytics.public import Analytics, AnonHasher, Dashboard
 from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
+from app.modules.care.public import CareService, Digest, ErasureService, Wiper
 from app.modules.chat.public import ChatService, ChatSubject
 from app.modules.identity.public import (
     Accounts,
@@ -24,7 +25,7 @@ from app.modules.identity.public import (
     Passwords,
     SessionStore,
 )
-from app.modules.notifications.public import EmailQueue
+from app.modules.notifications.public import BUS_SESSION_KEY, EmailQueue, NotificationBus
 from app.modules.organization.public import OrganizationService
 from app.modules.safety.public import SosService, SosSource, SubjectRegistry
 from app.modules.workforce.public import (
@@ -50,10 +51,16 @@ class Container:
     clock: Clock
     ai: LLMProvider
     analytics: Analytics
+    dashboard: Dashboard
     subjects: SubjectRegistry
     sos: SosService
     chat: ChatService
     assessment: AssessmentService
+    care: CareService
+    digest: Digest
+    wiper: Wiper
+    erasure: ErasureService
+    notification_bus: NotificationBus
     rate_limiter: RateLimiter
     accounts: Accounts
     auth: AuthService
@@ -80,8 +87,9 @@ def build_container(
 ) -> Container:
     clock = clock or SystemClock()
     engine = create_engine(settings, pooled=pooled)
-    session_factory = create_session_factory(engine)
     session_redis = create_redis(settings, SESSION_DB)
+    bus = NotificationBus(session_redis)
+    session_factory = create_session_factory(engine, info={BUS_SESSION_KEY: bus})
     limiter_redis = create_redis(settings, LIMITER_DB)
     cipher = Cipher(settings.master_keys())
     hasher = TokenHasher(settings.token_hash_secret.get_secret_value())
@@ -111,6 +119,34 @@ def build_container(
     book = AnswerBook(cipher)
     subjects.register(SosSource.CHAT, ChatSubject(cipher))
     subjects.register(SosSource.ASSESSMENT, AssessmentSubject(book))
+    chat = ChatService(
+        session_factory=session_factory,
+        accounts=accounts,
+        sos=sos,
+        analytics=analytics,
+        ai=ai,
+        quota=quota,
+        cipher=cipher,
+        clock=clock,
+    )
+    assessment = AssessmentService(
+        session_factory=session_factory,
+        accounts=accounts,
+        sos=sos,
+        analytics=analytics,
+        ai=ai,
+        quota=quota,
+        book=book,
+        clock=clock,
+    )
+    wiper = Wiper(
+        accounts=accounts,
+        chat=chat,
+        assessment=assessment,
+        sos=sos,
+        emails=emails,
+        clock=clock,
+    )
     return Container(
         settings=settings,
         engine=engine,
@@ -121,28 +157,29 @@ def build_container(
         clock=clock,
         ai=ai,
         analytics=analytics,
+        dashboard=Dashboard(accounts),
         subjects=subjects,
         sos=sos,
-        chat=ChatService(
-            session_factory=session_factory,
+        chat=chat,
+        assessment=assessment,
+        care=CareService(
             accounts=accounts,
+            chat=chat,
+            assessment=assessment,
             sos=sos,
             analytics=analytics,
-            ai=ai,
-            quota=quota,
             cipher=cipher,
             clock=clock,
         ),
-        assessment=AssessmentService(
-            session_factory=session_factory,
+        digest=Digest(
             accounts=accounts,
-            sos=sos,
-            analytics=analytics,
-            ai=ai,
-            quota=quota,
-            book=book,
+            emails=emails,
             clock=clock,
+            public_base_url=settings.public_base_url,
         ),
+        wiper=wiper,
+        erasure=ErasureService(accounts=accounts, sos=sos, wiper=wiper, emails=emails, clock=clock),
+        notification_bus=bus,
         rate_limiter=limiter,
         accounts=accounts,
         auth=AuthService(

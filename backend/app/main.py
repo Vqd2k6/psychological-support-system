@@ -16,8 +16,12 @@ from app.core.config import AppEnv, Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
+from app.modules.analytics.router import router as analytics_router
 from app.modules.assessment.router import router as assessment_router
 from app.modules.audit.router import router as audit_router
+from app.modules.care.router import admin_router as care_admin_router
+from app.modules.care.router import employee_router as care_employee_router
+from app.modules.care.router import router as care_router
 from app.modules.chat.router import router as chat_router
 from app.modules.configuration.router import router as configuration_router
 from app.modules.identity.router import router as identity_router
@@ -44,7 +48,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     show_docs = settings.app_env is not AppEnv.PRODUCTION
     app = FastAPI(
         title="WorkWell Psychological Support System API",
-        version="1.6.0",
+        version="1.7.0",
         lifespan=lifespan,
         docs_url=f"{API_PREFIX}/docs" if show_docs else None,
         openapi_url=f"{API_PREFIX}/openapi.json" if show_docs else None,
@@ -65,6 +69,10 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         safety_router,
         chat_router,
         assessment_router,
+        care_router,
+        care_employee_router,
+        care_admin_router,
+        analytics_router,
     ):
         api.include_router(router)
     app.include_router(api)
@@ -90,6 +98,10 @@ def _bind(app: FastAPI, settings: Settings, container: Container) -> None:
     app.state.sos = container.sos
     app.state.chat = container.chat
     app.state.assessment = container.assessment
+    app.state.care = container.care
+    app.state.erasure = container.erasure
+    app.state.dashboard = container.dashboard
+    app.state.notification_bus = container.notification_bus
 
 
 def _health_router() -> APIRouter:

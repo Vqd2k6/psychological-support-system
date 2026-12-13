@@ -1,8 +1,8 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import CHAR, BigInteger, ForeignKey, Identity, String, text
+from sqlalchemy import CHAR, BigInteger, ForeignKey, Identity, String, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -31,3 +31,18 @@ class StatEvent(Base):
     event_date: Mapped[date]
     # Thứ tự ghi, thay cho thời điểm ghi.
     seq: Mapped[int] = mapped_column(BigInteger, Identity(always=True))
+
+
+class DashboardSuppression(Base):
+    """Ô Dashboard đã từng bị ẩn. Ghi một lần và không bao giờ bỏ (docs/08 mục 4.1)."""
+
+    __tablename__ = "dashboard_suppressions"
+    __table_args__ = (UniqueConstraint("scope_key", "period_key", "dimension", "code"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    scope_key: Mapped[str] = mapped_column(String(60))
+    period_key: Mapped[str] = mapped_column(String(40))
+    dimension: Mapped[str] = mapped_column(String(30))
+    code: Mapped[str] = mapped_column(String(40))
+    reason: Mapped[str] = mapped_column(String(30))
+    decided_at: Mapped[datetime] = mapped_column(server_default=func.now())

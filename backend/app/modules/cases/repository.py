@@ -6,6 +6,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import fetch_one
 from app.modules.cases.models import PsychologyCase
 
 FROZEN = "FROZEN_OFFBOARDED"
@@ -72,13 +73,59 @@ async def _move(
 
 
 async def open_case_of(db: AsyncSession, employee_id: UUID) -> UUID | None:
+    # Khóa chia sẻ: nếu Tâm lý viên đang lưu trữ hồ sơ này thì chờ, rồi mở hồ sơ đợt mới.
     found: UUID | None = await db.scalar(
-        select(PsychologyCase.id).where(
+        select(PsychologyCase.id)
+        .where(
             PsychologyCase.employee_id == employee_id,
             PsychologyCase.status.not_in(["ARCHIVED", FROZEN, PURGED]),
         )
+        .with_for_update(read=True)
     )
     return found
+
+
+async def get(db: AsyncSession, case_id: UUID, *, lock: bool) -> PsychologyCase | None:
+    query = select(PsychologyCase).where(PsychologyCase.id == case_id)
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    return await fetch_one(db, query)
+
+
+async def of_psychologist(
+    db: AsyncSession, psychologist_id: UUID, statuses: Collection[str]
+) -> list[PsychologyCase]:
+    query = select(PsychologyCase).where(
+        PsychologyCase.psychologist_id == psychologist_id, PsychologyCase.status.in_(statuses)
+    )
+    return list(await db.scalars(query))
+
+
+async def due_for_purge(db: AsyncSession, now: datetime) -> list[UUID | None]:
+    """Nhân viên (không trùng) có hồ sơ đóng băng đã tới hạn xóa."""
+    query = select(PsychologyCase.employee_id).where(
+        PsychologyCase.status == FROZEN, PsychologyCase.purge_scheduled_at <= now
+    )
+    return list(await db.scalars(query.distinct()))
+
+
+async def frozen_without_employee(db: AsyncSession, now: datetime) -> list[PsychologyCase]:
+    query = select(PsychologyCase).where(
+        PsychologyCase.status == FROZEN,
+        PsychologyCase.purge_scheduled_at <= now,
+        PsychologyCase.employee_id.is_(None),
+    )
+    return list(await db.scalars(query.with_for_update()))
+
+
+async def of_employee(db: AsyncSession, employee_id: UUID) -> list[PsychologyCase]:
+    """Mọi đợt của một nhân viên, mới nhất trước."""
+    query = (
+        select(PsychologyCase)
+        .where(PsychologyCase.employee_id == employee_id)
+        .order_by(PsychologyCase.created_at.desc(), PsychologyCase.case_code.desc())
+    )
+    return list(await db.scalars(query))
 
 
 async def next_case_number(db: AsyncSession) -> int:

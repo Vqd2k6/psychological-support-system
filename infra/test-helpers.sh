@@ -32,6 +32,18 @@ call() {
   printf '%s' "$out"
 }
 
+# status JAR METHOD PATH [BODY]: chỉ in mã HTTP, dùng khi mong đợi bị từ chối.
+status() {
+  local jar=$1 method=$2 path=$3 body=${4:-} csrf
+  csrf=$(awk '$6=="ww_csrf"{print $7}' "$jar" 2>/dev/null || true)
+  curl -sS -o /dev/null -w '%{http_code}' -X "$method" "$api$path" -b "$jar" -c "$jar" \
+    -H "Origin: $origin" -H 'Content-Type: application/json' \
+    -H "X-CSRF-Token: $csrf" -H "Idempotency-Key: $(key)" ${body:+-d "$body"}
+}
+
+# day N: ngày cách hôm nay N ngày (N có dấu, ví dụ +2), chạy được với cả date của GNU và BSD.
+day() { date -u -d "$1 days" +%F 2>/dev/null || date -u -v"$1d" +%F; }
+
 # Phản hồi tạo mới đi qua lớp idempotency nên có khoảng trắng sau dấu hai chấm.
 id_of() { grep -oE '"id": *"[0-9a-f-]{36}"' | head -n 1 | cut -d'"' -f4; }
 
@@ -72,15 +84,15 @@ create_admin() {
 }
 
 # new_team TÊN: một phòng ban, hai Tâm lý viên, một nhân viên. Phiên nằm ở $work/TÊN-psy1,
-# $work/TÊN-psy2, $work/TÊN-emp; địa chỉ Tâm lý viên chính ở biến psy1.
+# $work/TÊN-psy2, $work/TÊN-emp; địa chỉ Tâm lý viên chính ở biến psy1, id ở psy1_id và emp_id.
 new_team() {
-  local name=$1 department psy1_id psy2_id
+  local name=$1 department psy2_id
   department=$(id_of <<<"$(call "$work/admin" POST /admin/departments "{\"code\":\"T$RANDOM$RANDOM\",\"name\":\"Phòng chạy thử $name\"}")")
   psy1="$name-psy1-$RANDOM@congty.vn"
   psy1_id=$(new_account "$work/$name-psy1" PSYCHOLOGIST "$psy1")
   psy2_id=$(new_account "$work/$name-psy2" PSYCHOLOGIST "$name-psy2-$RANDOM@congty.vn")
-  new_account "$work/$name-emp" EMPLOYEE "$name-emp-$RANDOM@congty.vn" \
-    ",\"departmentId\":\"$department\",\"primaryPsychologistId\":\"$psy1_id\",\"backupPsychologistId\":\"$psy2_id\"" >/dev/null
+  emp_id=$(new_account "$work/$name-emp" EMPLOYEE "$name-emp-$RANDOM@congty.vn" \
+    ",\"departmentId\":\"$department\",\"primaryPsychologistId\":\"$psy1_id\",\"backupPsychologistId\":\"$psy2_id\"")
 }
 
 # Số email đã gửi tới Tâm lý viên chính của nhóm vừa tạo.

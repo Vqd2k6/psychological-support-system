@@ -1,5 +1,6 @@
 from collections.abc import Collection, Mapping
-from datetime import date
+from dataclasses import dataclass
+from datetime import date, datetime
 from typing import Any, Protocol
 from uuid import UUID
 
@@ -46,6 +47,25 @@ def record(
         details=metadata,
     )
     repository.add(db, entry)
+
+
+@dataclass(frozen=True, slots=True)
+class CaseEvent:
+    """Một dòng nhật ký hồ sơ: chỉ việc gì, ai làm, lúc nào."""
+
+    action: str
+    actor_id: UUID | None
+    at: datetime
+
+
+# Đủ cho một hồ sơ kéo dài nhiều tháng; dòng cũ hơn vẫn nằm trong nhật ký.
+CASE_EVENT_LIMIT = 200
+
+
+async def case_events(db: AsyncSession, case_id: UUID) -> list[CaseEvent]:
+    """Người gọi đã kiểm quyền trên hồ sơ. Mới nhất trước."""
+    rows = await repository.of_case(db, case_id, CASE_EVENT_LIMIT)
+    return [CaseEvent(row.action_code, row.actor_id, row.created_at) for row in rows]
 
 
 async def search(

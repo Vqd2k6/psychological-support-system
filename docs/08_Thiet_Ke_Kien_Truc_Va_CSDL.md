@@ -274,6 +274,12 @@ CREATE TABLE psychology_cases (
 );
 CREATE INDEX idx_cases_employee ON psychology_cases (employee_id);
 CREATE INDEX idx_cases_psychologist ON psychology_cases (psychologist_id);
+-- Vòng đời (M3): PENDING_REVIEW -> REVIEWED (Tâm lý viên đánh dấu đã đọc bài đầu tiên)
+--   -> SCHEDULED (đặt lịch; cần ít nhất 1 bài gửi, thiếu thì ERR-CASE-003 NO_SUBMISSION)
+--   -> PLAN_ACTIVE (lập kế hoạch; cần lịch hẹn, thiếu thì ERR-CASE-003 NO_APPOINTMENT)
+--   -> ARCHIVED (cần ít nhất 1 phiếu đánh giá, thiếu thì ERR-CASE-001).
+-- Trạng thái chỉ tiến, không lùi. FROZEN_OFFBOARDED khi nhân viên nghỉ việc, PURGED sau khi xóa định danh.
+-- ARCHIVED, FROZEN_OFFBOARDED, PURGED chỉ đọc: mọi thao tác ghi trả ERR-CASE-002.
 
 -- D18: Tối đa 01 Hồ sơ đang mở cho mỗi nhân viên tại một thời điểm
 CREATE UNIQUE INDEX uq_one_open_case_per_employee
@@ -395,20 +401,22 @@ CREATE TABLE psychologist_evaluations (
 
 CREATE TABLE appointments (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    case_id       UUID NOT NULL REFERENCES psychology_cases(id) ON DELETE CASCADE,
+    case_id       UUID NOT NULL UNIQUE REFERENCES psychology_cases(id) ON DELETE CASCADE, -- mỗi hồ sơ một lịch
     scheduled_at  TIMESTAMPTZ NOT NULL,
     details_encrypted TEXT NOT NULL,
+    reminded_on   DATE, -- ngày đã gửi nhắc lịch, tránh nhắc hai lần
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE support_plans (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    case_id             UUID NOT NULL REFERENCES psychology_cases(id) ON DELETE CASCADE,
+    case_id             UUID NOT NULL UNIQUE REFERENCES psychology_cases(id) ON DELETE CASCADE, -- sửa tại chỗ
     goal_encrypted               TEXT NOT NULL,
     employee_actions_encrypted   TEXT NOT NULL,
     specialist_support_encrypted TEXT NOT NULL,
     review_date         DATE NOT NULL,
+    review_notified_on  DATE, -- ngày rà soát đã được nhắc
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -508,8 +516,25 @@ CREATE TABLE erasure_requests (
                          CHECK (status IN ('RECEIVED', 'IN_PROGRESS', 'COMPLETED', 'PARTIALLY_RETAINED')),
     legal_retention_note TEXT,
     requested_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    due_at               TIMESTAMPTZ NOT NULL,
-    completed_at         TIMESTAMPTZ
+    due_at               TIMESTAMPTZ NOT NULL, -- requested_at + system_configs.erasure_due_hours (mặc định 72)
+    completed_at         TIMESTAMPTZ,
+    due_notified_on      DATE -- đã nhắc "đến hạn" trong email gom, không nhắc lại
+);
+-- Quản trị tạo được yêu cầu cho mọi người đã DEACTIVATED, kể cả người không có hồ sơ, nên việc tạo
+-- không cho biết ai có hồ sơ tâm lý. Kết quả do hệ thống quyết: có sos_escalations thì PARTIALLY_RETAINED
+-- (giữ metadata erasure_legal_retention_months tháng), không có thì COMPLETED.
+
+-- Ô Dashboard đã từng bị ẩn thì ẩn mãi (mục 4.1). scope_key: 'COMPANY' | 'GROUP:<id>' | 'DEPARTMENT:<id>';
+-- period_key: 'MONTH:2026-03' | 'QUARTER:2026-Q1' | 'WEEK:2026-03-02' | 'CUSTOM:<từ>:<đến>'.
+CREATE TABLE dashboard_suppressions (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    scope_key   VARCHAR(60) NOT NULL,
+    period_key  VARCHAR(40) NOT NULL,
+    dimension   VARCHAR(30) NOT NULL,
+    code        VARCHAR(40) NOT NULL,
+    reason      VARCHAR(30) NOT NULL CHECK (reason IN ('BELOW_K_THRESHOLD', 'COMPLEMENTARY_SUPPRESSION')),
+    decided_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (scope_key, period_key, dimension, code)
 );
 
 CREATE TABLE anonymized_stat_events (
@@ -693,6 +718,12 @@ CREATE TABLE system_configs (
      - **Lưu ý:** một nhân viên có thể có nhiều hồ sơ (1-N, `D18`) với mức độ khác nhau trong cùng kỳ ⇒ tổng các ô theo mức độ có thể lớn hơn số nhân viên duy nhất; Dashboard phải tính "Tổng nhân viên duy nhất" riêng bằng `COUNT(DISTINCT employee_anon_hash)` trên toàn tập, không cộng các ô.
    - Đếm số ô bị ẩn sơ cấp (`suppressed_count`):
      - **Nếu `suppressed_count == 1`**: Kẻ tấn công có thể lấy `Tổng - Tổng_các_ô_hiện` để suy ngược chính xác số lượng của ô bị ẩn! Do đó, hệ thống chọn thêm **01 ô khác có giá trị nhỏ nhất (khác 0)** trong cùng dãy và đánh dấu ẩn bù: `suppressed = True`, `display_value = "Ẩn bảo mật"` (**không** dùng `"<5"` vì giá trị thật của ô ẩn bù có thể $\ge 5$), `reason = "COMPLEMENTARY_SUPPRESSION"`.
+4. **Ẩn bù giữa các phạm vi:** các phạm vi nối với nhau bằng phép cộng (Công ty = các Khối + phòng ban không thuộc Khối; Khối = các phòng ban của nó), nên phải xét **mọi phạm vi cùng lúc**, không chỉ phạm vi đang xem. Cây phạm vi dựng từ phòng ban và Khối ghi trên sự kiện. Với từng ô của từng phép cộng:
+   - Tổng đang hiện thì số phạm vi con bị ẩn phải là 0 hoặc từ 2 trở lên; nếu là 1 thì ẩn thêm phạm vi con nhỏ nhất khác 0, không còn thì ẩn tổng.
+   - Tổng đang ẩn thì phải có ít nhất một phạm vi con bị ẩn, để không cộng lại mà ra.
+   - Sự kiện không thuộc phòng ban nào không hiển thị ở đâu: che được cho một phạm vi con đã ẩn, và khi ít hơn `k` người thì chính nó cũng phải được che.
+   Ba chiều ẩn (trong dãy, giữa các kỳ lồng nhau, giữa các phạm vi) lặp tới khi không thêm ô nào. Quyết định được lưu cho mọi phạm vi trong `dashboard_suppressions`.
+   - *Giới hạn còn lại:* chỉ kiểm từng phép cộng một, không giải cả hệ phương trình; hai ô `"<5"` có tổng đúng bằng 2 hoặc 8 vẫn đoán được; ở phạm vi Công ty, kỳ tuần và kỳ tùy chọn chồng lấn chưa được ẩn bù theo thời gian.
 
 ### 4.2. Thuật toán Tính Giờ làm việc `working_hours` cho Leo thang SOS (`D3`, `D23`)
 - Tham số cấu hình mặc định trong `system_configs`:

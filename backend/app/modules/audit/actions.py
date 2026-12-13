@@ -69,6 +69,23 @@ class AuditAction(Enum):
     CHAT_SUBMITTED = (_CLINICAL, set[str]())
     CHAT_RETRACTED = (_CLINICAL, set[str]())
     ASSESSMENT_SUBMITTED = (_CLINICAL, set[str]())
+    SUBMISSION_READ = (_CLINICAL, {"kind"})
+    ADVICE_SENT = (_CLINICAL, set[str]())
+    EVALUATION_SAVED = (_CLINICAL, set[str]())
+    APPOINTMENT_SET = (_CLINICAL, set[str]())
+    PLAN_SAVED = (_CLINICAL, set[str]())
+    # Chỉ ghi là đã sửa, không bao giờ ghi nội dung ghi chú.
+    PRIVATE_NOTES_UPDATED = (_CLINICAL, set[str]())
+    CASE_ARCHIVED = (_CLINICAL, set[str]())
+    CHECKIN_SUBMITTED = (_CLINICAL, set[str]())
+    ASSESSMENT_INVITED = (_CLINICAL, set[str]())
+    ERASURE_EXECUTED = (_CLINICAL, {"result"})
+    CASE_PURGED = (_CLINICAL, set[str]())
+
+    ERASURE_REQUESTED = (_ADMIN, {"requestId", "targetUserId", "assignedPsychologistId"})
+    ERASURE_REASSIGNED = (_ADMIN, {"requestId", "assignedPsychologistId"})
+    DASHBOARD_VIEWED = (_ADMIN, {"scopeType", "scopeId", "periodType", "from", "to"})
+    DASHBOARD_EXPORTED = (_ADMIN, {"scopeType", "scopeId", "periodType", "from", "to", "format"})
 
     category: AuditCategory
     allowed_keys: frozenset[str]

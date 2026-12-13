@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     public_base_url: str
     cookie_secure: bool = True
 
+    # Nhịp giữ kết nối của luồng thông báo SSE; test đặt ngắn.
+    sse_heartbeat_seconds: float = Field(default=25, gt=0)
+
     # Cấu hình AI nằm ở biến môi trường, không ở system_configs (D46).
     ai_backend: AiBackend = AiBackend.VERTEX
     gemini_api_key: SecretStr | None = None

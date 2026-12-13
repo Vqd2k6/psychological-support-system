@@ -1,8 +1,8 @@
 """Tự đánh giá cấu trúc: kiểm tra câu mở khi rời ô nhập, nộp bài, và SOS từ câu mở (D40)."""
 
 import asyncio
-from collections.abc import Callable, Coroutine
-from datetime import timedelta
+from collections.abc import Callable, Collection, Coroutine
+from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
 from uuid import UUID, uuid4
@@ -25,12 +25,14 @@ from app.modules.assessment.schemas import (
     OpenAnswerResult,
     SubmitAssessment,
 )
+from app.modules.assessment.shared import SharedAssessment, SharedSubmission
 from app.modules.assessment.subject import AnswerBook
 from app.modules.audit.public import AuditAction, record
 from app.modules.cases.clinical import open_or_find_case
 from app.modules.configuration.public import working_hours
 from app.modules.identity.public import Account, Accounts
 from app.modules.notifications.public import (
+    NotificationChannel,
     NotificationPriority,
     add_notification,
 )
@@ -182,6 +184,7 @@ class AssessmentService:
                 neutral_title="Có bài tự đánh giá mới trong hồ sơ của bạn",
                 target_route=f"/psychologist/cases/{case_id}/assessments/{submission.id}",
                 priority=NotificationPriority.NORMAL,
+                channel=NotificationChannel.EMAIL_DIGEST,
             )
             if hits:
                 await self._start_sos(db, submission.id, employee)
@@ -191,6 +194,47 @@ class AssessmentService:
                 submitted_at=now,
                 sos_triggered=bool(triggers),
             )
+
+    # ---- phần dành cho cổng Tâm lý viên; người gọi đã kiểm quyền trên hồ sơ ----
+
+    async def purge(
+        self, db: AsyncSession, employee_id: UUID | None, case_ids: Collection[UUID]
+    ) -> None:
+        """Xóa cứng khi hết hạn lưu trữ hoặc theo yêu cầu xóa sớm."""
+        await repository.delete_owned_by(db, employee_id, case_ids)
+
+    async def shared_with_cases(
+        self, db: AsyncSession, case_ids: Collection[UUID]
+    ) -> list[SharedSubmission]:
+        return [
+            SharedSubmission(s.id, s.case_id, s.submitted_at, s.reviewed_at)
+            for s in await repository.of_cases(db, case_ids)
+            if s.case_id is not None
+        ]
+
+    async def shared_content(
+        self, db: AsyncSession, case_id: UUID, submission_id: UUID
+    ) -> SharedAssessment | None:
+        submission = await repository.get(db, submission_id)
+        if submission is None or submission.case_id != case_id:
+            return None
+        complete = submission.status == repository.SUBMITTED
+        return SharedAssessment(
+            self._book.shown(submission),
+            submission.quiz_choices if complete else None,
+            submission.not_ready_count if complete else None,
+        )
+
+    async def mark_reviewed(
+        self, db: AsyncSession, case_id: UUID, submission_id: UUID
+    ) -> datetime | None:
+        submission = await repository.get(db, submission_id, lock=True)
+        if submission is None or submission.case_id != case_id:
+            return None
+        if submission.reviewed_at is None:
+            submission.reviewed_at = self._clock.now()
+            await db.flush()
+        return submission.reviewed_at
 
     # ---- SOS ----
 

@@ -6,6 +6,7 @@ Hiện có:
 
 - **Milestone 1:** đăng nhập, phân quyền, quản trị nhân sự, phòng ban, cấu hình, nhật ký.
 - **Milestone 2:** chat AI (SSE), tự đánh giá, lọc từ khóa an toàn, toàn bộ vòng đời ca SOS (cảnh báo, leo thang theo giờ làm việc, tiếp nhận, kết luận, chuyển giao), quản trị từ cấm và câu hỏi mẫu, đọc thông báo.
+- **Milestone 3:** cổng hồ sơ của Tâm lý viên, tiến trình và check-in của nhân viên, dashboard Quản lý (ẩn ô theo k-anonymity, xuất CSV và PDF), thông báo tức thời (SSE), email gom đầu ca, xóa dữ liệu người nghỉ việc (tự động và theo yêu cầu).
 
 ## Chạy thử trên máy
 
@@ -35,7 +36,7 @@ curl -c cookies.txt http://localhost:8080/api/v1/auth/activate \
 
 Thao tác ghi sau đăng nhập cần header `X-CSRF-Token` bằng giá trị cookie `ww_csrf`. `POST` tạo mới cần thêm `Idempotency-Key` là một UUID.
 
-Kiểm tra nhanh cả hệ thống: `./smoke-test.sh` (tạo thêm tài khoản và phòng ban thử, nên chỉ chạy trên môi trường thử). Script thử đăng nhập, gửi email, chữ trả lời của chat hiện qua Nginx, và luồng an toàn: nhân viên nhắn từ khóa Nhóm 1 thì Tâm lý viên chính nhận email khẩn trong 10 giây rồi tiếp nhận và kết luận ca. Cần `AI_BACKEND=fake` (mặc định của `.env.example`).
+Kiểm tra nhanh cả hệ thống: `./smoke-test.sh` (tạo thêm tài khoản và phòng ban thử, nên chỉ chạy trên môi trường thử). Script thử đăng nhập, gửi email, chữ trả lời của chat hiện qua Nginx, luồng an toàn (nhân viên nhắn từ khóa Nhóm 1 thì Tâm lý viên chính nhận email khẩn trong 10 giây rồi tiếp nhận và kết luận ca), vòng đời một hồ sơ, dashboard Quản lý, email gom, thông báo SSE và xóa sớm. Cần `AI_BACKEND=fake` (mặc định của `.env.example`).
 
 Thử hỏng giữa lúc có ca SOS (chạy tay, mất khoảng 5 phút): khởi động bằng `FAKE_AI_DELAY=60 docker compose up -d` rồi chạy `./chaos-test.sh`. Script tắt worker, tắt Redis, và kill API khi AI giả đang xác nhận, rồi kiểm tra email khẩn vẫn tới Tâm lý viên. `FAKE_AI_DELAY` chỉ có tác dụng với `AI_BACKEND=fake`.
 
@@ -76,7 +77,9 @@ Chỉ `role` và `content` của tin nhắn được gửi sang nhà cung cấp,
 
 ## Tác vụ nền
 
-`beat` đặt lịch, `worker` chạy: gửi email chờ (mỗi phút), **quét ca SOS** (`tick_sos_escalations`, mỗi phút: chốt ca chờ AI quá 30 giây, leo thang ca quá giờ, đẩy email khẩn đi ngay), sinh tóm tắt tín hiệu cho phiên đã gửi (`generate_signal_summaries`), dọn dữ liệu hết hạn, quản lý phân vùng nhật ký. Việc gọi AI của chat chạy trong tiến trình API; nếu API chết giữa chừng thì tác vụ quét ca SOS vẫn chốt ca, còn câu trả lời chat bị bỏ và nhân viên gửi lại bằng cùng `Idempotency-Key`.
+`beat` đặt lịch, `worker` chạy: gửi email chờ (mỗi phút), **quét ca SOS** (`tick_sos_escalations`, mỗi phút: chốt ca chờ AI quá 30 giây, leo thang ca quá giờ, đẩy email khẩn đi ngay), sinh tóm tắt tín hiệu cho phiên đã gửi (`generate_signal_summaries`), **email gom đầu ca và nhắc việc** (`send_email_digest`, mỗi phút; tự biết mốc 08:00 và 13:30 đã qua chưa, chạy lại không gửi trùng), **xóa dữ liệu người nghỉ việc hết hạn lưu trữ** (`purge_offboarded`, 02:00; bỏ qua người còn ca SOS chưa kết luận), dọn dữ liệu hết hạn, quản lý phân vùng nhật ký. Việc gọi AI của chat chạy trong tiến trình API; nếu API chết giữa chừng thì tác vụ quét ca SOS vẫn chốt ca, còn câu trả lời chat bị bỏ và nhân viên gửi lại bằng cùng `Idempotency-Key`.
+
+Lệnh chạy tay: `docker compose exec api python -m app.cli run-digest` (thêm `--now` để gom ngay, không đợi mốc).
 
 ## Khi triển khai thật
 

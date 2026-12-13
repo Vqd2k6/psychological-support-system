@@ -22,7 +22,14 @@ from app.modules.organization.schemas import (
     UpdateDepartment,
     UpdateDepartmentGroup,
 )
-from app.modules.organization.types import OrgUnit, Scope, ScopeSelection, ScopeType
+from app.modules.organization.types import (
+    DepartmentUnit,
+    OrgChart,
+    OrgUnit,
+    Scope,
+    ScopeSelection,
+    ScopeType,
+)
 
 
 class OrganizationService:
@@ -198,6 +205,15 @@ async def _require_active_group(db: AsyncSession, group_id: UUID | None) -> None
 
 
 # ---- phần dành cho module khác ----
+
+
+async def org_chart(db: AsyncSession) -> OrgChart:
+    """Mọi Khối và phòng ban, kể cả đã ngừng: số liệu cũ vẫn xem được."""
+    groups, departments = await repository.all_units(db)
+    return OrgChart(
+        [_unit(g) for g in groups],
+        [DepartmentUnit(_unit(d), d.group_id) for d in departments],
+    )
 
 
 async def departments_by_id(

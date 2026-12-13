@@ -105,6 +105,7 @@ REGISTRY: Mapping[str, ConfigSpec] = {
     "k_anonymity_threshold": _int(5, 5, 100),
     "offboarding_retention_months": _int(12, 1, 120),
     "erasure_legal_retention_months": _int(24, 24, 120),
+    "erasure_due_hours": _int(72, 24, 720),
     "max_chat_turns_per_session": _int(50, 1, 200),
     "dear_little_me_daily_quota": _int(3, 0, 20),
     # Ảnh khuôn mặt không được giữ quá 15 phút (D29).

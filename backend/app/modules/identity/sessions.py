@@ -74,16 +74,24 @@ class SessionStore:
         )
         if not raw:
             return None
-        data = dict(zip(raw[::2], raw[1::2], strict=True))
-        return StoredSession(
-            user_id=UUID(data["user_id"]),
-            role=Role(data["role"]),
-            csrf_token=data["csrf"],
-            version=int(data["version"]),
-        )
+        return _stored(dict(zip(raw[::2], raw[1::2], strict=True)))
+
+    async def peek(self, session_id: str) -> StoredSession | None:
+        """Đọc mà không gia hạn: một luồng đang mở không được giữ phiên sống mãi."""
+        data = await cast(Awaitable[dict[str, str]], self._redis.hgetall(_key(session_id)))
+        return _stored(data) if data else None
 
     async def delete(self, session_id: str) -> None:
         await self._redis.delete(_key(session_id))
+
+
+def _stored(data: dict[str, str]) -> StoredSession:
+    return StoredSession(
+        user_id=UUID(data["user_id"]),
+        role=Role(data["role"]),
+        csrf_token=data["csrf"],
+        version=int(data["version"]),
+    )
 
 
 def _key(session_id: str) -> str:

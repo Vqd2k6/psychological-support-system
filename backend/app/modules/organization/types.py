@@ -22,6 +22,18 @@ class OrgUnit:
 
 
 @dataclass(frozen=True, slots=True)
+class DepartmentUnit:
+    unit: OrgUnit
+    group_id: UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class OrgChart:
+    groups: list[OrgUnit]
+    departments: list[DepartmentUnit]
+
+
+@dataclass(frozen=True, slots=True)
 class Scope:
     """Một phạm vi xem Dashboard. `target` là None khi phạm vi là toàn công ty."""
 

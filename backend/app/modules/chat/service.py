@@ -5,7 +5,7 @@ vẫn được chốt. Nếu cả tiến trình chết, `SosService.tick` chốt
 """
 
 import asyncio
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncIterator, Callable, Collection, Coroutine
 from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
@@ -39,6 +39,7 @@ from app.modules.chat.schemas import (
     ChatSessionOut,
     ChatSessionQuery,
 )
+from app.modules.chat.shared import SharedChat, SharedSession
 from app.modules.chat.subject import (
     ESCALATED,
     MESSAGES_COLUMN,
@@ -49,10 +50,13 @@ from app.modules.chat.subject import (
     SUMMARY_COLUMN,
     SUMMARY_TABLE,
     decrypt_message,
+    decrypt_summary,
+    shared_messages,
 )
 from app.modules.configuration.public import max_chat_turns, working_hours
 from app.modules.identity.public import Accounts
 from app.modules.notifications.public import (
+    NotificationChannel,
     NotificationPriority,
     add_notification,
     delete_unread,
@@ -191,6 +195,13 @@ class ChatService:
             await db.flush()
             await db.refresh(session)
             return ChatSessionOut.model_validate(session)
+
+    async def purge(
+        self, db: AsyncSession, employee_id: UUID | None, case_ids: Collection[UUID]
+    ) -> None:
+        """Xóa cứng khi hết hạn lưu trữ hoặc theo yêu cầu xóa sớm; `employee_id` là mọi phiên,
+        kể cả riêng tư."""
+        await repository.delete_owned_by(db, employee_id, case_ids)
 
     async def delete(self, db: AsyncSession, employee_id: UUID, session_id: UUID) -> None:
         """Xóa cứng. Thống kê ẩn danh đã ghi không bị đụng tới."""
@@ -490,6 +501,7 @@ class ChatService:
                 neutral_title="Có nội dung mới được gửi vào hồ sơ của bạn",
                 target_route=_route(case_id, session.id),
                 priority=NotificationPriority.NORMAL,
+                channel=NotificationChannel.EMAIL_DIGEST,
             )
             await db.flush()
             await db.refresh(session)
@@ -525,6 +537,39 @@ class ChatService:
             await db.flush()
             await db.refresh(session)
             return ChatSessionOut.model_validate(session)
+
+    # ---- phần dành cho cổng Tâm lý viên; người gọi đã kiểm quyền trên hồ sơ ----
+
+    async def shared_with_cases(
+        self, db: AsyncSession, case_ids: Collection[UUID]
+    ) -> list[SharedSession]:
+        return [
+            SharedSession(s.id, s.case_id, s.title, s.submitted_at, s.reviewed_at)
+            for s in await repository.of_cases(db, case_ids)
+            if s.case_id is not None
+        ]
+
+    async def shared_content(
+        self, db: AsyncSession, case_id: UUID, session_id: UUID
+    ) -> SharedChat | None:
+        """None khi phiên không thuộc hồ sơ, gồm cả phiên đã thu hồi."""
+        session = await repository.get_session(db, session_id)
+        if session is None or session.case_id != case_id:
+            return None
+        messages = await shared_messages(db, self._cipher, session.id)
+        return SharedChat(messages, decrypt_summary(self._cipher, session))
+
+    async def mark_reviewed(
+        self, db: AsyncSession, case_id: UUID, session_id: UUID
+    ) -> datetime | None:
+        """Ghi lần đọc đầu; từ đó nhân viên không thu hồi được. None khi không thuộc hồ sơ."""
+        session = await repository.get_session(db, session_id, lock=True)
+        if session is None or session.case_id != case_id:
+            return None
+        if session.reviewed_at is None:
+            session.reviewed_at = self._clock.now()
+            await db.flush()
+        return session.reviewed_at
 
     # ---- tóm tắt tín hiệu ----
 

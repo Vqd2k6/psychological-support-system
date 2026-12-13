@@ -109,6 +109,34 @@ MILESTONES = frozenset(
         # M2: tự đánh giá.
         "putAssessmentsOpenAnswersByPosition",
         "postAssessments",
+        # M3: cổng Tâm lý viên.
+        "getPsychologistDashboard",
+        "getPsychologistCases",
+        "getPsychologistCasesByCaseId",
+        "getPsychologistCasesByCaseIdSubmissionsBySubId",
+        "postPsychologistCasesByCaseIdSubmissionsBySubIdRead",
+        "postPsychologistCasesByCaseIdAdvice",
+        "postPsychologistCasesByCaseIdEvaluations",
+        "putPsychologistCasesByCaseIdAppointment",
+        "putPsychologistCasesByCaseIdPlan",
+        "putPsychologistCasesByCaseIdNotes",
+        "postPsychologistCasesByCaseIdArchive",
+        "postPsychologistEmployeesByIdAssessmentInvitations",
+        # M3: phía nhân viên.
+        "getEmployeeProgress",
+        "postEmployeePlansByPlanIdCheckins",
+        # M3: Dashboard Quản lý.
+        "getManagerScopes",
+        "getManagerDashboardOverview",
+        "postManagerDashboardExports",
+        # M3: thông báo tức thời.
+        "getNotificationsStream",
+        # M3: xóa sớm.
+        "getAdminErasureRequests",
+        "postAdminErasureRequests",
+        "patchAdminErasureRequestsById",
+        "getPsychologistErasureRequests",
+        "postPsychologistErasureRequestsByReqIdExecute",
     }
 )
 
@@ -157,6 +185,10 @@ def check_response(response: httpx.Response) -> None:
         return
     if "text/event-stream" in content:
         _check_stream(where, operations()[(method, template)], response)
+        return
+    if "application/json" not in content:
+        # Tệp tải về (CSV, PDF): chỉ kiểm đúng loại đã khai báo.
+        assert response.headers["content-type"].split(";")[0] in content, where
         return
     errors = _violations(content["application/json"]["schema"], response.json())
     assert not errors, f"{where}: {errors}"

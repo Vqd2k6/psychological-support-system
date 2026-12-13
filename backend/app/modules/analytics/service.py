@@ -1,4 +1,4 @@
-"""Ghi sự kiện thống kê ẩn danh. M2 chỉ ghi; M3 đọc cho Dashboard.
+"""Ghi sự kiện thống kê ẩn danh; Dashboard đọc lại ở `dashboard.py`.
 
 Hàm ghi không nhận `user_id` hay `case_id` thô: người gọi băm trước bằng `AnonHasher`. Bảng chỉ giữ
 ngày, không giữ giờ phút, vì so giờ với phiên chat sẽ tìm ra người.
@@ -29,6 +29,11 @@ class StatEventType(StrEnum):
     SOS_FALSE_POSITIVE = "SOS_FALSE_POSITIVE"
     SOS_KEYWORD_DISMISSED = "SOS_KEYWORD_DISMISSED"
     ASSESSMENT_SUBMITTED = "ASSESSMENT_SUBMITTED"
+    EVALUATION_SAVED = "EVALUATION_SAVED"
+    PLAN_ACTIVE = "PLAN_ACTIVE"
+    # Ghi từ M4, khi có phân hệ thư giãn và trò chơi.
+    RELAX_DONE = "RELAX_DONE"
+    GAME_PLAYED = "GAME_PLAYED"
 
 
 class AnonHasher:
@@ -89,6 +94,7 @@ class Analytics:
         employee_id: UUID,
         department_id: UUID | None,
         case_id: UUID | None = None,
+        codes: dict[str, Any] | None = None,
     ) -> None:
         """Băm nhân viên và hồ sơ rồi ghi; Khối được suy ra từ phòng ban."""
         group_id = None
@@ -101,6 +107,7 @@ class Analytics:
             case_hash=self.hasher.case(case_id) if case_id is not None else None,
             department_id=department_id,
             group_id=group_id,
+            codes=codes,
         )
 
     def record_dismissed(self, db: AsyncSession) -> None:

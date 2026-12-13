@@ -236,6 +236,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 - **Trường dữ liệu:**
   - `Ngày và giờ trao đổi` (múi giờ Việt Nam `UTC+7`): Bắt buộc lớn hơn thời điểm hiện tại (`when > now()`).
   - `Hướng dẫn tham gia` (địa điểm phòng họp nội bộ, link Google Meet/Teams, lưu ý chuẩn bị): Bắt buộc, tối đa 2.000 ký tự.
+- **Khi chưa đủ điều kiện:** hồ sơ chưa có bài gửi -> `422 ERR-CASE-003` (`NO_SUBMISSION`); hồ sơ chỉ đọc -> `409 ERR-CASE-002`.
 - **Hành vi:** Lưu lịch hẹn (hoặc cập nhật lịch mới nếu đổi giờ), hiển thị ngay tại mục *Lịch hẹn và tiến trình* của Nhân viên, phát thông báo In-app + Email đầu ca và tự động đặt lịch nhắc trước buổi hẹn (mặc định vào đầu ca cùng ngày diễn ra lịch hẹn).
 
 ### `FR-PSY-06`: Lập & Cập nhật Kế hoạch Hỗ trợ Hai chiều
@@ -246,6 +247,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
   - `Cách chuyên viên / tổ chức sẽ hỗ trợ` (Bắt buộc, $\le 2.000$ ký tự).
   - `Ngày rà soát` (`YYYY-MM-DD`, Bắt buộc).
 - **Hành vi:** Khi lưu, cập nhật ngay trên màn hình Tiến trình của Nhân viên, mở biểu mẫu **Gửi cập nhật tiến trình (Check-in)** cho Nhân viên và kích hoạt theo dõi hạn rà soát trên Dashboard Tâm lý viên.
+- **Khi chưa đủ điều kiện:** hồ sơ chưa có lịch trao đổi -> `422 ERR-CASE-003` (`NO_APPOINTMENT`); hồ sơ chỉ đọc -> `409 ERR-CASE-002`. Mỗi hồ sơ có một kế hoạch, cập nhật là sửa tại chỗ.
 
 ### `FR-PSY-07`: Ghi chú Chuyên môn Bảo mật & Nhật ký Hồ sơ (Audit Log)
 - **Ghi chú chuyên môn:** Khung soạn thảo riêng tư của Tâm lý viên trên từng hồ sơ (lưu trữ mã hóa at-rest). **Tuyệt đối không hiển thị cho Nhân viên và không hiển thị cho Quản trị.**
@@ -265,6 +267,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 - Nhận từ Quản trị các `ERASURE_REQUEST` thuộc hồ sơ mình phụ trách. TLV thực hiện **xóa/ẩn danh toàn bộ dữ liệu định danh tâm lý** (tin nhắn chat, bài tự đánh giá, ghi chú chuyên môn, lời khuyên, lịch hẹn, kế hoạch, phiếu đánh giá).
 - **Ngoại lệ giữ lại bắt buộc cho ca SOS (`D25`, `erasure_legal_retention_months = 24`):** Nếu hồ sơ có `SOS_ESCALATION`, xóa sạch nội dung chat nhưng **bắt buộc giữ lại tối thiểu metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION` + kết quả `CONFIRMED_RISK`/`FALSE_POSITIVE` + các mốc thời gian liên hệ)** trong **24 tháng** để bảo vệ trách nhiệm pháp lý -> đóng yêu cầu trạng thái `PARTIALLY_RETAINED` (nếu không có ca SOS -> đóng `COMPLETED`).
 - Dữ liệu thống kê ẩn danh (`ANONYMIZED_STAT_EVENT`) được giữ nguyên. Ghi Audit Log đầy đủ (người thực hiện, thời điểm, loại dữ liệu đã xóa/giữ).
+- Kết quả `COMPLETED` hay `PARTIALLY_RETAINED` do hệ thống tự quyết theo việc hồ sơ có ca SOS hay không; Tâm lý viên chỉ xác nhận thực hiện, không chọn kết quả. Hạn xử lý mặc định 72 giờ kể từ khi Quản trị tạo yêu cầu.
 - Nếu TLV phụ trách đã nghỉ/vắng, Quản trị chuyển giao yêu cầu cho TLV dự phòng (nâng quyền theo `FR-ADM-01`).
 
 ---
@@ -317,7 +320,7 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 ### `FR-ADM-02`: Tiếp nhận & Theo dõi Yêu cầu Xóa sớm của Người nghỉ việc (D13)
 - Người đã nghỉ việc (tài khoản `DEACTIVATED`, hồ sơ `FROZEN_OFFBOARDED`) gửi yêu cầu xóa dữ liệu qua kênh được cấp (email trung tính tới địa chỉ hỗ trợ dữ liệu/HR); Quản trị tạo `ERASURE_REQUEST` (`RECEIVED`) — **không xem nội dung hồ sơ**.
-- Quản trị chuyển yêu cầu cho TLV thực hiện; theo dõi trạng thái `RECEIVED -> IN_PROGRESS -> COMPLETED` / `PARTIALLY_RETAINED` và hạn xử lý cấu hình được.
+- Quản trị chuyển yêu cầu cho TLV thực hiện; theo dõi trạng thái `RECEIVED -> IN_PROGRESS -> COMPLETED` / `PARTIALLY_RETAINED` và hạn xử lý (`erasure_due_hours`, mặc định **72 giờ**, cấu hình được; pháp chế xác nhận trước go-live). Tạo được yêu cầu cho mọi người đã nghỉ việc, kể cả người không có hồ sơ, để màn hình Quản trị không cho biết ai có hồ sơ tâm lý.
 - **Chính sách mặc định (`D25`):** Xóa/ẩn danh toàn bộ dữ liệu định danh tâm lý; **giữ lại tối thiểu metadata & biên bản xác nhận xử lý ca SOS (`SOS_ESCALATION`, không nội dung chat) trong `erasure_legal_retention_months = 24` tháng** (`PARTIALLY_RETAINED`), các dữ liệu tâm lý khác xóa sạch; luôn giữ nguyên `ANONYMIZED_STAT_EVENT`.
 
 ### `FR-ADM-03`: Quản trị Tài khoản Nhân sự & Gán cứng Tâm lý viên Phụ trách

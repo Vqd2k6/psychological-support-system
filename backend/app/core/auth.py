@@ -42,6 +42,10 @@ class Principal:
 class Authenticator(Protocol):
     async def authenticate(self, session_id: str) -> Principal | None: ...
 
+    async def is_active(self, session_id: str) -> bool:
+        """Phiên còn dùng được không, mà không gia hạn nó."""
+        ...
+
 
 session_scheme = APIKeyCookie(name=SESSION_COOKIE, scheme_name="SessionCookie", auto_error=False)
 csrf_scheme = APIKeyHeader(name=CSRF_HEADER, scheme_name="CsrfHeader", auto_error=False)

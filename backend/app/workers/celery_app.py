@@ -38,6 +38,17 @@ def create_celery() -> Celery:
                 "schedule": 60.0,
                 "options": {"expires": 55},
             },
+            # Email gom đầu ca và nhắc việc: task tự biết mốc gom nào đã qua.
+            "send-email-digest": {
+                "task": "send_email_digest",
+                "schedule": 60.0,
+                "options": {"expires": 55},
+            },
+            # Xóa dữ liệu của người nghỉ việc đã hết hạn lưu trữ.
+            "purge-offboarded": {
+                "task": "purge_offboarded",
+                "schedule": crontab(hour="2", minute="0"),
+            },
             "generate-signal-summaries": {
                 "task": "generate_signal_summaries",
                 "schedule": 60.0,

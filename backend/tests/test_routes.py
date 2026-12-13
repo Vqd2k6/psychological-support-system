@@ -15,19 +15,45 @@ from tests.spec import MILESTONES
 from tests.support import World, error_code
 
 # Chuyển trạng thái: lặp lại an toàn nên không cần Idempotency-Key.
-ACTIONS = {"commit", "deactivate", "reactivate", "unlock", "accept", "submit", "retract"}
+ACTIONS = {
+    "commit",
+    "deactivate",
+    "reactivate",
+    "unlock",
+    "accept",
+    "submit",
+    "retract",
+    "read",
+    "archive",
+    "dashboard-exports",
+    "execute",
+}
 # Tài nguyên của riêng người gọi: không tồn tại và không phải của mình cùng trả 403, nên ngay cả
 # vai trò được phép cũng nhận 403 với id ngẫu nhiên (các test riêng kiểm đúng chủ vẫn vào được).
 OWNED = {
+    ("POST", "/psychologist/erasure-requests/{reqId}/execute"),
     ("GET", "/psychologist/sos-escalations/{id}"),
     ("POST", "/psychologist/sos-escalations/{id}/accept"),
     ("GET", "/chat/sessions/{id}"),
     ("DELETE", "/chat/sessions/{id}"),
     ("POST", "/chat/sessions/{id}/retract"),
+    ("GET", "/psychologist/cases/{caseId}"),
+    ("GET", "/psychologist/cases/{caseId}/submissions/{subId}"),
+    ("POST", "/psychologist/cases/{caseId}/submissions/{subId}/read"),
+    ("POST", "/psychologist/cases/{caseId}/archive"),
 }
 # Danh sách cố định vài mục cho màn hình SOS, không phân trang. `/notifications` có phân trang
 # nhưng bọc thêm `unreadCount` nên không dùng PageEnvelope chung.
-UNPAGED = {"/public/sos-hotlines", "/me", "/notifications"}
+UNPAGED = {
+    "/public/sos-hotlines",
+    "/me",
+    "/notifications",
+    "/psychologist/dashboard",
+    "/employee/progress",
+    "/manager/scopes",
+    "/manager/dashboard/overview",
+    "/notifications/stream",
+}
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +89,7 @@ def test_every_route_declares_access_once(routes: list[APIRoute]) -> None:
 def test_paths_and_idempotency_follow_conventions(routes: list[APIRoute]) -> None:
     for route in routes:
         path = route.path
-        assert re.fullmatch(r"(/([a-z]+(-[a-z]+)*|\{[a-z]+\}))+", path), path
+        assert re.fullmatch(r"(/([a-z]+(-[a-z]+)*|\{[a-zA-Z]+\}))+", path), path
         needs_key = (
             "POST" in route.methods
             and not path.startswith("/auth/")
@@ -87,10 +113,12 @@ async def test_role_matrix(world: World, routes: list[APIRoute]) -> None:
     for route in routes:
         [access] = declared_access(route)
         [method] = route.methods
-        path = route.path.replace("{id}", str(uuid4())).replace("{key}", "khong-co")
+        path = route.path.replace("{key}", "khong-co")
+        path = re.sub(r"\{[a-zA-Z]+\}", str(uuid4()), path)
         guest = await world.anonymous().request(method, path)
         assert (guest.status_code == 401) == (access != PUBLIC), (method, path)
-        if access == PUBLIC:
+        # Luồng SSE không bao giờ kết thúc; quyền của người đã đăng nhập được kiểm ở test_stream.
+        if access == PUBLIC or route.path == "/notifications/stream":
             continue
         for role, user in users.items():
             client = await world.login_as(user)

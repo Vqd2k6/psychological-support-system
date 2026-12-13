@@ -1,8 +1,8 @@
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, or_, select
+from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -166,6 +166,16 @@ async def list_admin_notified(db: AsyncSession, page: PageQuery) -> Page[SosEsca
     return await fetch_page(db, query, page)
 
 
+async def sent_of_cases(db: AsyncSession, case_ids: Collection[UUID]) -> Sequence[SosEscalation]:
+    """Ca đã gửi cho Tâm lý viên, cũ nhất trước."""
+    query = (
+        select(SosEscalation)
+        .where(SosEscalation.case_id.in_(case_ids), SosEscalation.sent_at.is_not(None))
+        .order_by(SosEscalation.sent_at, SosEscalation.id)
+    )
+    return (await db.scalars(query)).all()
+
+
 async def has_unfinished_for(db: AsyncSession, psychologist_id: UUID) -> bool:
     found = await db.scalar(
         select(SosEscalation.id)
@@ -184,3 +194,37 @@ async def has_unfinished_for(db: AsyncSession, psychologist_id: UUID) -> bool:
 async def delete_escalation(db: AsyncSession, escalation: SosEscalation) -> None:
     await db.delete(escalation)
     await db.flush()
+
+
+def _records_of(employee_id: UUID | None, case_ids: Collection[UUID]) -> ColumnElement[bool]:
+    wanted: ColumnElement[bool] = SosEscalation.case_id.in_(case_ids)
+    if employee_id is not None:
+        wanted = or_(wanted, SosEscalation.employee_id == employee_id)
+    return wanted
+
+
+async def retain(
+    db: AsyncSession,
+    employee_id: UUID | None,
+    case_ids: Collection[UUID],
+    now: datetime,
+    months: int,
+) -> bool:
+    """Đặt hạn giữ cho biên bản ca chưa có hạn. Trả True khi có ít nhất một ca."""
+    wanted = _records_of(employee_id, case_ids)
+    await db.execute(
+        update(SosEscalation)
+        .where(wanted, SosEscalation.legal_retain_until.is_(None))
+        .values(legal_retain_until=now + func.make_interval(0, months))
+    )
+    return await db.scalar(select(SosEscalation.id).where(wanted).limit(1)) is not None
+
+
+async def employees_with_records(db: AsyncSession, employee_ids: Collection[UUID]) -> set[UUID]:
+    query = select(SosEscalation.employee_id).where(SosEscalation.employee_id.in_(employee_ids))
+    return {found for found in await db.scalars(query.distinct()) if found is not None}
+
+
+async def delete_expired_records(db: AsyncSession, now: datetime) -> int:
+    statement = delete(SosEscalation).where(SosEscalation.legal_retain_until <= now)
+    return len((await db.scalars(statement.returning(SosEscalation.id))).all())

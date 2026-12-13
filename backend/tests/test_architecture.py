@@ -11,12 +11,13 @@ from tests.spec import DOCS
 APP = Path(__file__).parents[1] / "app"
 # Các file lắp ráp ứng dụng được phép nhìn vào bên trong, mỗi file đúng một loại.
 COMPOSITION = {"app/main.py": "router", "app/models.py": "models"}
-# Ngoại lệ có tên: hồ sơ lâm sàng chỉ ba module đọc ghi tâm lý mới được mở (docs/10 mục 3).
+# Ngoại lệ có tên: hồ sơ lâm sàng chỉ các module đọc ghi tâm lý mới được mở (docs/10 mục 3).
 RESTRICTED = {
     "app.modules.cases.clinical": {
         "app.modules.safety",
         "app.modules.chat",
         "app.modules.assessment",
+        "app.modules.care",
     }
 }
 
@@ -64,7 +65,7 @@ def test_only_core_turns_errors_into_http() -> None:
 def test_error_catalogue_matches_docs() -> None:
     text = (DOCS / "07_Screen_Spec_Va_API_Contract.md").read_text()
     rows = re.findall(
-        r'^\| `(ERR-(?:AUTH|ADM|CHAT|SOS)-\d+)` \| `(\d+)` \|.*\*"(.+?)"\*', text, re.M
+        r'^\| `(ERR-(?:AUTH|ADM|CHAT|SOS|CASE|MGR|ERA)-\d+)` \| `(\d+)` \|.*\*"(.+?)"\*', text, re.M
     )
     documented = {code: (int(status), message) for code, status, message in rows}
     implemented = {

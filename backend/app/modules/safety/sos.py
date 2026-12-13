@@ -91,6 +91,23 @@ class OpenedSos:
 
 
 @dataclass(frozen=True, slots=True)
+class CaseSos:
+    """Một ca SOS nhìn từ hồ sơ."""
+
+    id: UUID
+    case_id: UUID
+    # Phiên chat hoặc bài đánh giá làm phát sinh ca.
+    subject_id: UUID | None
+    state: SosState
+    outcome: SosOutcome | None
+    sent_at: datetime
+
+    @property
+    def is_open(self) -> bool:
+        return self.state is not SosState.ACKNOWLEDGED
+
+
+@dataclass(frozen=True, slots=True)
 class TickResult:
     resolved: int = 0
     advanced: int = 0
@@ -556,9 +573,46 @@ class SosService:
 
     # ---- phần dành cho module khác ----
 
+    async def of_cases(self, db: AsyncSession, case_ids: Collection[UUID]) -> list[CaseSos]:
+        """Ca đã gửi trong các hồ sơ. Người gọi đã kiểm quyền trên hồ sơ."""
+        return [
+            CaseSos(
+                id=row.id,
+                case_id=row.case_id,
+                subject_id=row.session_id or row.assessment_id,
+                state=SosState(row.state),
+                outcome=SosOutcome(row.review_outcome) if row.review_outcome else None,
+                sent_at=row.sent_at,
+            )
+            for row in await repository.sent_of_cases(db, case_ids)
+            if row.case_id is not None and row.sent_at is not None
+        ]
+
     async def has_unfinished_for(self, db: AsyncSession, psychologist_id: UUID) -> bool:
         """Tâm lý viên còn ca chưa kết luận thì không được khóa tài khoản (D45)."""
         return await repository.has_unfinished_for(db, psychologist_id)
+
+    async def has_unfinished_of_employee(self, db: AsyncSession, employee_id: UUID) -> bool:
+        """Còn ca chưa kết luận thì chưa được xóa nội dung: Tâm lý viên còn cần đọc nó."""
+        return bool(await repository.of_employees_unfinished(db, [employee_id]))
+
+    async def retain_for_legal(
+        self,
+        db: AsyncSession,
+        employee_id: UUID | None,
+        case_ids: Collection[UUID],
+        months: int,
+    ) -> bool:
+        """Biên bản ca (không có nội dung) được giữ thêm `months` tháng (D25). True khi có ca."""
+        return await repository.retain(db, employee_id, case_ids, self._clock.now(), months)
+
+    async def employees_with_records(
+        self, db: AsyncSession, employee_ids: Collection[UUID]
+    ) -> set[UUID]:
+        return await repository.employees_with_records(db, employee_ids)
+
+    async def delete_expired_records(self, db: AsyncSession) -> int:
+        return await repository.delete_expired_records(db, self._clock.now())
 
     async def reroute(self, db: AsyncSession, employee_ids: Collection[UUID]) -> int:
         """Sau khi gán lại Tâm lý viên cho nhân viên (cùng transaction): ca chưa kết luận đi theo

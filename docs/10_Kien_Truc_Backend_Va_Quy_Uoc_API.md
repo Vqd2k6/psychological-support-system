@@ -294,6 +294,9 @@ Cột **Lặp lại**: `K` = cần `Idempotency-Key`; `S` = chuyển trạng th�
 - Chỉ ghi sự kiện đăng nhập của Tâm lý viên, Quản trị và Quản lý. **Không ghi của nhân viên**, vì giờ đăng nhập cho thấy ai đang dùng công cụ hỗ trợ tâm lý.
 - Metadata chỉ nhận các khóa đã khai báo cho từng sự kiện; sửa tài khoản chỉ ghi tên trường, không ghi giá trị.
 - Đóng băng hay chuyển giao hồ sơ ghi vào nhóm `CLINICAL`. Phản hồi của `deactivate` và `handovers` không cho biết ai có hồ sơ.
+- Sự kiện mới của Milestone 3:
+  - Nhóm `CLINICAL` (gắn `case_id`): `SUBMISSION_READ`, `ADVICE_SENT`, `EVALUATION_SAVED`, `APPOINTMENT_SET`, `PLAN_SAVED`, `PRIVATE_NOTES_UPDATED` (không ghi nội dung), `CASE_ARCHIVED`, `CHECKIN_SUBMITTED`, `ASSESSMENT_INVITED`, `ERASURE_EXECUTED` (metadata: kết quả).
+  - Nhóm `ADMINISTRATION`: `ERASURE_REQUESTED`, `ERASURE_REASSIGNED`, `DASHBOARD_VIEWED` và `DASHBOARD_EXPORTED` (metadata: phạm vi, kỳ, định dạng; để phát hiện quét liên tục).
 
 **Quản trị đầu tiên**
 - Tạo bằng lệnh `python -m app.cli create-admin --email ... --full-name ...` trên máy chủ. Lệnh tạo tài khoản `PENDING` và in mã mời ra màn hình. Không có tài khoản hay mật khẩu mặc định.

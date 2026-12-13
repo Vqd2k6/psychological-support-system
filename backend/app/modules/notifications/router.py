@@ -1,14 +1,16 @@
+from functools import partial
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import StreamingResponse
 
-from app.core.auth import Principal, require
+from app.core.auth import Authenticator, Principal, require
 from app.core.deps import DbSession
 from app.core.errors import error_responses
 from app.core.pagination import PageQuery
 from app.core.schemas import Envelope, PageMeta
-from app.modules.notifications import service
+from app.modules.notifications import service, stream
 from app.modules.notifications.schemas import (
     BatchResult,
     MarkBatchRead,
@@ -20,6 +22,30 @@ from app.modules.notifications.schemas import (
 
 router = APIRouter()
 CurrentUser = Annotated[Principal, Depends(require())]
+
+
+@router.get(
+    "/notifications/stream",
+    tags=["Notifications"],
+    operation_id="getNotificationsStream",
+    response_class=StreamingResponse,
+    responses=error_responses(401, 403),
+)
+async def stream_notifications(user: CurrentUser, request: Request) -> StreamingResponse:
+    # Không dùng DbSession: luồng mở lâu, chỉ giữ kết nối DB trong lúc đọc.
+    state = request.app.state
+    authenticator: Authenticator = state.authenticator
+    events = stream.events(
+        state.session_factory,
+        state.notification_bus,
+        user.user_id,
+        partial(authenticator.is_active, user.session_id),
+        state.settings.sse_heartbeat_seconds,
+    )
+    # Báo Nginx không gom bộ đệm; `no-store` do middleware thêm.
+    return StreamingResponse(
+        events, media_type="text/event-stream", headers={"X-Accel-Buffering": "no"}
+    )
 
 
 @router.get(

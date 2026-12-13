@@ -40,6 +40,20 @@ def decrypt_summary(cipher: Cipher, session: ChatSession) -> str | None:
     )
 
 
+async def shared_messages(db: AsyncSession, cipher: Cipher, session_id: UUID) -> list[SosMessage]:
+    """Toàn bộ phiên đã giải mã, cho Tâm lý viên đọc."""
+    return [
+        SosMessage(
+            id=m.id,
+            sender="EMPLOYEE" if m.sender == repository.EMPLOYEE else "AI",
+            content=decrypt_message(cipher, m),
+            triggered_sos=m.triggered_sos,
+            created_at=m.created_at,
+        )
+        for m in await repository.messages_of(db, session_id)
+    ]
+
+
 class ChatSubject:
     def __init__(self, cipher: Cipher) -> None:
         self._cipher = cipher
@@ -50,16 +64,7 @@ class ChatSubject:
         session = await repository.get_session(db, ref.subject_id)
         if session is None:
             return SosContent([], [], None)
-        messages = [
-            SosMessage(
-                id=m.id,
-                sender="EMPLOYEE" if m.sender == repository.EMPLOYEE else "AI",
-                content=decrypt_message(self._cipher, m),
-                triggered_sos=m.triggered_sos,
-                created_at=m.created_at,
-            )
-            for m in await repository.messages_of(db, session.id)
-        ]
+        messages = await shared_messages(db, self._cipher, session.id)
         return SosContent(messages, [], decrypt_summary(self._cipher, session))
 
     async def mark_escalated(self, db: AsyncSession, ref: SosRef) -> None:

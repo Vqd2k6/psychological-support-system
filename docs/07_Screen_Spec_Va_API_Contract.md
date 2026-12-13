@@ -76,7 +76,7 @@ flowchart TD
 | `SCR-PSY-02` | `/psychologist/cases/:caseId` | Header hiển thị tên NV, phòng ban, mã hồ sơ đợt hiện tại, **Thông tin liên hệ trực tiếp (Email công ty, SĐT, Email riêng)** nổi bật khi ca nặng/SOS; nút *"Cấp lại mã mời"* (nếu `PENDING`), *"Mời làm bài Tự đánh giá"*; các khối: Phiên chat & Bài đánh giá thuộc đợt này, **Lời khuyên & Nhắn nhủ**, Lịch trao đổi, Kế hoạch 2 chiều, Check-in, Ghi chú chuyên môn bảo mật, Nhật ký hồ sơ (Audit Log), nút **"Lưu trữ hồ sơ (Đóng cứng)"**; Tab/Drawer **"Tiền sử các hồ sơ đợt trước (Chỉ đọc)"**. | Hồ sơ `ARCHIVED` hoặc `FROZEN_OFFBOARDED` chuyển toàn bộ form sang chế độ **Chỉ đọc (Read-only)**; nút *"Lưu trữ hồ sơ"* bị khóa hoặc cảnh báo nếu chưa có ít nhất 1 Phiếu Đánh giá chuẩn hóa. |
 | `SCR-PSY-03` | `/psychologist/cases/:caseId/submissions/:id` | Xem toàn văn Phiên chat AI (highlight tin nhắn kích hoạt Nhóm 1) + khung **AI Signal Summary** (kèm miễn trừ) HOẶC Báo cáo 2 câu mở + 12 câu trắc nghiệm (hiển thị số câu *"Chưa sẵn sàng trả lời"*); nút **"Đánh dấu đã đọc"**; với phiên `SOS_ESCALATED`, nút **"Tiếp nhận"** (dừng đồng hồ leo thang, D32) và khối bắt buộc **"Xác nhận kiểm tra SOS"** (`CONFIRMED_RISK` vs. `FALSE_POSITIVE`). | Khi TLV dự phòng mở ca SOS định tuyến: chỉ xem được đúng phiên chat này + thông tin SĐT/Email liên hệ + nút Tiếp nhận & Xác nhận SOS (không thấy tab tiền sử/ghi chú khác). |
 | `SCR-PSY-04` | *(Tích hợp trên `SCR-PSY-02` / Modal)* | Biểu mẫu **Phiếu Đánh giá chuẩn hóa** (9 Nhóm vấn đề multi-select, 5 Mức độ `L1`–`L5`, 5 Trạng thái tiến triển — không có ô văn bản tự do đồng bộ lên Dashboard) kèm lịch sử các đợt đánh giá trong hồ sơ; Biểu mẫu gửi **Lời khuyên & Nhắn nhủ**; Biểu mẫu **Đặt lịch trao đổi** (giờ VN tương lai) & **Kế hoạch hỗ trợ 2 chiều**. | Validate ngày lịch hẹn $> \text{now()}$; validate chọn ít nhất 1 Nhóm vấn đề trước khi lưu Phiếu đánh giá. |
-| `SCR-PSY-05` | `/psychologist/erasure-requests` | Danh sách `ERASURE_REQUEST` được Quản trị chuyển sang; nút **"Thực hiện xóa/ẩn danh dữ liệu định danh"** (kèm xác nhận 2 bước & tùy chọn `PARTIALLY_RETAINED` nếu có xác nhận pháp chế). | Chỉ hiển thị yêu cầu thuộc hồ sơ mình phụ trách (hoặc đã được Quản trị chuyển giao). |
+| `SCR-PSY-05` | `/psychologist/erasure-requests` | Danh sách `ERASURE_REQUEST` được Quản trị chuyển sang; nút **"Thực hiện xóa/ẩn danh dữ liệu định danh"** (kèm xác nhận 2 bước). Kết quả tự động: hồ sơ có ca SOS -> `PARTIALLY_RETAINED` (giữ metadata 24 tháng, D25), không có -> `COMPLETED`; Tâm lý viên không chọn kết quả. | Chỉ hiển thị yêu cầu thuộc hồ sơ mình phụ trách (hoặc đã được Quản trị chuyển giao). |
 
 ### 2.4. Nhóm Cổng Quản lý (`SCR-MGR`)
 
@@ -93,7 +93,7 @@ flowchart TD
 | `SCR-ADM-02` | `/admin/users` | Bảng quản trị nhân sự; nút **Tạo tài khoản lẻ**; nút **Import CSV/Excel** (tải file mẫu -> upload -> bảng xem trước kiểm lỗi từng dòng -> xác nhận); nút **Chuyển giao TLV chính/dự phòng** (lẻ hoặc hàng loạt); nút **Đánh dấu TLV vắng mặt (`is_absent`)**; nút **Khóa tài khoản (Offboarding)**; nút **Mở lại tài khoản** (D35); nút **Gỡ khóa đăng nhập**; nút **Cấp lại mã mời**. | Chặn chọn trùng TLV chính & dự phòng; chọn đúng một vai trò (D33); chặn khóa TLV khi còn nhân sự phụ trách (chính hoặc dự phòng); không hiển thị người vừa khóa có hồ sơ tâm lý hay không. |
 | `SCR-ADM-03` | `/admin/departments` | Quản lý **Phòng ban** & **Khối (`DEPARTMENT_GROUP`)**; gán/chỉnh sửa **`MANAGER_SCOPE`** (phòng ban, Khối hoặc toàn công ty, D34) cho các tài khoản `MANAGER`. | Chặn xóa phòng ban đang có nhân sự Active; một phòng ban thuộc tối đa 1 Khối. |
 | `SCR-ADM-04` | `/admin/erasure-requests` | Tạo mới `ERASURE_REQUEST` khi nhận email yêu cầu từ người nghỉ việc, gán sang TLV thực hiện và theo dõi tiến độ (`RECEIVED` → `IN_PROGRESS` → `COMPLETED`/`PARTIALLY_RETAINED`). | Không có nút hay liên kết mở xem nội dung hồ sơ nhân viên. |
-| `SCR-ADM-05` | `/admin/config` & `/admin/audit-logs` | 5 tab cấu hình động: (1) Danh sách từ cấm 5 nhóm (cảnh báo 2 bước, gửi `confirmed: true`, nếu tắt/sửa Nhóm 1 — `ERR-ADM-011`), (2) Câu hỏi gợi ý AI, (3) 46 Câu luận quẻ, (4) Đường dây nóng SOS, (5) Thông số vận hành (`working_hours` T2–T6 08:00–12:00 & 13:30–17:30, lịch gửi Email 08:00/13:30, hạn mức AI *Dear Little Me* 3/ngày, chống spam *Khu vườn bí mật* 3 hoa/10 lời đáp, khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h, thời gian leo thang SOS X=30p, `sos_ai_confirm_timeout_action=SEND_TO_PSYCHOLOGIST`, ngưỡng `k >= 5`, Offboarding 12 tháng, giữ metadata SOS `erasure_legal_retention_months=24`, giới hạn 50 lượt chat AI); trang tra cứu Audit Log (chỉ đọc; không có sự kiện tâm lý). | Validate `k >= 5`; mọi thay đổi cấu hình tự động ghi Audit Log. |
+| `SCR-ADM-05` | `/admin/config` & `/admin/audit-logs` | 5 tab cấu hình động: (1) Danh sách từ cấm 5 nhóm (cảnh báo 2 bước, gửi `confirmed: true`, nếu tắt/sửa Nhóm 1 — `ERR-ADM-011`), (2) Câu hỏi gợi ý AI, (3) 46 Câu luận quẻ, (4) Đường dây nóng SOS, (5) Thông số vận hành (`working_hours` T2–T6 08:00–12:00 & 13:30–17:30, lịch gửi Email 08:00/13:30, hạn mức AI *Dear Little Me* 3/ngày, chống spam *Khu vườn bí mật* 3 hoa/10 lời đáp, khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h, thời gian leo thang SOS X=30p, `sos_ai_confirm_timeout_action=SEND_TO_PSYCHOLOGIST`, ngưỡng `k >= 5`, Offboarding 12 tháng, giữ metadata SOS `erasure_legal_retention_months=24`, hạn xử lý yêu cầu xóa sớm `erasure_due_hours=72`, giới hạn 50 lượt chat AI); trang tra cứu Audit Log (chỉ đọc; không có sự kiện tâm lý). | Validate `k >= 5`; mọi thay đổi cấu hình tự động ghi Audit Log. |
 
 ---
 
@@ -122,7 +122,7 @@ flowchart TD
 | `PATCH` | `/api/v1/me/contact` | `EMPLOYEE` | Cập nhật `{ phoneNumber, personalEmail }` phục vụ liên lạc khẩn ca nặng (D17). |
 | `PUT` | `/api/v1/me/password` | `Authenticated` | Đổi mật khẩu `{ currentPassword, newPassword }` & hủy phiên các thiết bị khác. |
 | `GET` | `/api/v1/notifications` | Authenticated | Danh sách thông báo In-app + số lượng chưa đọc. |
-| `GET` | `/api/v1/notifications/stream` | `Authenticated` | SSE đẩy thông báo In-app real-time. |
+| `GET` | `/api/v1/notifications/stream` | `Authenticated` | SSE (`EventSource`) đẩy thông báo In-app real-time: `unread_count` `{unreadCount}` ngay khi kết nối và mỗi khi số chưa đọc đổi; `notification` `{notification, unreadCount}` khi có thông báo mới. Comment `: ping` mỗi 25 giây. Không hỗ trợ `Last-Event-ID`: kết nối lại thì tải lại `GET /notifications`. |
 | `PATCH` | `/api/v1/notifications/:id` | `Authenticated` | Đánh dấu đã đọc một thông báo `{ isRead: true }`. |
 | `PATCH` | `/api/v1/notifications/batch` | `Authenticated` | Đánh dấu đã đọc nhiều thông báo `{ isRead: true, ids? }`; bỏ trống `ids` là tất cả. |
 
@@ -140,37 +140,38 @@ flowchart TD
 | `POST` | `/api/v1/chat/sessions/:id/retract` | `EMPLOYEE` | Thu hồi phiên `SUBMITTED -> PRIVATE`: gỡ khỏi hồ sơ, xóa tóm tắt, xóa thông báo chưa đọc và sự kiện thống kê `CHAT_SUBMITTED` gần nhất của nhân viên (hồ sơ rỗng vẫn giữ ở `PENDING_REVIEW`). Chặn `409 ERR-CHAT-004` nếu `reviewed_at != null` hoặc phiên là `SOS_PENDING_CONFIRM`/`SOS_ESCALATED`. |
 | `PUT` | `/api/v1/assessments/open-answers/:position` | `EMPLOYEE` | `position` = `1`\|`2`. Gọi khi nhân viên rời ô nhập câu mở. Body `{ answer }`. Không dính Nhóm 1: **không lưu gì**, trả `{ sosTriggered: false }`. Dính: lưu **nháp mã hóa**, trả `{ sosTriggered: true, sos: { state, message, hotlines, responseNotice } }`, chạy xác nhận ngữ cảnh ở nền (`D40`). |
 | `POST` | `/api/v1/assessments` | `EMPLOYEE` | Nộp bài Tự đánh giá 2 câu mở + 12 câu trắc nghiệm (`Idempotency-Key`). Có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó, không tạo ca trùng; câu đã kích hoạt SOS được giữ riêng dù nhân viên sửa lại. Câu mở dính Nhóm 1 lúc nộp cũng chạy SOS 2 bước. |
-| `GET` | `/api/v1/employee/progress` | `EMPLOYEE` | Trả về hồ sơ đợt hiện tại (trạng thái phiên gửi, **Lời khuyên & Nhắn nhủ**, Lịch hẹn, Kế hoạch, Check-in) + danh sách rút gọn hồ sơ đợt cũ (chỉ đọc). **Tuyệt đối không trả `private_notes_encrypted` hay `PSYCHOLOGIST_EVALUATION`.** |
-| `POST` | `/api/v1/employee/plans/:planId/checkins` | `EMPLOYEE` | Gửi cập nhật tiến trình `{ progressNote, barriersNote }` (chặn nếu hồ sơ đã `ARCHIVED`/`FROZEN`). |
+| `GET` | `/api/v1/employee/progress` | `EMPLOYEE` | `{ current, previous[] }`: `current` là hồ sơ đang mở (hoặc đợt cũ chọn bằng `?caseId=`, chỉ đọc) gồm trạng thái các bài đã gửi (*Đang chờ tiếp nhận* / *Tâm lý viên đã đọc*), **Lời khuyên & Nhắn nhủ**, Lịch hẹn, Kế hoạch, Check-in và `canCheckin`; `previous` là danh sách rút gọn các đợt khác. **Tuyệt đối không trả ghi chú chuyên môn, phiếu đánh giá hay thông tin ca SOS** (schema `CaseProgress` cấm trường lạ). |
+| `POST` | `/api/v1/employee/plans/:planId/checkins` | `EMPLOYEE` | Gửi cập nhật tiến trình `{ progressNote, barriersNote? }` -> `201 Checkin`. Kế hoạch không phải của mình -> `403`; hồ sơ chỉ đọc -> `409 ERR-CASE-002`. Thông báo cho Tâm lý viên (email gom đầu ca). |
 
 #### C. Cổng Tâm lý viên (`PSY`)
 | Method | Endpoint | Roles | Mô tả & Ràng buộc Bảo mật |
 |---|---|---|---|
-| `GET` | `/api/v1/psychologist/dashboard` | `PSYCHOLOGIST` | KPI 4 thẻ, banner SOS chưa xác nhận, danh sách hồ sơ đang mở (chỉ NV mình là TLV chính) & danh sách **"Ca SOS được định tuyến"** (vai trò TLV dự phòng). |
-| `GET` | `/api/v1/psychologist/cases` | `PSYCHOLOGIST` | Lọc hồ sơ theo tab (`active`, `plans`, `archived`, `frozen`) & tìm kiếm. |
-| `GET` | `/api/v1/psychologist/cases/:caseId` | `PSYCHOLOGIST` | Chi tiết hồ sơ độc lập kèm **SĐT/Email liên hệ khẩn**, các phiên chat/bài đánh giá đợt này, lời khuyên, lịch hẹn, kế hoạch, check-in, ghi chú chuyên môn, Audit Log và danh sách link **Tiền sử hồ sơ đợt cũ (chỉ đọc)**. *(403 nếu không phải TLV chính — TLV dự phòng dùng endpoint SOS riêng bên dưới).* |
+| `GET` | `/api/v1/psychologist/dashboard` | `PSYCHOLOGIST` | `{ kpis{pendingSubmissions, pendingSos, activePlans, plansDue, archivedCases}, sosBanner[], routedSos[] }`: 4 thẻ KPI (chỉ NV mình là TLV chính), banner SOS chưa kết luận và **"Ca SOS được định tuyến"** (vai TLV dự phòng). Danh sách hồ sơ theo tab lấy qua `/psychologist/cases`. |
+| `GET` | `/api/v1/psychologist/cases` | `PSYCHOLOGIST` | Lọc `?tab=ACTIVE\|PLANS\|ARCHIVED\|FROZEN` & tìm `q` (tên/email). Mỗi dòng: mã hồ sơ, trạng thái, nhân viên, số bài chờ đọc, có ca SOS mở, kế hoạch (`reviewDate`, nhãn `OVERDUE`/`DUE_TODAY`/`ON_TRACK` theo giờ VN, số check-in). |
+| `GET` | `/api/v1/psychologist/cases/:caseId` | `PSYCHOLOGIST` | Chi tiết hồ sơ độc lập kèm **SĐT/Email liên hệ khẩn**, danh sách tóm tắt các phiên chat/bài đánh giá đợt này, lời khuyên, phiếu đánh giá, lịch hẹn, kế hoạch, check-in, ghi chú chuyên môn, Nhật ký hồ sơ (audit CLINICAL, không nội dung) và danh sách **Tiền sử hồ sơ đợt cũ** (mở bằng chính endpoint này, `readOnly`). *(403 nếu không phải TLV chính, giống hệt khi hồ sơ không tồn tại — TLV dự phòng dùng endpoint SOS riêng bên dưới).* |
 | `GET` | `/api/v1/psychologist/sos-escalations` | `PSYCHOLOGIST` | Danh sách ca SOS của mình (kéo từ M3 lên M2): TLV chính từ lúc ca được gửi; TLV dự phòng chỉ từ lúc leo thang tới mình cho tới khi ca có kết luận. Lọc `?status=OPEN\|ACKNOWLEDGED`. |
 | `GET` | `/api/v1/psychologist/sos-escalations/:id` | `PSYCHOLOGIST` | Xem **duy nhất ca SOS được định tuyến** (tin nhắn hoặc câu mở, tóm tắt, mốc thời gian) + SĐT/Email liên hệ khẩn của NV đó. Chỉ xem thì **không** dừng đồng hồ. Người không được định tuyến (kể cả ca không tồn tại) nhận cùng một `403`. |
 | `POST` | `/api/v1/psychologist/sos-escalations/:id/accept` | `PSYCHOLOGIST` | **Tiếp nhận** ca: dừng đồng hồ leo thang, banner đỏ vẫn giữ (`D32`). Gọi lại bởi cùng người an toàn; người khác đã tiếp nhận -> `409 ERR-SOS-001`. |
 | `PUT` | `/api/v1/psychologist/sos-escalations/:id/outcome` | `PSYCHOLOGIST` | Body: `{ outcome: "CONFIRMED_RISK" \| "FALSE_POSITIVE" }`. **Bao hàm tiếp nhận**: nếu người khác đã tiếp nhận -> `409 ERR-SOS-001`; đã kết luận khác -> `409 ERR-SOS-002`; gọi lại cùng kết luận an toàn. Tắt banner đỏ; nếu `FALSE_POSITIVE` -> loại trừ khỏi số liệu SOS Dashboard Quản lý (D19). |
-| `POST` | `/api/v1/psychologist/cases/:caseId/submissions/:subId/read` | `PSYCHOLOGIST` | Đánh dấu đã đọc phiên chat / bài tự đánh giá -> khóa quyền thu hồi của nhân viên. |
-| `POST` | `/api/v1/psychologist/cases/:caseId/advice` | `PSYCHOLOGIST` | Gửi **Lời khuyên & Nhắn nhủ một chiều** `{ content }` cho nhân viên (D17). |
-| `POST` | `/api/v1/psychologist/cases/:caseId/evaluations` | `PSYCHOLOGIST` | Lưu **Phiếu Đánh giá chuẩn hóa** `{ issueCategoryCodes[], severityLevel, progressStatus, sources[] }` (Zero Free-text) -> đồng bộ `ANONYMIZED_STAT_EVENT`. |
-| `PUT` | `/api/v1/psychologist/cases/:caseId/appointment` | `PSYCHOLOGIST` | Đặt/cập nhật lịch hẹn `{ scheduledAt, details }` (validate `scheduledAt > now()`). |
-| `PUT` | `/api/v1/psychologist/cases/:caseId/plan` | `PSYCHOLOGIST` | Lập/cập nhật Kế hoạch 2 chiều `{ goal, employeeActions, specialistSupport, reviewDate }`. |
-| `PUT` | `/api/v1/psychologist/cases/:caseId/notes` | `PSYCHOLOGIST` | Lưu Ghi chú chuyên môn bảo mật (mã hóa AES-256). |
-| `POST` | `/api/v1/psychologist/cases/:caseId/archive` | `PSYCHOLOGIST` | Lưu trữ **đóng cứng vĩnh viễn** hồ sơ (chặn `422 ERR-CASE-001` nếu chưa có $\ge 1$ Phiếu Đánh giá chuẩn hóa; D18). |
-| `POST` | `/api/v1/psychologist/employees/:id/assessment-invitations` | `PSYCHOLOGIST` | Gửi lời mời làm bài Tự đánh giá chủ động (kèm `reasonForContact`). |
+| `GET` | `/api/v1/psychologist/cases/:caseId/submissions/:subId` | `PSYCHOLOGIST` | Toàn văn một phiên chat (tin nhắn, đánh dấu tin Nhóm 1, tóm tắt tín hiệu AI) hoặc bài tự đánh giá (câu mở, 12 lựa chọn, số câu *"Chưa sẵn sàng"*), kèm ca SOS nếu có. Chỉ xem: không đánh dấu đã đọc, không dừng đồng hồ SOS. Bài đã thu hồi hoặc không thuộc hồ sơ -> `403`. |
+| `POST` | `/api/v1/psychologist/cases/:caseId/submissions/:subId/read` | `PSYCHOLOGIST` | Đánh dấu đã đọc phiên chat / bài tự đánh giá -> khóa quyền thu hồi của nhân viên; lần đọc đầu chuyển hồ sơ `PENDING_REVIEW` -> `REVIEWED`. Gọi lại trả thời điểm cũ. |
+| `POST` | `/api/v1/psychologist/cases/:caseId/advice` | `PSYCHOLOGIST` | Gửi **Lời khuyên & Nhắn nhủ một chiều** `{ content }` cho nhân viên (D17) -> `201 Advice`. |
+| `POST` | `/api/v1/psychologist/cases/:caseId/evaluations` | `PSYCHOLOGIST` | Lưu **Phiếu Đánh giá chuẩn hóa** `{ issueCategoryCodes[], severityLevel, progressStatus, sources[] }` (`sources` thuộc `CHAT`/`ASSESSMENT`/`MEETING`/`CHECKIN`; Zero Free-text) -> `201 Evaluation`, đồng bộ `ANONYMIZED_STAT_EVENT`. |
+| `PUT` | `/api/v1/psychologist/cases/:caseId/appointment` | `PSYCHOLOGIST` | Đặt/cập nhật lịch hẹn `{ scheduledAt, details }` (`scheduledAt > now()`, sai thì `422` `IN_THE_PAST`). Chưa có bài gửi -> `422 ERR-CASE-003` (`NO_SUBMISSION`). Hồ sơ chuyển `SCHEDULED`. |
+| `PUT` | `/api/v1/psychologist/cases/:caseId/plan` | `PSYCHOLOGIST` | Lập/cập nhật Kế hoạch 2 chiều `{ goal, employeeActions, specialistSupport, reviewDate }` (mỗi hồ sơ một kế hoạch). Chưa có lịch hẹn -> `422 ERR-CASE-003` (`NO_APPOINTMENT`). Hồ sơ chuyển `PLAN_ACTIVE`. |
+| `PUT` | `/api/v1/psychologist/cases/:caseId/notes` | `PSYCHOLOGIST` | Lưu Ghi chú chuyên môn bảo mật (mã hóa AES-256; chuỗi rỗng là xóa trắng; audit không ghi nội dung). |
+| `POST` | `/api/v1/psychologist/cases/:caseId/archive` | `PSYCHOLOGIST` | Lưu trữ **đóng cứng vĩnh viễn** hồ sơ (chặn `422 ERR-CASE-001` nếu chưa có $\ge 1$ Phiếu Đánh giá chuẩn hóa; D18). Gọi lại trên hồ sơ đã lưu trữ trả `200`; hồ sơ đóng băng -> `409 ERR-CASE-002`. |
+| `POST` | `/api/v1/psychologist/employees/:id/assessment-invitations` | `PSYCHOLOGIST` | Gửi lời mời làm bài Tự đánh giá chủ động (kèm `reasonForContact`, lưu mã hóa trên hồ sơ đang mở hoặc hồ sơ mới) -> `201 {caseId, invitedAt}`. Nhân viên không `ACTIVE` -> `409 ERR-CASE-004`. |
 | `POST` | `/api/v1/psychologist/employees/:id/invitations` | `PSYCHOLOGIST` | Cấp lại mã mời 72h nếu NV `PENDING`; chỉ TLV chính của nhân viên đó. |
-| `GET` | `/api/v1/psychologist/erasure-requests` | `PSYCHOLOGIST` | Yêu cầu xóa sớm được giao cho mình. |
-| `POST` | `/api/v1/psychologist/erasure-requests/:reqId/execute` | `PSYCHOLOGIST` | Thực thi xóa/ẩn danh toàn bộ dữ liệu định danh cho người nghỉ việc (`COMPLETED` hoặc `PARTIALLY_RETAINED`, D13). |
+| `GET` | `/api/v1/psychologist/erasure-requests` | `PSYCHOLOGIST` | Yêu cầu xóa sớm được giao cho mình (tên người yêu cầu, hạn `dueAt`, quá hạn, `hasSosRecords`). |
+| `POST` | `/api/v1/psychologist/erasure-requests/:reqId/execute` | `PSYCHOLOGIST` | Thực thi xóa/ẩn danh toàn bộ dữ liệu định danh cho người nghỉ việc. Kết quả **tự động**: có ca SOS -> `PARTIALLY_RETAINED` (giữ metadata 24 tháng, D25), không có -> `COMPLETED`; TLV không chọn. Đã hoàn tất -> `409 ERR-ERA-001`; người đó đã được mở lại tài khoản -> `409 ERR-ERA-002`; còn ca SOS chưa kết luận -> `409 ERR-ERA-003`. |
 
 #### D. Cổng Quản lý — Dashboard Ẩn danh (`MGR`)
 | Method | Endpoint | Roles | Mô tả & Ràng buộc Tường lửa |
 |---|---|---|---|
-| `GET` | `/api/v1/manager/scopes` | `MANAGER` | Lấy danh sách Phòng ban / Khối thuộc `MANAGER_SCOPE` của người xem. |
-| `GET` | `/api/v1/manager/dashboard/overview` | `MANAGER` | Query: `periodType` (`WEEK\|MONTH\|QUARTER\|CUSTOM`), `from`, `to`, `scopeType` (`COMPANY\|GROUP\|DEPARTMENT`), `scopeId`. **Kiểm tra cứng:** chặn `WEEK`/`CUSTOM` khi lọc `GROUP`/`DEPARTMENT`; không nhận tham số `psychologistId`; áp dụng **k-anonymity từng ô ($\ge k$) + ẩn bù**; lấy **Phiếu đánh giá mới nhất/hồ sơ**; loại `FALSE_POSITIVE` khỏi SOS; **Zero Free-text & Zero PII**. |
-| `POST` | `/api/v1/manager/dashboard-exports` | `MANAGER` | Body: `{ format: "PDF" \| "CSV", ...filters }`. Trả tệp đã ẩn danh hóa & ẩn bù giống hệt màn hình; ghi Audit Log. |
+| `GET` | `/api/v1/manager/scopes` | `MANAGER` | `{ company, groups[], departments[] }`: các lựa chọn phạm vi theo `MANAGER_SCOPE` của người xem (phòng ban gồm cả phòng thuộc Khối được gán). |
+| `GET` | `/api/v1/manager/dashboard/overview` | `MANAGER` | Query: `periodType` (`WEEK\|MONTH\|QUARTER\|CUSTOM`), `from`, `to`, `scopeType` (`COMPANY\|GROUP\|DEPARTMENT`), `scopeId`. **Kiểm tra cứng:** chặn `WEEK`/`CUSTOM` khi lọc `GROUP`/`DEPARTMENT`; không nhận tham số `psychologistId`; áp dụng **k-anonymity từng ô ($\ge k$) + ẩn bù**; lấy **Phiếu đánh giá mới nhất/hồ sơ**; loại `FALSE_POSITIVE` khỏi SOS; **Zero Free-text & Zero PII**. Phản hồi gồm `summary`, `issueCategoryDistribution`, `severityDistributionLatestPerCase`, `progressDistributionLatestPerCase`, `wellness`, `comparison` (chỉ phạm vi `COMPANY`). Đường xu hướng: gọi lại cho từng kỳ lịch. `activePlans` là số kế hoạch **được lập lần đầu trong kỳ** (thống kê ẩn danh chỉ có sự kiện phát sinh, không biết kế hoạch còn đang chạy). Số đếm bị che theo số nhân viên duy nhất đứng sau nó, nên tổng số phiên từ 5 trở lên vẫn hiện `<5` khi chỉ dưới 5 người tạo ra. |
+| `POST` | `/api/v1/manager/dashboard-exports` | `MANAGER` | Body: `{ format: "PDF" \| "CSV", ...filters }`. Trả tệp ngay (`text/csv` hoặc `application/pdf`) đã ẩn danh hóa & ẩn bù giống hệt màn hình; lỗi lọc như overview; ghi Audit Log. |
 
 #### E. Cổng Quản trị (`ADM`)
 | Method | Endpoint | Roles | Mô tả & Ràng buộc Tường lửa |
@@ -191,8 +192,8 @@ flowchart TD
 | `PATCH` | `/api/v1/admin/departments/:id` | `ADMIN` | Sửa, gán Khối hoặc vô hiệu hóa Phòng ban. |
 | `GET/POST` | `/api/v1/admin/department-groups` | `ADMIN` | Danh sách / tạo Khối (`DEPARTMENT_GROUP`). |
 | `PATCH` | `/api/v1/admin/department-groups/:id` | `ADMIN` | Sửa hoặc vô hiệu hóa Khối. |
-| `GET/POST` | `/api/v1/admin/erasure-requests` | `ADMIN` | Tạo mới & theo dõi trạng thái `ERASURE_REQUEST` (không xem nội dung hồ sơ). |
-| `PATCH` | `/api/v1/admin/erasure-requests/:id` | `ADMIN` | Đổi TLV thực hiện yêu cầu. |
+| `GET/POST` | `/api/v1/admin/erasure-requests` | `ADMIN` | Tạo mới `{ userId, assignedPsychologistId }` & theo dõi trạng thái `ERASURE_REQUEST` (`dueAt` = lúc tạo + `erasure_due_hours`, mặc định 72 giờ). Tạo được với mọi người đã nghỉ việc, kể cả người không có hồ sơ, nên phản hồi không lộ ai có hồ sơ tâm lý. Người chưa `DEACTIVATED` hoặc đã có yêu cầu chưa xong -> `409 ERR-ERA-002`. |
+| `PATCH` | `/api/v1/admin/erasure-requests/:id` | `ADMIN` | Đổi TLV thực hiện yêu cầu (không đổi hạn). Đã hoàn tất -> `409 ERR-ERA-001`. |
 | `GET` | `/api/v1/admin/system-configs` | `ADMIN` | Danh sách tham số vận hành. |
 | `PUT` | `/api/v1/admin/system-configs/:key` | `ADMIN` | Thay giá trị một tham số. Validate theo từng key, VD `k >= 5`. |
 | `GET/POST` | `/api/v1/admin/sos-hotlines` | `ADMIN` | Danh sách / thêm đường dây nóng SOS. |
@@ -232,7 +233,7 @@ flowchart TD
 ```json
 {
   "data": {
-    "scope": { "type": "GROUP", "id": "grp-tech", "name": "Khối Công nghệ", "activeEmployees": 64 },
+    "scope": { "type": "GROUP", "id": "6f1c2a7e-3b9d-4e15-9a1c-2d7f0b8e4c11", "name": "Khối Công nghệ", "activeEmployees": 64 },
     "period": { "type": "MONTH", "from": "2026-11-01", "to": "2026-11-30" },
     "kThreshold": 5,
     "summary": {
@@ -241,18 +242,32 @@ flowchart TD
       "totalAiSessions": 49,
       "submittedChatSessions": 14,
       "confirmedSosSessions": "<5",
-      "structuredAssessments": 11
+      "structuredAssessments": 11,
+      "uniqueSubmitters": 17,
+      "submissionRatePercent": null,
+      "activePlans": 6
     },
+    "issueCategoryDistribution": [
+      { "code": "WORKLOAD", "count": 9, "suppressed": false, "reason": null },
+      { "code": "FATIGUE_HEALTH", "count": "<5", "suppressed": true, "reason": "BELOW_K_THRESHOLD" }
+    ],
     "severityDistributionLatestPerCase": [
-      { "level": "L1_STABLE", "count": 6, "suppressed": false },
-      { "level": "L2_MILD", "count": 8, "suppressed": false },
-      { "level": "L3_MODERATE", "count": "<5", "suppressed": true, "reason": "BELOW_K_THRESHOLD" },
-      { "level": "L4_HIGH", "count": "<5", "suppressed": true, "reason": "COMPLEMENTARY_SUPPRESSION" },
-      { "level": "L5_CRITICAL", "count": 0, "suppressed": false }
-    ]
+      { "code": "L1_STABLE", "count": 6, "suppressed": false, "reason": null },
+      { "code": "L2_MILD", "count": 8, "suppressed": false, "reason": null },
+      { "code": "L3_MODERATE", "count": "<5", "suppressed": true, "reason": "BELOW_K_THRESHOLD" },
+      { "code": "L4_HIGH", "count": "Ẩn bảo mật", "suppressed": true, "reason": "COMPLEMENTARY_SUPPRESSION" },
+      { "code": "L5_CRITICAL", "count": 0, "suppressed": false, "reason": null }
+    ],
+    "progressDistributionLatestPerCase": [
+      { "code": "IMPROVING", "count": 7, "suppressed": false, "reason": null }
+    ],
+    "wellness": { "relaxCompleted": 31, "gamesPlayed": 58 },
+    "comparison": null
   }
 }
 ```
+Ô dưới ngưỡng k hiện `"<5"`; ô ẩn bù hiện `"Ẩn bảo mật"` vì giá trị thật có thể từ k trở lên. Tỷ lệ là `null` khi tử số hoặc mẫu số bị ẩn. `comparison` chỉ có ở phạm vi `COMPANY`.
+
 
 #### 2. Sự kiện SSE của `POST /api/v1/chat/sessions/:id/messages`
 Các sự kiện: `message_delta` `{delta}` · `message_done` `{messageId, messageCount}` · `sos_triggered` · `sos_confirmation_result` · `reply_failed` `{code, message, hotlines}` (AI lỗi hoặc bị chặn; kèm đường dây nóng, nhân viên gửi lại cùng `Idempotency-Key` để thử lại). Luồng thường: `message_delta`… → `message_done`. Luồng Nhóm 1: `sos_triggered` ngay → `sos_confirmation_result` (tối đa 10 giây phân loại). Ví dụ luồng Nhóm 1:
@@ -262,6 +277,59 @@ data: {"sessionId":"sess-901","state":"SOS_PENDING_CONFIRM","message":"Có vẻ 
 
 event: sos_confirmation_result
 data: {"sessionId":"sess-901","state":"SOS_ESCALATED","retractable":false}
+```
+
+#### 3. Tiến trình của nhân viên (`GET /api/v1/employee/progress`)
+Schema `CaseProgress` cấm trường lạ, nên ghi chú chuyên môn, phiếu đánh giá và thông tin ca SOS không thể lọt ra.
+```json
+{
+  "data": {
+    "current": {
+      "caseId": "0b5e7c1a-9f2d-4a63-8e10-5c4d3b2a1f00",
+      "caseCode": "WW-CASE-2026-0042",
+      "status": "PLAN_ACTIVE",
+      "readOnly": false,
+      "psychologistName": "Nguyễn Minh An",
+      "submissions": [
+        { "id": "3d2c1b0a-8e7f-4d6c-9b5a-4e3d2c1b0a99", "kind": "CHAT", "title": "Áp lực dự án cuối năm", "submittedAt": "2026-11-03T02:15:00Z", "reviewed": true }
+      ],
+      "advice": [
+        { "id": "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d", "content": "Cảm ơn bạn đã chia sẻ. Mình hẹn gặp bạn vào thứ Năm nhé.", "createdAt": "2026-11-03T07:40:00Z" }
+      ],
+      "appointment": { "id": "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b", "scheduledAt": "2026-11-06T03:00:00Z", "details": "Phòng họp Hoa Sen, tầng 5", "updatedAt": "2026-11-03T07:42:00Z" },
+      "plan": { "id": "9e8d7c6b-5a49-4382-9716-0f1e2d3c4b5a", "goal": "Giảm làm thêm giờ", "employeeActions": "Chia nhỏ việc theo ngày", "specialistSupport": "Trao đổi 2 tuần một lần", "reviewDate": "2026-11-20", "updatedAt": "2026-11-06T04:10:00Z" },
+      "checkins": [
+        { "id": "2b3c4d5e-6f70-4812-9a3b-4c5d6e7f8091", "progressNote": "Tuần này mình về đúng giờ 3 ngày.", "barriersNote": null, "createdAt": "2026-11-13T09:00:00Z" }
+      ],
+      "canCheckin": true
+    },
+    "previous": [
+      { "caseId": "5c4b3a29-1807-4f6e-8d5c-4b3a29180716", "caseCode": "WW-CASE-2026-0007", "status": "ARCHIVED", "createdAt": "2026-03-02T02:00:00Z", "archivedAt": "2026-05-10T08:00:00Z" }
+    ]
+  }
+}
+```
+
+#### 4. Toàn văn bài tự đánh giá cho Tâm lý viên (`GET /api/v1/psychologist/cases/:caseId/submissions/:subId`)
+Với phiên chat, `messages` và `aiSignalSummary` có dữ liệu còn `openAnswers`, `quizChoices`, `notReadyCount` rỗng hoặc `null`. Câu mở bị bỏ qua không có trong `openAnswers`.
+```json
+{
+  "data": {
+    "id": "8c7b6a59-4837-4261-9504-a3b2c1d0e9f8",
+    "kind": "ASSESSMENT",
+    "title": null,
+    "submittedAt": "2026-11-03T02:15:00Z",
+    "reviewedAt": null,
+    "sos": null,
+    "messages": [],
+    "aiSignalSummary": null,
+    "openAnswers": [
+      { "position": 1, "answer": "Mình hay mất ngủ vì lo deadline.", "triggeredSos": false }
+    ],
+    "quizChoices": [3, 4, 2, 6, 0, 1, 2, 3, 4, 5, 6, 3],
+    "notReadyCount": 2
+  }
+}
 ```
 
 ---
@@ -298,8 +366,13 @@ data: {"sessionId":"sess-901","state":"SOS_ESCALATED","retractable":false}
 | `ERR-SOS-001` | `409` | Tiếp nhận hoặc kết luận ca đã có Tâm lý viên khác tiếp nhận | *"Ca này đã được một Tâm lý viên khác tiếp nhận."* |
 | `ERR-SOS-002` | `409` | Kết luận khác với kết luận đã ghi nhận của ca | *"Ca này đã có kết luận khác."* |
 | `ERR-CASE-001` | `422` | Bấm Lưu trữ hồ sơ khi chưa có Phiếu Đánh giá chuẩn hóa nào | *"Vui lòng hoàn tất ít nhất 01 Phiếu Đánh giá chuẩn hóa trước khi lưu trữ hồ sơ."* |
-| `ERR-CASE-002` | `409` | Thao tác ghi trên hồ sơ đã `ARCHIVED` hoặc `FROZEN_OFFBOARDED` | *"Hồ sơ này đã đóng ở chế độ chỉ đọc và không thể chỉnh sửa."* |
-| `ERR-MGR-001` | `422` | Quản lý lọc kỳ `WEEK`/`CUSTOM` ở cấp Phòng ban/Khối hoặc kỳ chồng lấn | *"Để bảo vệ quyền riêng tư, thống kê theo Phòng ban/Khối chỉ hỗ trợ kỳ Tháng hoặc Quý theo lịch."* (cũng trả khi `from`/`to` không trùng ranh giới tháng/quý dương lịch) |
+| `ERR-CASE-002` | `409` | Thao tác ghi trên hồ sơ đã `ARCHIVED`, `FROZEN_OFFBOARDED` hoặc `PURGED`, kể cả check-in của nhân viên | *"Hồ sơ này đã đóng ở chế độ chỉ đọc và không thể chỉnh sửa."* |
+| `ERR-CASE-003` | `422` | Hồ sơ chưa đủ điều kiện: đặt lịch khi chưa có bài gửi (`NO_SUBMISSION`), lập kế hoạch khi chưa có lịch hẹn (`NO_APPOINTMENT`) | *"Hồ sơ chưa đủ điều kiện cho thao tác này."* |
+| `ERR-CASE-004` | `409` | Mời làm Tự đánh giá khi nhân viên chưa kích hoạt hoặc đã nghỉ việc | *"Nhân viên này chưa thể nhận lời mời."* |
+| `ERR-ERA-001` | `409` | Sửa hoặc thực hiện lại yêu cầu xóa sớm đã hoàn tất | *"Yêu cầu này đã được xử lý xong."* |
+| `ERR-ERA-002` | `409` | Tạo yêu cầu xóa sớm cho người chưa nghỉ việc, hoặc người đã có yêu cầu chưa hoàn tất | *"Không thể tạo yêu cầu xóa sớm cho người này lúc này."* |
+| `ERR-ERA-003` | `409` | Thực hiện xóa sớm khi người đó còn ca SOS chưa kết luận (xóa lúc này sẽ mất nội dung Tâm lý viên cần đọc) | *"Người này còn một ca an toàn chưa có kết luận. Vui lòng xử lý ca đó trước."* |
+| `ERR-MGR-001` | `422` | Quản lý lọc kỳ `WEEK`/`CUSTOM` ở cấp Phòng ban/Khối hoặc kỳ chồng lấn | *"Để bảo vệ quyền riêng tư, thống kê theo Phòng ban/Khối chỉ hỗ trợ kỳ Tháng hoặc Quý theo lịch."* (cũng trả khi `from`/`to` không trùng ranh giới tháng/quý dương lịch, `WEEK` không phải thứ Hai đến Chủ nhật, hoặc `CUSTOM` dài quá 366 ngày) |
 | `ERR-GAME-001` | `403` | Gọi AI *Dear Little Me* khi chưa bấm đồng thuận riêng (D7) | *"Vui lòng xác nhận đồng thuận xử lý ảnh trước khi dùng tính năng AI, hoặc chọn tự tải 2 ảnh thủ công."* |
 | `ERR-GAME-002` | `429` | Hết hạn mức 3 lượt tạo ảnh AI/ngày (*Dear Little Me*) | *"Bạn đã dùng hết 3 lượt tạo ảnh AI hôm nay. Bạn vẫn có thể tự tải ảnh ngày bé thủ công hoặc quay lại vào ngày mai."* |
 | `ERR-GAME-003` | `503` | Lỗi kỹ thuật/timeout từ nhà cung cấp AI tạo ảnh (đã hoàn quota, D21) | *"Dịch vụ tạo ảnh tạm thời bận. Lượt sử dụng của bạn không bị trừ; bạn có thể thử lại hoặc tự tải 2 ảnh thủ công."* |
