@@ -71,6 +71,53 @@ export function mockApi(routes: Record<string, Handler>) {
   return { calls, fetch }
 }
 
+/**
+ * `EventSource` giả (jsdom không có). Mọi test dùng bản này qua `src/test/setup.ts`;
+ * test thông báo lấy kết nối đang mở bằng `FakeEventSource.latest()` rồi đẩy sự kiện.
+ */
+export class FakeEventSource extends EventTarget {
+  static readonly CONNECTING = 0
+  static readonly OPEN = 1
+  static readonly CLOSED = 2
+  static instances: FakeEventSource[] = []
+
+  readonly url: string
+  readonly withCredentials = false
+  readyState = FakeEventSource.CONNECTING
+
+  constructor(url: string | URL) {
+    super()
+    this.url = String(url)
+    FakeEventSource.instances.push(this)
+  }
+
+  static latest(): FakeEventSource {
+    const open = FakeEventSource.instances.filter((source) => source.readyState !== FakeEventSource.CLOSED)
+    const last = open.at(-1)
+    if (!last) throw new Error('Không có kết nối EventSource nào đang mở')
+    return last
+  }
+
+  open() {
+    this.readyState = FakeEventSource.OPEN
+    this.dispatchEvent(new Event('open'))
+  }
+
+  emit(event: string, data: unknown) {
+    this.dispatchEvent(new MessageEvent(event, { data: JSON.stringify(data) }))
+  }
+
+  /** Máy chủ đóng hẳn luồng (ví dụ hết phiên): trình duyệt báo `error` với `readyState = CLOSED`. */
+  fail() {
+    this.readyState = FakeEventSource.CLOSED
+    this.dispatchEvent(new Event('error'))
+  }
+
+  close() {
+    this.readyState = FakeEventSource.CLOSED
+  }
+}
+
 export function profile(overrides: Partial<UserProfile> = {}): UserProfile {
   return {
     id: '00000000-0000-4000-8000-000000000001',

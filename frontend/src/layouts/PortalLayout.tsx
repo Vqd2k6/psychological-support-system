@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bell, LogOut } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 
 import { SkipLink } from '@/components/SkipLink'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { IdleTimeoutDialog } from '@/features/auth/IdleTimeoutDialog'
 import { meQuery } from '@/features/auth/session'
 import { useLogout } from '@/features/auth/useLogout'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { NAV, type NavItem } from '@/features/portals/nav'
 import { ROLE_LABEL, type Role } from '@/lib/roles'
 import { cn } from 'cn'
@@ -89,17 +90,7 @@ export function PortalLayout({ role }: { role: Role }) {
             </span>
           </div>
           <div className="flex items-center gap-1">
-            {/* Chuông thông báo sẽ nối với GET /notifications và luồng /notifications/stream. */}
-            <Button
-              variant="ghost"
-              size="icon"
-              disabled
-              className="hidden sm:inline-flex"
-              aria-label="Thông báo (sắp có)"
-              title="Thông báo (sắp có)"
-            >
-              <Bell aria-hidden />
-            </Button>
+            <NotificationBell />
             <ThemeToggle />
             <SupportButton />
             <Button variant="ghost" onClick={() => logout.mutate()} disabled={logout.isPending}>
