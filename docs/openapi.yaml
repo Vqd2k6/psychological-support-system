@@ -208,7 +208,7 @@ components:
         data: { type: object, additionalProperties: true }
     GenericListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data:
           type: array
@@ -216,7 +216,7 @@ components:
         meta: { $ref: "#/components/schemas/PageMeta" }
     Notification:
       type: object
-      required: [id, neutralTitle, priority, isRead, createdAt]
+      required: [id, neutralTitle, priority, targetRoute, isRead, createdAt]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         neutralTitle: { type: string }
@@ -240,7 +240,7 @@ components:
             updatedCount: { type: integer, minimum: 0 }
     NotificationListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data:
           type: object
@@ -251,7 +251,7 @@ components:
         meta: { $ref: "#/components/schemas/PageMeta" }
     ChatSession:
       type: object
-      required: [id, title, visibility, messageCount, createdAt]
+      required: [id, title, visibility, messageCount, submittedAt, createdAt, updatedAt]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         title: { type: string, maxLength: 200 }
@@ -278,7 +278,7 @@ components:
         promptText: { type: string }
     ChatQuickPromptListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/ChatQuickPrompt" } }
         meta: { $ref: "#/components/schemas/PageMeta" }
@@ -301,7 +301,7 @@ components:
         data: { $ref: "#/components/schemas/ChatSession" }
     ChatSessionListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/ChatSession" } }
         meta: { $ref: "#/components/schemas/PageMeta" }
@@ -410,7 +410,7 @@ components:
       properties:
         data:
           type: object
-          required: [id, caseId, submittedAt]
+          required: [id, caseId, submittedAt, sosTriggered]
           properties:
             id: { $ref: "#/components/schemas/Uuid" }
             caseId: { $ref: "#/components/schemas/Uuid" }
@@ -430,7 +430,7 @@ components:
         updatedAt: { type: string, format: date-time }
     CaseListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/CaseSummary" } }
         meta: { $ref: "#/components/schemas/PageMeta" }
@@ -468,7 +468,7 @@ components:
       enum: [PENDING_AI_CONFIRM, SENT_PRIMARY, PRIMARY_ESCALATED, ADMIN_NOTIFIED, ACCEPTED, ACKNOWLEDGED]
     SosEscalationSummary:
       type: object
-      required: [id, state, source, myRole, employeeName, sentAt, acceptedByMe]
+      required: [id, state, source, myRole, employeeName, aiRiskLevel, reviewOutcome, sentAt, escalatedAt, acceptedAt, acceptedByMe, acknowledgedAt]
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
         state: { $ref: "#/components/schemas/SosState" }
@@ -502,7 +502,7 @@ components:
       allOf:
         - { $ref: "#/components/schemas/SosEscalationSummary" }
         - type: object
-          required: [contact, messages, openAnswers]
+          required: [contact, caseId, messages, openAnswers, aiSignalSummary]
           properties:
             contact:
               type: object
@@ -529,7 +529,7 @@ components:
         data: { $ref: "#/components/schemas/SosEscalationDetail" }
     SosEscalationListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/SosEscalationSummary" } }
         meta: { $ref: "#/components/schemas/PageMeta" }
@@ -556,7 +556,7 @@ components:
         fullName: { type: string }
     AdminSosEscalationListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/AdminSosEscalation" } }
         meta: { $ref: "#/components/schemas/PageMeta" }
@@ -580,7 +580,7 @@ components:
         data: { $ref: "#/components/schemas/BannedKeyword" }
     BannedKeywordListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/BannedKeyword" } }
         meta: { $ref: "#/components/schemas/PageMeta" }
@@ -621,7 +621,7 @@ components:
         data: { $ref: "#/components/schemas/QuickPrompt" }
     QuickPromptListResponse:
       type: object
-      required: [data]
+      required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/QuickPrompt" } }
         meta: { $ref: "#/components/schemas/PageMeta" }
@@ -1470,7 +1470,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ChatSessionDetailResponse" }
-        "403": { description: Anti-IDOR Forbidden }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "422": { $ref: "#/components/responses/ValidationError" }
     patch:
@@ -1523,7 +1523,11 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         "204": { description: Đã xóa vĩnh viễn }
-        "409": { description: ERR-CHAT-003 Không thể xóa phiên đã gửi TLV }
+        "409":
+          description: "ERR-CHAT-003 Không thể xóa phiên đã gửi TLV; ERR-CHAT-006 Phiên đang bận (AI đang trả lời hoặc đang xác nhận an toàn)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -1871,6 +1875,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/sos-escalations/{id}/outcome:
     put:
       operationId: putPsychologistSosEscalationsByIdOutcome

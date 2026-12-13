@@ -326,6 +326,7 @@ CREATE TABLE sos_escalations (
                             )), -- D43: không còn DISMISSED, LOW_RISK xóa hẳn bản ghi
     ai_risk_level           VARCHAR(20) CHECK (ai_risk_level IN ('HIGH_RISK', 'UNCERTAIN', 'TIMEOUT_FALLBACK')), -- TIMEOUT_FALLBACK gồm lỗi, quá hạn và nội dung bị chặn
     review_outcome          VARCHAR(20) CHECK (review_outcome IN ('CONFIRMED_RISK', 'FALSE_POSITIVE')),
+    admin_notified_at       TIMESTAMPTZ, -- lúc báo Quản trị (ADMIN_NOTIFIED)
     level_started_at        TIMESTAMPTZ, -- D44: mốc bắt đầu của cấp hiện tại; số phút làm việc tính từ đây mỗi lần quét
     keyword_matched_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     ai_confirmed_at         TIMESTAMPTZ,
