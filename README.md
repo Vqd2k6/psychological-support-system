@@ -25,7 +25,7 @@ Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 
 
 **Giao diện web** (0/14)
 
-- [ ] Khung Next.js, client sinh từ openapi, đăng nhập và đồng thuận (M)
+- [ ] Khung Vite + React, client sinh từ openapi, đăng nhập và đồng thuận (M)
 - [ ] Chat AI và khối SOS (L)
 - [ ] Tự đánh giá (M)
 - [ ] Cổng Tâm lý viên và ca SOS (L)

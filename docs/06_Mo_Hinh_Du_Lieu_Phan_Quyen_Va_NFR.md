@@ -1,6 +1,6 @@
 # 06. Mô hình Dữ liệu, Ma trận Phân quyền & Yêu cầu Phi chức năng (Data Model, RBAC & NFR)
 
-> **Mã tài liệu:** `WW-ARCH-06` | **Phiên bản:** `1.6` *(đã đồng bộ D1–D46: Tech Stack Next.js + FastAPI + PostgreSQL/SQLAlchemy + Redis/Celery Outbox + Google Vertex AI Zero-Retention + Retention SOS 24 tháng)* | **Liên kết:** [← 05. SRS Thư giãn & 6 Trò chơi](./05_SRS_Thu_Gian_Va_Tro_Choi.md) · [Mục lục](./README.md) · [07. Screen Spec & API Contract →](./07_Screen_Spec_Va_API_Contract.md) · [08. Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md)
+> **Mã tài liệu:** `WW-ARCH-06` | **Phiên bản:** `1.6` *(đã đồng bộ D1–D46: Tech Stack Vite/React SPA (D47) + FastAPI + PostgreSQL/SQLAlchemy + Redis/Celery Outbox + Google Vertex AI Zero-Retention + Retention SOS 24 tháng)* | **Liên kết:** [← 05. SRS Thư giãn & 6 Trò chơi](./05_SRS_Thu_Gian_Va_Tro_Choi.md) · [Mục lục](./README.md) · [07. Screen Spec & API Contract →](./07_Screen_Spec_Va_API_Contract.md) · [08. Kiến trúc & CSDL →](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md)
 
 Tài liệu này mô tả **Mô hình Dữ liệu Khái niệm (ERD)**, **Từ điển thực thể cốt lõi**, **Ma trận Phân quyền RBAC & Tường lửa Quyền riêng tư** và toàn bộ **Yêu cầu Phi chức năng (NFR)** làm nền tảng thiết kế kiến trúc kỹ thuật và kiểm thử bảo mật.
 

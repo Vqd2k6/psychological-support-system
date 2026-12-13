@@ -2,7 +2,7 @@
 
 > **Tên hệ thống:** WorkWell — Nền tảng Web Đánh giá và Hỗ trợ Chăm sóc Sức khỏe Tâm lý cho Nhân viên tại Nơi Làm việc  
 > **Phiên bản tài liệu:** 1.6 (Design-Locked Baseline — Single-Tenant · D1–D46)  
-> **Trạng thái:** Đã chốt toàn bộ nghiệp vụ, câu hỏi mở BRD & thiết kế kiến trúc kỹ thuật (Next.js + FastAPI + PostgreSQL)
+> **Trạng thái:** Đã chốt toàn bộ nghiệp vụ, câu hỏi mở BRD & thiết kế kiến trúc kỹ thuật (Vite/React + FastAPI + PostgreSQL)
 
 ---
 
@@ -39,7 +39,7 @@ Toàn bộ đặc tả nghiệp vụ và yêu cầu hệ thống chuẩn Busines
 6. [05_SRS_Thu_Gian_Va_Tro_Choi.md](./05_SRS_Thu_Gian_Va_Tro_Choi.md) — Đặc tả 3 bài thư giãn 1 phút (chứng chỉ PNG) và 6 trò chơi giải trí tâm lý (*Dear Little Me*, *Blend Your Mood*, *Gieo quẻ*, *Khu vườn bí mật*, *Bản đồ năng lượng*, *Khu vườn nhỏ*).
 7. [06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md) — Mô hình dữ liệu khái niệm (ERD), Ma trận phân quyền RBAC & Yêu cầu phi chức năng (NFR).
 8. [07_Screen_Spec_Va_API_Contract.md](./07_Screen_Spec_Va_API_Contract.md) — Danh mục màn hình (Sitemap & UI States `SCR-*`), Hợp đồng REST/SSE API & Mã lỗi nghiệp vụ.
-9. [08_Thiet_Ke_Kien_Truc_Va_CSDL.md](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) — Kiến trúc hệ thống (Nginx + Next.js + FastAPI + Celery + Redis), Docker Compose topology, Schema PostgreSQL/SQLAlchemy DDL, AES-256-GCM, SQL *k-anonymity*, Vertex AI Pipeline & Vận hành.
+9. [08_Thiet_Ke_Kien_Truc_Va_CSDL.md](./08_Thiet_Ke_Kien_Truc_Va_CSDL.md) — Kiến trúc hệ thống (Nginx + Vite/React SPA + FastAPI + Celery + Redis), Docker Compose topology, Schema PostgreSQL/SQLAlchemy DDL, AES-256-GCM, SQL *k-anonymity*, Vertex AI Pipeline & Vận hành.
 10. [09_OpenAPI_Va_Seed_Data.md](./09_OpenAPI_Va_Seed_Data.md) & [openapi.yaml](./openapi.yaml) — Đặc tả OpenAPI 3.1 và bộ dữ liệu khởi tạo (Seed Data: 5 nhóm từ cấm, 46 câu luận quẻ, 12 câu trắc nghiệm, mẫu CSV).
 11. [10_Kien_Truc_Backend_Va_Quy_Uoc_API.md](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md) — Kiến trúc backend và quy ước API theo 8 nguyên tắc.
 12. [drive.md](./hcmou/drive.md) — Đường dẫn kho tài liệu nguồn gốc trên Google Drive.

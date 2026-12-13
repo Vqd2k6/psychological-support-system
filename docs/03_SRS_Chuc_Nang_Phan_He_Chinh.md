@@ -1,6 +1,6 @@
 # 03. Đặc tả Yêu cầu Chức năng (SRS) — Các Phân hệ Chính
 
-> **Mã tài liệu:** `WW-SRS-03` | **Phiên bản:** `1.6` *(đồng bộ D1–D46 — Đã khóa tham số SOS, ngưỡng khóa báo cáo, retention 24 tháng cho metadata SOS & stack Next.js/FastAPI)* | **Liên kết:** [← 02. Quy trình Nghiệp vụ](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) · [Mục lục](./README.md) · [04. SRS Trợ lý AI & An toàn →](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)
+> **Mã tài liệu:** `WW-SRS-03` | **Phiên bản:** `1.6` *(đồng bộ D1–D46 — Đã khóa tham số SOS, ngưỡng khóa báo cáo, retention 24 tháng cho metadata SOS & stack Vite/React + FastAPI theo D47)* | **Liên kết:** [← 02. Quy trình Nghiệp vụ](./02_Quy_Trinh_Nghiep_Vu_Va_Luong_He_Thong.md) · [Mục lục](./README.md) · [04. SRS Trợ lý AI & An toàn →](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)
 
 Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân hệ lõi: **Xác thực (`FR-AUTH`)**, **Hỗ trợ khẩn cấp (`FR-SOS`)**, **Cổng Nhân viên (`FR-EMP`)**, **Cổng Tâm lý viên (`FR-PSY`)**, **Cổng Quản lý — Dashboard (`FR-MGR`)**, **Cổng Quản trị (`FR-ADM`)** và **Hệ thống Thông báo (`FR-NOTIF`)**.
 
