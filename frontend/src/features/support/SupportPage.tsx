@@ -37,7 +37,7 @@ export function SupportPage() {
         <h2 id="hotlines-title" className="text-lg font-semibold">
           Đường dây hỗ trợ
         </h2>
-        <HotlineList />
+        <HotlineList skip115 />
       </section>
 
       <p className="text-sm text-muted-foreground">

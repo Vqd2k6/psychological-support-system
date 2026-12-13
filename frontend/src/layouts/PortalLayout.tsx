@@ -52,13 +52,14 @@ function BottomNav({ items }: { items: NavItem[] }) {
               end={item.end ?? false}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[0.7rem] font-medium',
+                  // Icon cùng một hàng, chữ căn giữa: nhãn dài ("Tự đánh giá") xuống dòng ở màn hẹp.
+                  'flex min-h-14 flex-col items-center justify-start gap-0.5 px-1 pt-2 pb-1 text-[0.7rem] font-medium',
                   isActive ? 'text-primary' : 'text-muted-foreground',
                 )
               }
             >
-              <item.icon className="size-5" aria-hidden />
-              {item.label}
+              <item.icon className="size-5 shrink-0" aria-hidden />
+              <span className="text-center leading-tight">{item.label}</span>
             </NavLink>
           </li>
         ))}

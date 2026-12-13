@@ -9,7 +9,7 @@ function Bubble({ mine, children }: { mine: boolean; children: ReactNode }) {
   return (
     <div
       className={cn(
-        'max-w-[90%] rounded-2xl px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere]',
+        'w-fit max-w-[90%] rounded-2xl px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere]',
         mine ? 'ml-auto bg-secondary text-secondary-foreground' : 'bg-card text-card-foreground',
       )}
     >

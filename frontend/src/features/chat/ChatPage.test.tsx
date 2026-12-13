@@ -133,13 +133,18 @@ describe('Trang chat', () => {
       sessionId: A,
       state: 'SOS_PENDING_CONFIRM',
       message: 'Mình đang ở đây cùng bạn.',
-      hotlines: [{ label: 'Đường dây nóng Ngày Mai', phone: '+84963061414', hours: '13:00–20:30' }],
+      hotlines: [
+        { label: 'Gọi cấp cứu y tế 115', phone: '115', hours: '24/7' },
+        { label: 'Đường dây nóng Ngày Mai', phone: '+84963061414', hours: '13:00–20:30' },
+      ],
       responseNotice: 'Tâm lý viên sẽ phản hồi trong giờ làm việc.',
     })
 
     const heading = await screen.findByRole('heading', { name: 'Hỗ trợ trực tiếp' })
     await waitFor(() => expect(heading).toHaveFocus())
     expect(screen.getByText('Mình đang ở đây cùng bạn.')).toBeInTheDocument()
+    // Khối đã có nút "Gọi 115" riêng nên dòng 115 trong danh sách không lặp lại.
+    expect(screen.getAllByRole('link', { name: /115/ })).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Gọi 115' })).toHaveAttribute('href', 'tel:115')
     expect(screen.getByRole('link', { name: 'Gọi +84963061414' })).toHaveAttribute('href', 'tel:+84963061414')
     expect(screen.getByText('Đang xử lý an toàn…')).toBeInTheDocument()

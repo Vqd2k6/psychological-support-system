@@ -20,12 +20,15 @@ interface Line {
 /**
  * Danh sách đường dây nóng. Có `lines` (từ khối SOS) thì hiện đúng danh sách đó;
  * không có thì tải danh sách công khai. Tải lỗi vẫn còn số 115 ở khối bao ngoài.
+ * `skip115`: bỏ dòng 115 khi khối bao ngoài đã có nút "Gọi 115" riêng, để không hiện hai lần.
  */
-export function HotlineList({ lines }: { lines?: SosBlock['hotlines'] }) {
+export function HotlineList({ lines, skip115 = false }: { lines?: SosBlock['hotlines']; skip115?: boolean }) {
   const publicList = useQuery({ ...hotlinesQuery, enabled: lines === undefined })
 
   if (lines !== undefined) {
-    return <Lines lines={lines.map((line) => ({ ...line, hours: line.hours ?? null, infoUrl: null }))} />
+    return (
+      <Lines skip115={skip115} lines={lines.map((line) => ({ ...line, hours: line.hours ?? null, infoUrl: null }))} />
+    )
   }
   if (publicList.isPending) {
     return (
@@ -44,6 +47,7 @@ export function HotlineList({ lines }: { lines?: SosBlock['hotlines'] }) {
   return (
     <>
       <Lines
+        skip115={skip115}
         lines={publicList.data.hotlines.map((line) => ({
           label: line.label,
           phone: line.phone,
@@ -56,11 +60,12 @@ export function HotlineList({ lines }: { lines?: SosBlock['hotlines'] }) {
   )
 }
 
-function Lines({ lines }: { lines: Line[] }) {
-  if (lines.length === 0) return null
+function Lines({ lines, skip115 }: { lines: Line[]; skip115: boolean }) {
+  const shown = skip115 ? lines.filter((line) => telHref(line.phone) !== 'tel:115') : lines
+  if (shown.length === 0) return null
   return (
     <ul className="grid gap-3">
-      {lines.map((line) => {
+      {shown.map((line) => {
         const info = safeExternalUrl(line.infoUrl)
         return (
           <li key={`${line.label}-${line.phone}`}>
@@ -133,7 +138,7 @@ export function SosPanel({ block, title = 'Hỗ trợ trực tiếp', focusOnMou
         <Phone className="size-5" aria-hidden />
         Gọi 115
       </a>
-      <HotlineList lines={block?.hotlines} />
+      <HotlineList lines={block?.hotlines} skip115 />
       {block ? <p className="text-sm">{block.responseNotice}</p> : null}
       {children}
     </section>

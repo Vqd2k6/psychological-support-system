@@ -87,6 +87,24 @@ describe('Bài tự đánh giá', () => {
     expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1)
   })
 
+  it('đang kiểm câu mở thì khóa nút, không bấm "Bỏ qua" chen vào được', async () => {
+    let answer!: (response: Response) => void
+    mockApi({
+      'GET /me': () => json(200, { data: profile() }),
+      'PUT /assessments/open-answers/1': () => new Promise<Response>((resolve) => (answer = resolve)),
+    })
+    const { user } = renderRoute('/employee/assessment')
+
+    await start(user)
+    await user.type(screen.getByLabelText(INPUT), 'Mình làm thêm giờ nhiều hơn')
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }))
+
+    expect(await screen.findByRole('button', { name: 'Đang kiểm tra…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Bỏ qua câu này' })).toBeDisabled()
+    answer(json(200, { data: { sosTriggered: false } }))
+    expect(await screen.findByText('Câu mở 2 / 2')).toBeInTheDocument()
+  })
+
   it('câu mở dính Nhóm 1 khi rời ô: dừng bài, hiện khối SOS ngay rồi cho quay lại', async () => {
     mockApi({
       'GET /me': () => json(200, { data: profile() }),

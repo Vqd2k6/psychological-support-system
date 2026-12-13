@@ -184,7 +184,7 @@ export function ChatPage() {
             </div>
           ) : (
             <>
-              {detail ? (
+              {detail && (detail.visibility === 'PRIVATE' || detail.visibility === 'SUBMITTED') ? (
                 <div className="border-b px-4 py-3">
                   <SessionActions session={detail} busy={busy || sosLocked} />
                 </div>

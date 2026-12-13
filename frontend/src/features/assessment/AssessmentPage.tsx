@@ -73,6 +73,7 @@ export function AssessmentPage() {
   const [submitKey, setSubmitKey] = useState<string | null>(null)
   const [created, setCreated] = useState<Created | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [checking, setChecking] = useState(false)
   const { check, notice } = useOpenAnswerCheck((block) => setSos({ block }))
   const questionRef = useRef<HTMLElement>(null)
   const questionId = useId()
@@ -135,7 +136,10 @@ export function AssessmentPage() {
       setOpenError('Hãy viết vài dòng, hoặc chọn "Bỏ qua câu này".')
       return
     }
+    // Khóa nút trong lúc kiểm, để không bấm "Bỏ qua" chen vào rồi bị câu trả lời này ghi đè.
+    setChecking(true)
     const triggered = await check((index + 1) as Position, text)
+    setChecking(false)
     // Dính Nhóm 1: dừng ở câu này; bấm "Tiếp tục" lần nữa thì đi tiếp (câu đã kiểm, không gọi lại).
     if (!triggered) settleOpen(index, text)
   }
@@ -270,13 +274,20 @@ export function AssessmentPage() {
           {notice ? <p role="status">{notice}</p> : null}
           <div className="flex flex-wrap gap-2">
             {index === 1 ? (
-              <Button type="button" variant="ghost" onClick={() => setStep({ kind: 'open', index: 0 })}>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={checking}
+                onClick={() => setStep({ kind: 'open', index: 0 })}
+              >
                 <ArrowLeft aria-hidden />
                 Quay lại
               </Button>
             ) : null}
-            <Button type="submit">Tiếp tục</Button>
-            <Button type="button" variant="outline" onClick={() => settleOpen(index, null)}>
+            <Button type="submit" disabled={checking}>
+              {checking ? 'Đang kiểm tra…' : 'Tiếp tục'}
+            </Button>
+            <Button type="button" variant="outline" disabled={checking} onClick={() => settleOpen(index, null)}>
               Bỏ qua câu này
             </Button>
           </div>
