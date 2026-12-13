@@ -274,6 +274,12 @@ CREATE TABLE psychology_cases (
 );
 CREATE INDEX idx_cases_employee ON psychology_cases (employee_id);
 CREATE INDEX idx_cases_psychologist ON psychology_cases (psychologist_id);
+-- Vòng đời (M3): PENDING_REVIEW -> REVIEWED (Tâm lý viên đánh dấu đã đọc bài đầu tiên)
+--   -> SCHEDULED (đặt lịch; cần ít nhất 1 bài gửi, thiếu thì ERR-CASE-003 NO_SUBMISSION)
+--   -> PLAN_ACTIVE (lập kế hoạch; cần lịch hẹn, thiếu thì ERR-CASE-003 NO_APPOINTMENT)
+--   -> ARCHIVED (cần ít nhất 1 phiếu đánh giá, thiếu thì ERR-CASE-001).
+-- Trạng thái chỉ tiến, không lùi. FROZEN_OFFBOARDED khi nhân viên nghỉ việc, PURGED sau khi xóa định danh.
+-- ARCHIVED, FROZEN_OFFBOARDED, PURGED chỉ đọc: mọi thao tác ghi trả ERR-CASE-002.
 
 -- D18: Tối đa 01 Hồ sơ đang mở cho mỗi nhân viên tại một thời điểm
 CREATE UNIQUE INDEX uq_one_open_case_per_employee
@@ -508,9 +514,12 @@ CREATE TABLE erasure_requests (
                          CHECK (status IN ('RECEIVED', 'IN_PROGRESS', 'COMPLETED', 'PARTIALLY_RETAINED')),
     legal_retention_note TEXT,
     requested_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    due_at               TIMESTAMPTZ NOT NULL,
+    due_at               TIMESTAMPTZ NOT NULL, -- requested_at + system_configs.erasure_due_hours (mặc định 72)
     completed_at         TIMESTAMPTZ
 );
+-- Quản trị tạo được yêu cầu cho mọi người đã DEACTIVATED, kể cả người không có hồ sơ, nên việc tạo
+-- không cho biết ai có hồ sơ tâm lý. Kết quả do hệ thống quyết: có sos_escalations thì PARTIALLY_RETAINED
+-- (giữ metadata erasure_legal_retention_months tháng), không có thì COMPLETED.
 
 CREATE TABLE anonymized_stat_events (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),

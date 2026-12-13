@@ -35,6 +35,7 @@ Giá trị mặc định và giới hạn của từng tham số nằm ở `back
 | `k_anonymity_threshold` | `5` | `D6` (tối thiểu `>= 5`) |
 | `offboarding_retention_months` | `12` | Nhánh 4 |
 | `erasure_legal_retention_months` | `24` | `D25` (giữ metadata `SOS_ESCALATION`) |
+| `erasure_due_hours` | `72` | Hạn xử lý yêu cầu xóa sớm (`FR-ADM-02`); pháp chế xác nhận trước go-live |
 | `max_chat_turns_per_session` | `50` | `D17` |
 | `dear_little_me_daily_quota` | `3` | `D21` |
 | `dear_little_me_image_ttl_seconds` | `900` | TTL tối đa 15 phút |
