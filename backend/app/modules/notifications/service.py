@@ -148,6 +148,12 @@ class NotificationPriority(StrEnum):
     ADMIN_NO_CONTENT = "ADMIN_NO_CONTENT"
 
 
+class NotificationChannel(StrEnum):
+    IN_APP = "IN_APP"
+    # Hiện trong ứng dụng, đồng thời chờ gom vào email đầu ca.
+    EMAIL_DIGEST = "EMAIL_DIGEST"
+
+
 def add_notification(
     db: AsyncSession,
     *,
@@ -155,12 +161,13 @@ def add_notification(
     neutral_title: str,
     target_route: str | None = None,
     priority: NotificationPriority = NotificationPriority.NORMAL,
+    channel: NotificationChannel = NotificationChannel.IN_APP,
 ) -> UUID:
     """Ghi thông báo trong transaction của người gọi. Tiêu đề phải trung tính."""
     notification = Notification(
         id=uuid4(),
         recipient_id=recipient_id,
-        channel="IN_APP",
+        channel=channel.value,
         priority=priority.value,
         neutral_title=neutral_title,
         target_route=target_route,

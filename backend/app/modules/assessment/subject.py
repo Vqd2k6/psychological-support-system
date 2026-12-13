@@ -36,6 +36,15 @@ class AnswerBook:
             ),
         )
 
+    def shown(self, submission: AssessmentSubmission) -> list[SosOpenAnswer]:
+        """Câu mở cho Tâm lý viên đọc. Câu đã kích hoạt SOS hiện nguyên văn dù sau đó được sửa."""
+        triggers = self.triggers(submission)
+        return [
+            SosOpenAnswer(position, text, position in triggers)
+            for position, saved in enumerate(self.answers(submission), start=1)
+            if (text := triggers.get(position) or saved)
+        ]
+
     def seal_triggers(self, submission: AssessmentSubmission, triggers: dict[int, str]) -> None:
         submission.sos_answer_encrypted = self._cipher.encrypt_json(
             {str(position): text for position, text in triggers.items()},
@@ -64,14 +73,7 @@ class AssessmentSubject:
         submission = await self._get(db, ref)
         if submission is None:
             return SosContent([], [], None)
-        triggers = self._book.triggers(submission)
-        answers: list[SosOpenAnswer] = []
-        for position, saved in enumerate(self._book.answers(submission), start=1):
-            # Câu đã kích hoạt SOS hiện nguyên văn dù nhân viên sửa lại sau đó.
-            text = triggers.get(position) or saved
-            if text:
-                answers.append(SosOpenAnswer(position, text, position in triggers))
-        return SosContent([], answers, None)
+        return SosContent([], self._book.shown(submission), None)
 
     async def mark_escalated(self, db: AsyncSession, ref: SosRef) -> None:
         submission = await self._get(db, ref, lock=True)

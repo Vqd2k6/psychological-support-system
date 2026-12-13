@@ -91,6 +91,23 @@ class OpenedSos:
 
 
 @dataclass(frozen=True, slots=True)
+class CaseSos:
+    """Một ca SOS nhìn từ hồ sơ."""
+
+    id: UUID
+    case_id: UUID
+    # Phiên chat hoặc bài đánh giá làm phát sinh ca.
+    subject_id: UUID | None
+    state: SosState
+    outcome: SosOutcome | None
+    sent_at: datetime
+
+    @property
+    def is_open(self) -> bool:
+        return self.state is not SosState.ACKNOWLEDGED
+
+
+@dataclass(frozen=True, slots=True)
 class TickResult:
     resolved: int = 0
     advanced: int = 0
@@ -555,6 +572,21 @@ class SosService:
         return Page(items, page.total)
 
     # ---- phần dành cho module khác ----
+
+    async def of_cases(self, db: AsyncSession, case_ids: Collection[UUID]) -> list[CaseSos]:
+        """Ca đã gửi trong các hồ sơ. Người gọi đã kiểm quyền trên hồ sơ."""
+        return [
+            CaseSos(
+                id=row.id,
+                case_id=row.case_id,
+                subject_id=row.session_id or row.assessment_id,
+                state=SosState(row.state),
+                outcome=SosOutcome(row.review_outcome) if row.review_outcome else None,
+                sent_at=row.sent_at,
+            )
+            for row in await repository.sent_of_cases(db, case_ids)
+            if row.case_id is not None and row.sent_at is not None
+        ]
 
     async def has_unfinished_for(self, db: AsyncSession, psychologist_id: UUID) -> bool:
         """Tâm lý viên còn ca chưa kết luận thì không được khóa tài khoản (D45)."""

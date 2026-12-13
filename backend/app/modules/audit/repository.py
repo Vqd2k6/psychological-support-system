@@ -37,6 +37,16 @@ async def search(
     return await fetch_page(db, query.order_by(*order_by(sort, _SORT, AuditLog.id)), page)
 
 
+async def of_case(db: AsyncSession, case_id: UUID, limit: int) -> list[AuditLog]:
+    query = (
+        select(AuditLog)
+        .where(AuditLog.case_id == case_id, AuditLog.category == "CLINICAL")
+        .order_by(AuditLog.created_at.desc(), AuditLog.id)
+        .limit(limit)
+    )
+    return list(await db.scalars(query))
+
+
 async def create_partition(db: AsyncSession, month: date) -> None:
     await db.execute(select(func.audit_create_partition(month)))
 

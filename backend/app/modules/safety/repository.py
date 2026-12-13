@@ -1,4 +1,4 @@
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -164,6 +164,16 @@ async def list_admin_notified(db: AsyncSession, page: PageQuery) -> Page[SosEsca
         .order_by(SosEscalation.admin_notified_at, SosEscalation.id)
     )
     return await fetch_page(db, query, page)
+
+
+async def sent_of_cases(db: AsyncSession, case_ids: Collection[UUID]) -> Sequence[SosEscalation]:
+    """Ca đã gửi cho Tâm lý viên, cũ nhất trước."""
+    query = (
+        select(SosEscalation)
+        .where(SosEscalation.case_id.in_(case_ids), SosEscalation.sent_at.is_not(None))
+        .order_by(SosEscalation.sent_at, SosEscalation.id)
+    )
+    return (await db.scalars(query)).all()
 
 
 async def has_unfinished_for(db: AsyncSession, psychologist_id: UUID) -> bool:

@@ -126,10 +126,17 @@ _APP_TABLES = (
 _GRANTS = (f"GRANT SELECT, INSERT, UPDATE, DELETE ON {', '.join(_APP_TABLES)} TO ww_app",)
 
 
+# Nhật ký hồ sơ đọc theo `case_id` trên màn hình chi tiết.
+_INDEXES = (
+    "CREATE INDEX idx_audit_case ON audit_logs (case_id, created_at) WHERE case_id IS NOT NULL",
+)
+
+
 def upgrade() -> None:
-    for statement in (*_TABLES, *_GRANTS):
+    for statement in (*_TABLES, *_INDEXES, *_GRANTS):
         op.execute(statement)
 
 
 def downgrade() -> None:
+    op.execute("DROP INDEX idx_audit_case")
     op.execute(f"DROP TABLE {', '.join(reversed(_APP_TABLES))}")

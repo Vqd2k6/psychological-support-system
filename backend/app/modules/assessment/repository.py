@@ -1,3 +1,4 @@
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -30,6 +31,12 @@ async def get(
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
     return await fetch_one(db, query)
+
+
+async def of_cases(db: AsyncSession, case_ids: Collection[UUID]) -> Sequence[AssessmentSubmission]:
+    """Bài đang nằm trong các hồ sơ: đã nộp, hoặc nháp đã gắn ca SOS."""
+    query = select(AssessmentSubmission).where(AssessmentSubmission.case_id.in_(case_ids))
+    return (await db.scalars(query)).all()
 
 
 async def expire_drafts(db: AsyncSession, created_before: datetime) -> int:

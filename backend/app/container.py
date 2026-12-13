@@ -16,6 +16,7 @@ from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
 from app.modules.ai.public import AiQuota, LLMProvider, build_provider
 from app.modules.analytics.public import Analytics, AnonHasher
 from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
+from app.modules.care.public import CareService
 from app.modules.chat.public import ChatService, ChatSubject
 from app.modules.identity.public import (
     Accounts,
@@ -54,6 +55,7 @@ class Container:
     sos: SosService
     chat: ChatService
     assessment: AssessmentService
+    care: CareService
     rate_limiter: RateLimiter
     accounts: Accounts
     auth: AuthService
@@ -111,6 +113,26 @@ def build_container(
     book = AnswerBook(cipher)
     subjects.register(SosSource.CHAT, ChatSubject(cipher))
     subjects.register(SosSource.ASSESSMENT, AssessmentSubject(book))
+    chat = ChatService(
+        session_factory=session_factory,
+        accounts=accounts,
+        sos=sos,
+        analytics=analytics,
+        ai=ai,
+        quota=quota,
+        cipher=cipher,
+        clock=clock,
+    )
+    assessment = AssessmentService(
+        session_factory=session_factory,
+        accounts=accounts,
+        sos=sos,
+        analytics=analytics,
+        ai=ai,
+        quota=quota,
+        book=book,
+        clock=clock,
+    )
     return Container(
         settings=settings,
         engine=engine,
@@ -123,24 +145,14 @@ def build_container(
         analytics=analytics,
         subjects=subjects,
         sos=sos,
-        chat=ChatService(
-            session_factory=session_factory,
+        chat=chat,
+        assessment=assessment,
+        care=CareService(
             accounts=accounts,
+            chat=chat,
+            assessment=assessment,
             sos=sos,
-            analytics=analytics,
-            ai=ai,
-            quota=quota,
             cipher=cipher,
-            clock=clock,
-        ),
-        assessment=AssessmentService(
-            session_factory=session_factory,
-            accounts=accounts,
-            sos=sos,
-            analytics=analytics,
-            ai=ai,
-            quota=quota,
-            book=book,
             clock=clock,
         ),
         rate_limiter=limiter,

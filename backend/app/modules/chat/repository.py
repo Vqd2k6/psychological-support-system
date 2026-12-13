@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
@@ -38,6 +38,12 @@ async def get_session(
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
     return await fetch_one(db, query)
+
+
+async def of_cases(db: AsyncSession, case_ids: Collection[UUID]) -> Sequence[ChatSession]:
+    """Phiên đang nằm trong các hồ sơ: đã gửi, hoặc đã gắn ca SOS. Thu hồi thì rời hồ sơ."""
+    query = select(ChatSession).where(ChatSession.case_id.in_(case_ids))
+    return (await db.scalars(query)).all()
 
 
 async def list_sessions(

@@ -109,6 +109,19 @@ MILESTONES = frozenset(
         # M2: tự đánh giá.
         "putAssessmentsOpenAnswersByPosition",
         "postAssessments",
+        # M3: cổng Tâm lý viên.
+        "getPsychologistDashboard",
+        "getPsychologistCases",
+        "getPsychologistCasesByCaseId",
+        "getPsychologistCasesByCaseIdSubmissionsBySubId",
+        "postPsychologistCasesByCaseIdSubmissionsBySubIdRead",
+        "postPsychologistCasesByCaseIdAdvice",
+        "postPsychologistCasesByCaseIdEvaluations",
+        "putPsychologistCasesByCaseIdAppointment",
+        "putPsychologistCasesByCaseIdPlan",
+        "putPsychologistCasesByCaseIdNotes",
+        "postPsychologistCasesByCaseIdArchive",
+        "postPsychologistEmployeesByIdAssessmentInvitations",
     }
 )
 
