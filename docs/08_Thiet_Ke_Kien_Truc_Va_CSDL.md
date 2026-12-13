@@ -352,7 +352,7 @@ CREATE TABLE assessment_submissions (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     employee_id             UUID REFERENCES users(id) ON DELETE SET NULL,
     case_id                 UUID REFERENCES psychology_cases(id) ON DELETE CASCADE, -- NULL khi còn nháp
-    status                  VARCHAR(12) NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('DRAFT', 'SUBMITTED')),
+    status                  VARCHAR(12) NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('DRAFT', 'SUBMITTED', 'EXPIRED')),
     open_answers_encrypted  TEXT NOT NULL,
     sos_answer_encrypted    TEXT, -- câu mở đã kích hoạt SOS, giữ riêng dù nhân viên sửa lại (D40)
     quiz_choices            JSONB, -- NULL khi còn nháp
@@ -361,7 +361,7 @@ CREATE TABLE assessment_submissions (
     submitted_at            TIMESTAMPTZ, -- NULL khi còn nháp
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     reviewed_at             TIMESTAMPTZ,
-    CHECK (status = 'DRAFT' OR (case_id IS NOT NULL AND quiz_choices IS NOT NULL AND submitted_at IS NOT NULL))
+    CHECK (status <> 'SUBMITTED' OR (case_id IS NOT NULL AND quiz_choices IS NOT NULL AND submitted_at IS NOT NULL))
 );
 -- D40: tối đa một nháp cho mỗi nhân viên
 CREATE UNIQUE INDEX uq_one_draft_per_employee ON assessment_submissions (employee_id)
@@ -759,7 +759,7 @@ class ImageGenerationProvider(Protocol):
 
 ### 5.2. Pipeline cho Tin nhắn Chat AI có Sơ lọc SOS (`D39`, `D42`)
 1. Người dùng gửi `POST /api/v1/chat/sessions/:id/messages` kèm `Idempotency-Key` (dùng làm `client_key`).
-2. **Giao dịch ngắn, không giữ kết nối DB trong lúc chờ AI:** khóa hàng phiên → `scan_text(content, channel="AI_CHAT")` ($<200$ms) → kiểm tra trạng thái (`SUBMITTED` → `ERR-CHAT-005`; `reply_expires_at` còn hạn hoặc đang `SOS_PENDING_CONFIRM` → `ERR-CHAT-006`) → kiểm tra `message_count < 50` **sau** bước lọc (`D42`: dính Nhóm 1 thì bỏ qua giới hạn) → lưu tin nhắn đã mã hóa (gặp lại cùng `client_key` thì không lưu lại, dùng tin cũ) → đặt `reply_expires_at`.
+2. **Giao dịch ngắn, không giữ kết nối DB trong lúc chờ AI:** khóa hàng phiên → `scan_text(content, channel="AI_CHAT")` ($<200$ms) → kiểm tra trạng thái (`SUBMITTED` → `ERR-CHAT-005`; `reply_expires_at` còn hạn hoặc đang `SOS_PENDING_CONFIRM` → `ERR-CHAT-006`) → nếu không dính Nhóm 1 thì kiểm tra giới hạn tần suất (20 tin/phút, 300 tin/ngày mỗi nhân viên, dùng chung với câu mở tự đánh giá; vượt thì `429`) → kiểm tra `message_count < 50` **sau** bước lọc (`D42`: dính Nhóm 1 thì bỏ qua cả hai giới hạn) → lưu tin nhắn đã mã hóa (gặp lại cùng `client_key` thì không lưu lại, dùng tin cũ) → đặt `reply_expires_at`.
 3. **Việc gọi AI chạy trong tác vụ nền tách khỏi kết nối** (đóng tab thì câu trả lời vẫn được lưu và SOS vẫn chạy), kết quả đẩy về luồng SSE nếu còn kết nối:
    - **Không khớp Nhóm 1:** `llm_provider.stream_reply(...)` stream từng chunk qua `event: message_delta`; xong thì lưu phản hồi (mã hóa AES-256-GCM), tăng `message_count`, xóa `reply_expires_at`, gửi `message_done`. AI lỗi/bị chặn: gửi `event: reply_failed` (kèm đường dây nóng), xóa `reply_expires_at`; nhân viên gửi lại cùng `Idempotency-Key` để thử lại (đã có câu trả lời thì phát lại, chưa có thì sinh lại).
    - **Khớp Nhóm 1:** đặt `session.visibility = 'SOS_PENDING_CONFIRM'` (hoặc giữ `SOS_ESCALATED` nếu đã leo thang trước đó — ca mới chờ AI, `D41`), tạo `sos_escalations (state='PENDING_AI_CONFIRM')`, **đẩy ngay** `event: sos_triggered` kèm hotline 115 / Ngày Mai; gọi `llm_provider.classify_risk(history)` (timeout 10 giây, Structured JSON Output) rồi **chốt kết quả trong một transaction**:
@@ -772,7 +772,7 @@ class ImageGenerationProvider(Protocol):
 1. `PUT /api/v1/assessments/open-answers/{position}` khi nhân viên rời ô nhập: `scan_text(content, channel="ASSESSMENT")`.
 2. Không khớp: **không lưu gì**, trả `{ sosTriggered: false }`.
 3. Khớp: lưu `assessment_submissions (status='DRAFT', sos_answer_encrypted=...)` (tối đa một nháp cho mỗi nhân viên), tạo `sos_escalations (assessment_id=..., state='PENDING_AI_CONFIRM')`, trả khối SOS ngay và chạy `classify_risk` ở nền với cùng luật chốt kết quả như mục 5.2 (`LOW_RISK` xóa bản ghi ca và xóa nháp).
-4. `POST /api/v1/assessments` (nộp bài): có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó (`status='SUBMITTED'`, gắn `case_id`), không tạo ca trùng; câu đã kích hoạt SOS giữ ở `sos_answer_encrypted` dù nhân viên sửa lại.
+4. `POST /api/v1/assessments` (nộp bài): có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó (`status='SUBMITTED'`, gắn `case_id`), không tạo ca trùng; câu đã kích hoạt SOS giữ ở `sos_answer_encrypted` dù nhân viên sửa lại. Nháp quá 24 giờ chuyển sang `status='EXPIRED'` (khi nhân viên gửi câu mở hoặc nộp bài, và trong tác vụ `purge_expired_data`): không được hoàn tất nữa, nhưng vẫn giữ nguyên để Tâm lý viên đọc từ ca SOS của nó; câu mở dính Nhóm 1 sau đó tạo nháp và ca mới.
 
 ---
 

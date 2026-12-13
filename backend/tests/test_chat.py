@@ -7,7 +7,9 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from redis.exceptions import RedisError
 
+from app.modules.ai import quota
 from app.modules.ai.public import RiskLevel
 from app.modules.safety.public import seed_keywords
 from tests.spec import parse_sse
@@ -635,3 +637,55 @@ async def test_only_employees_can_use_chat(scene: Scene) -> None:
     for user in (scene.primary, await scene.world.admin()):
         client = await scene.world.login_as(user)
         assert (await client.get("/chat/sessions")).status_code == 403
+
+
+# ---- giới hạn tần suất ----
+
+
+async def test_the_twenty_first_message_in_a_minute_is_refused_but_a_cry_for_help_is_not(
+    scene: Scene,
+) -> None:
+    session_id = await scene.session()
+    first_key = uuid4()
+    await scene.send(session_id, "tin 1", first_key)
+    for index in range(2, 21):
+        response, _ = await scene.send(session_id, f"tin {index}")
+        assert response.status_code == 200, index
+    refused, _ = await scene.send(session_id, "tin 21")
+    assert (refused.status_code, error_code(refused)) == (429, "ERR-COMMON-429")
+    assert 0 < int(refused.headers["retry-after"]) <= 60
+    # Gửi lại cùng key là phát lại câu trả lời cũ, không tính lượt.
+    replay, events = await scene.send(session_id, "tin 1", first_key)
+    assert replay.status_code == 200
+    assert names(events)[-1] == "message_done"
+    response, events = await scene.send(session_id, SOS_TEXT)
+    assert response.status_code == 200
+    assert names(events) == ["sos_triggered", "sos_confirmation_result"]
+    assert (await scene.detail(session_id))["messageCount"] == 21
+
+
+async def test_the_daily_limit_is_shared_with_open_answers(
+    scene: Scene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(quota, "PER_DAY", 2)
+    session_id = await scene.session()
+    assert (await scene.send(session_id, CALM))[0].status_code == 200
+    check = await scene.api.put("/assessments/open-answers/1", json={"answer": CALM})
+    assert check.status_code == 200
+    refused, _ = await scene.send(session_id, "thêm một tin")
+    assert error_code(refused) == "ERR-COMMON-429"
+    still, _ = await scene.send(session_id, SOS_TEXT)
+    assert still.status_code == 200
+
+
+async def test_a_broken_counter_does_not_block_anyone(
+    scene: Scene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(*_: Any, **__: Any) -> int | None:
+        raise RedisError("down")
+
+    monkeypatch.setattr(scene.world.container.rate_limiter, "hit", broken)
+    session_id = await scene.session()
+    response, events = await scene.send(session_id, CALM)
+    assert response.status_code == 200
+    assert names(events)[-1] == "message_done"

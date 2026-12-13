@@ -80,11 +80,11 @@ class AssessmentSubject:
             submission.case_id = ref.case_id
 
     async def mark_dismissed(self, db: AsyncSession, ref: SosRef) -> None:
-        """`LOW_RISK`: nháp bị xóa hẳn; bài đã nộp chỉ bỏ dấu vết đã từng kích hoạt (D43)."""
+        """`LOW_RISK`: nháp (kể cả đã hết hạn) bị xóa hẳn; bài đã nộp chỉ bỏ dấu vết (D43)."""
         submission = await self._get(db, ref, lock=True)
         if submission is None:
             return
-        if submission.status == repository.DRAFT:
+        if submission.status != repository.SUBMITTED:
             await repository.delete_draft(db, submission.id)
         else:
             submission.triggered_sos = False

@@ -1546,6 +1546,7 @@ paths:
         Phiên `SOS_ESCALATED` vẫn nhắn tiếp được; phiên `SUBMITTED` thì không.
         Luồng thường: `message_delta`... -> `message_done`. Luồng Nhóm 1: `sos_triggered` -> `sos_confirmation_result`. AI lỗi: `reply_failed`.
         Phiên của người khác và phiên không tồn tại trả cùng một 403.
+        Giới hạn 20 tin mỗi phút và 300 tin mỗi ngày cho mỗi nhân viên, dùng chung với câu mở tự đánh giá (429 kèm `Retry-After`). Tin khớp Nhóm 1 không bao giờ bị chặn.
       x-sse-events:
         message_delta: { $ref: "#/components/schemas/SseMessageDelta" }
         message_done: { $ref: "#/components/schemas/SseMessageDone" }
@@ -1577,6 +1578,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "422":
           description: "ERR-CHAT-002 Phiên đã đủ 50 lượt (không áp dụng với tin nhắn khớp Nhóm 1, D42); hoặc nội dung không hợp lệ"
           content:
@@ -1652,6 +1654,7 @@ paths:
       description: |
         Không dính Nhóm 1: **không lưu gì**, trả `sosTriggered: false`.
         Dính Nhóm 1: lưu nháp mã hóa (tối đa một nháp cho mỗi nhân viên), trả `sosTriggered: true` kèm khối SOS, chạy xác nhận ngữ cảnh ở nền. `LOW_RISK` thì xóa nháp.
+        Câu không khớp tính vào giới hạn chung với chat (429); câu khớp Nhóm 1 không bao giờ bị chặn.
       parameters:
         - name: position
           in: path
@@ -1671,6 +1674,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /assessments:
     post:
@@ -1714,6 +1718,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /employee/progress:
     get:

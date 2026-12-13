@@ -10,7 +10,10 @@ from app.core.db import Base
 
 
 class AssessmentSubmission(Base):
-    """Bài tự đánh giá. `DRAFT` chỉ tồn tại khi câu mở dính Nhóm 1 trước khi nộp (D40)."""
+    """Bài tự đánh giá.
+
+    `DRAFT` chỉ có khi câu mở dính Nhóm 1 trước khi nộp (D40). Quá 24 giờ thì thành `EXPIRED`.
+    """
 
     __tablename__ = "assessment_submissions"
 

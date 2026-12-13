@@ -94,6 +94,8 @@ class OpenedSos:
 class TickResult:
     resolved: int = 0
     advanced: int = 0
+    # Ca lỗi được bỏ qua để không chặn các ca khác; lượt sau thử lại.
+    failed: int = 0
 
 
 class SosNotRoutable(Exception):
@@ -217,7 +219,11 @@ class SosService:
             self._analytics.record_dismissed(db)
             return Resolution.DISMISSED
         if row.employee_id is None:
-            raise SosNotRoutable
+            # Tài khoản nhân viên đã bị xóa: không mở được hồ sơ, không còn ai để hỗ trợ.
+            # Xóa ca thay vì để nó làm hỏng mọi lượt quét sau.
+            log.error("sos_orphaned_removed", extra={"escalation_id": str(row.id)})
+            await repository.delete_escalation(db, row)
+            return Resolution.DISMISSED
         now = self._clock.now()
         hours = await working_hours(db)
         step = await sos_escalation_step_minutes(db)
@@ -252,24 +258,39 @@ class SosService:
         async with unit_of_work(db):
             stale = await repository.stale_pending_ids(db, now - AI_CONFIRM_DEADLINE)
             running = await repository.clock_running_ids(db)
-        resolved = advanced = 0
+        resolved = advanced = failed = 0
         for escalation_id in stale:
-            async with unit_of_work(db):
-                row = await repository.get_escalation(db, escalation_id, skip_locked=True)
-                if row is not None and row.state == _PENDING:
-                    await self._resolve_locked(db, row, None)
-                    resolved += 1
+            try:
+                resolved += await self._tick_pending(db, escalation_id)
+            except Exception as exc:
+                failed += 1
+                _log_tick_failure(escalation_id, exc)
         for escalation_id in running:
-            async with unit_of_work(db):
-                row = await repository.get_escalation(db, escalation_id, skip_locked=True)
-                if row is None or row.state not in (_SENT, _BACKUP):
-                    continue
-                before = row.state
-                hours = await working_hours(db)
-                step = await sos_escalation_step_minutes(db)
-                await self._settle(db, row, await self._people(db, row), hours, step, now)
-                advanced += row.state != before
-        return TickResult(resolved, advanced)
+            try:
+                advanced += await self._tick_running(db, escalation_id, now)
+            except Exception as exc:
+                failed += 1
+                _log_tick_failure(escalation_id, exc)
+        return TickResult(resolved, advanced, failed)
+
+    async def _tick_pending(self, db: AsyncSession, escalation_id: UUID) -> int:
+        async with unit_of_work(db):
+            row = await repository.get_escalation(db, escalation_id, skip_locked=True)
+            if row is None or row.state != _PENDING:
+                return 0
+            await self._resolve_locked(db, row, None)
+            return 1
+
+    async def _tick_running(self, db: AsyncSession, escalation_id: UUID, now: datetime) -> int:
+        async with unit_of_work(db):
+            row = await repository.get_escalation(db, escalation_id, skip_locked=True)
+            if row is None or row.state not in (_SENT, _BACKUP):
+                return 0
+            before = row.state
+            hours = await working_hours(db)
+            step = await sos_escalation_step_minutes(db)
+            await self._settle(db, row, await self._people(db, row), hours, step, now)
+            return int(row.state != before)
 
     async def _settle(
         self,
@@ -335,6 +356,9 @@ class SosService:
             AccountFilter(sort="fullName", role=Role.ADMIN, status=UserStatus.ACTIVE),
             _ALL_ADMINS,
         )
+        if not page.items:
+            # Quản trị cuối cùng được bảo vệ nên không nên xảy ra; nếu có, vận hành phải biết.
+            log.error("sos_no_admin_to_notify")
         for admin in page.items:
             notification_id = add_notification(
                 db,
@@ -586,6 +610,14 @@ class SosService:
 
 
 _ALL_ADMINS = PageQuery(page=1, limit=100)
+
+
+def _log_tick_failure(escalation_id: UUID, exc: Exception) -> None:
+    # Chỉ id và loại lỗi: không nội dung, không tên.
+    log.error(
+        "sos_tick_failed",
+        extra={"escalation_id": str(escalation_id), "error_type": type(exc).__name__},
+    )
 
 
 def _route(escalation_id: UUID) -> str:

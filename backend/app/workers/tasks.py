@@ -59,6 +59,7 @@ async def summarize_sessions(container: Container) -> int:
 async def purge_expired(container: Container) -> int:
     async with container.session_factory() as db:
         removed = await idempotency.purge_expired(db)
+        removed += await container.assessment.expire_drafts(db)
         return removed + await expire_imports(db, container.clock.now())
 
 

@@ -91,7 +91,7 @@ async def delete_session(actor: Employee, db: DbSession, chat: Chat, id: UUID) -
     "/{id}/messages",
     operation_id="postChatSessionsByIdMessages",
     response_class=StreamingResponse,
-    responses=error_responses(400, 401, 403, 409, 422),
+    responses=error_responses(400, 401, 403, 409, 422, 429),
 )
 async def send_message(
     actor: Employee,

@@ -39,7 +39,7 @@ Assessments = Annotated[AssessmentService, Depends(_assessments)]
     operation_id="putAssessmentsOpenAnswersByPosition",
     response_model=Envelope[OpenAnswerResult],
     response_model_exclude_none=True,
-    responses=error_responses(400, 401, 403, 422),
+    responses=error_responses(400, 401, 403, 422, 429),
 )
 async def check_open_answer(
     actor: Employee,
@@ -58,7 +58,7 @@ async def check_open_answer(
     operation_id="postAssessments",
     status_code=201,
     response_model=Envelope[AssessmentCreated],
-    responses=error_responses(400, 401, 403, 409, 422),
+    responses=error_responses(400, 401, 403, 409, 422, 429),
 )
 async def submit_assessment(
     actor: Employee,

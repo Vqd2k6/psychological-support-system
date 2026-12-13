@@ -7,7 +7,7 @@ from functools import lru_cache
 from typing import Self
 from urllib.parse import urlsplit
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Khóa mẫu trong .env.example. Chỉ dùng được khi phát triển.
@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     llm_chat_model: str = "gemini-3.8-flash"
     llm_sos_model: str = "gemini-3.8-flash"
     llm_summary_model: str = "gemini-3.5-flash-lite"
+    # Chỉ với `fake`: số giây AI giả chờ trước khi phân loại, để thử hỏng giữa lúc xác nhận SOS.
+    fake_ai_delay: float = Field(default=0.0, ge=0)
     # Khóa băm giả danh cho thống kê ẩn danh (docs/08 mục 2.3).
     stat_hmac_secret: SecretStr = SecretStr(DEV_STAT_SECRET)
 

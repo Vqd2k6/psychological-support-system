@@ -41,12 +41,16 @@ class FakeSubject:
         self.escalated: list[SosRef] = []
         self.dismissed: list[SosRef] = []
         self.created = datetime(2026, 12, 14, 1, 0, tzinfo=UTC)
+        # Ca nào nằm trong tập này thì nguồn ném lỗi khi được báo leo thang.
+        self.broken: set[UUID] = set()
 
     async def content_for_psychologist(self, db: AsyncSession, ref: SosRef) -> SosContent:
         message = SosMessage(uuid4(), "EMPLOYEE", "Nội dung thử", True, self.created)
         return SosContent([message], [SosOpenAnswer(1, "Câu mở thử", False)], "Tóm tắt thử")
 
     async def mark_escalated(self, db: AsyncSession, ref: SosRef) -> None:
+        if ref.escalation_id in self.broken:
+            raise RuntimeError("nguồn hỏng")
         self.escalated.append(ref)
 
     async def mark_dismissed(self, db: AsyncSession, ref: SosRef) -> None:
@@ -670,3 +674,49 @@ async def test_a_psychologist_with_an_unfinished_case_is_flagged(scene: Scene) -
     )
     async with scene.world.container.session_factory() as db:
         assert not await sos.has_unfinished_for(db, scene.primary.id)  # type: ignore[attr-defined]
+
+
+# ---- vòng quét chịu lỗi ----
+
+
+async def full_tick(scene: Scene) -> tuple[int, int, int]:
+    async with scene.world.container.session_factory() as db:
+        result = await scene.world.container.sos.tick(db)
+    return result.resolved, result.advanced, result.failed
+
+
+async def test_one_broken_case_does_not_stop_the_others(scene: Scene) -> None:
+    broken, healthy = await scene.open(), await scene.open()
+    running = await scene.escalate()
+    scene.subject.broken.add(broken)
+    scene.world.clock.advance(minutes=30)
+    assert await full_tick(scene) == (1, 1, 1)
+    assert await scene.state(broken) == "PENDING_AI_CONFIRM"
+    assert await scene.state(healthy) == "SENT_PRIMARY"
+    assert await scene.state(running) == "PRIMARY_ESCALATED"
+    # Nguồn hồi phục thì lượt sau chốt nốt.
+    scene.subject.broken.clear()
+    assert await full_tick(scene) == (1, 0, 0)
+    assert await scene.state(broken) == "SENT_PRIMARY"
+
+
+async def test_a_case_whose_employee_was_deleted_is_removed_not_retried(scene: Scene) -> None:
+    orphan, healthy = await scene.open(), await scene.open()
+    await scene.world.database.run(
+        "UPDATE sos_escalations SET employee_id = NULL WHERE id = $1", orphan
+    )
+    scene.world.clock.advance(seconds=31)
+    assert await full_tick(scene) == (2, 0, 0)
+    assert await scene.state(orphan) == "(không còn)"
+    assert await scene.state(healthy) == "SENT_PRIMARY"
+    assert await full_tick(scene) == (0, 0, 0)
+
+
+async def test_no_active_admin_is_reported(scene: Scene, caplog: pytest.LogCaptureFixture) -> None:
+    await scene.world.database.run("UPDATE users SET status = 'DEACTIVATED' WHERE role = 'ADMIN'")
+    escalation_id = await scene.escalate()
+    for _ in range(2):  # chính -> dự phòng -> Quản trị
+        scene.world.clock.advance(minutes=30)
+        await full_tick(scene)
+    assert await scene.state(escalation_id) == "ADMIN_NOTIFIED"
+    assert "sos_no_admin_to_notify" in caplog.text
