@@ -21,6 +21,38 @@ export function apiError(status: number, code: string, message: string, headers:
   return json(status, { error: { code, message, details: [] } }, headers)
 }
 
+function sseText(events: [string, unknown][]): string {
+  return events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('')
+}
+
+/** Luồng SSE trọn vẹn, cắt thành từng mẩu 7 byte để thử cả chỗ sự kiện bị cắt giữa chừng. */
+export function sse(events: [string, unknown][]): Response {
+  const bytes = new TextEncoder().encode(sseText(events))
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (let start = 0; start < bytes.length; start += 7) controller.enqueue(bytes.slice(start, start + 7))
+      controller.close()
+    },
+  })
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+}
+
+/** Luồng SSE do test đẩy từng sự kiện, để kiểm giao diện giữa hai sự kiện (ví dụ khối SOS trước khi AI xác nhận). */
+export function controlledSse() {
+  const encoder = new TextEncoder()
+  let controller!: ReadableStreamDefaultController<Uint8Array>
+  const body = new ReadableStream<Uint8Array>({
+    start(c) {
+      controller = c
+    },
+  })
+  return {
+    response: new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }),
+    push: (event: string, data: unknown) => controller.enqueue(encoder.encode(sseText([[event, data]]))),
+    close: () => controller.close(),
+  }
+}
+
 /**
  * Thay `fetch` bằng bảng trả lời theo "METHOD /đường-dẫn" (bỏ tiền tố /api/v1).
  * Request không có trong bảng làm test hỏng ngay, để không gọi nhầm ra ngoài.

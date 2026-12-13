@@ -70,9 +70,15 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
   return result.data as T
 }
 
-/** Câu hiển thị cho người dùng từ một lỗi bất kỳ. Không bao giờ hiện chi tiết kỹ thuật. */
+/**
+ * Câu hiển thị cho người dùng từ một lỗi bất kỳ. Không bao giờ hiện chi tiết kỹ thuật.
+ * Lỗi chung có kèm câu cụ thể không gắn với ô nhập nào (ví dụ "Bạn chưa có Tâm lý viên phụ trách.")
+ * thì hiện câu cụ thể; lỗi theo trường thì để form gắn vào ô nhập qua `fieldErrors()`.
+ */
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message
+  if (error instanceof ApiError) {
+    return error.details.find((detail) => !detail.field && detail.message)?.message ?? error.message
+  }
   if (error instanceof TypeError) return NETWORK_MESSAGE
   return FALLBACK_MESSAGE
 }

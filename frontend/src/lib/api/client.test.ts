@@ -105,4 +105,15 @@ describe('unwrap', () => {
   it('mất mạng thì báo kiểm tra kết nối', () => {
     expect(errorMessage(new TypeError('Failed to fetch'))).toMatch(/kết nối/)
   })
+
+  it('lỗi chung kèm câu cụ thể không gắn ô nhập thì hiện câu cụ thể', () => {
+    const specific = new ApiError(422, 'ERR-COMMON-422', 'Dữ liệu chưa hợp lệ.', [
+      { message: 'Bạn chưa có Tâm lý viên phụ trách.', code: 'NO_PSYCHOLOGIST' },
+    ])
+    const byField = new ApiError(422, 'ERR-COMMON-422', 'Dữ liệu chưa hợp lệ.', [
+      { field: 'email', message: 'Email chưa đúng.' },
+    ])
+    expect(errorMessage(specific)).toBe('Bạn chưa có Tâm lý viên phụ trách.')
+    expect(errorMessage(byField)).toBe('Dữ liệu chưa hợp lệ.')
+  })
 })
