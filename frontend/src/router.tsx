@@ -7,6 +7,7 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { homeRedirect, redirectIfSignedIn, requireRole } from '@/features/auth/session'
+import { ChatPage } from '@/features/chat/ChatPage'
 import { ComingSoon } from '@/features/portals/ComingSoon'
 import { EmployeeHome } from '@/features/portals/EmployeeHome'
 import { SupportPage } from '@/features/support/SupportPage'
@@ -58,7 +59,8 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
     },
     portal(queryClient, 'EMPLOYEE', [
       { index: true, element: <EmployeeHome /> },
-      soon('chat', 'SCR-EMP-02', 'Trò chuyện với trợ lý AI'),
+      // Tham số tùy chọn: phiên mới tạo nhận id mà trang không bị gắn lại (luồng trả lời không bị ngắt).
+      { path: 'chat/:sessionId?', element: <ChatPage /> },
       soon('assessment', 'SCR-EMP-03', 'Bài tự đánh giá'),
       soon('progress', 'SCR-EMP-04', 'Lịch hẹn & Tiến trình'),
       soon('relax', 'SCR-EMP-05', 'Thư giãn 1 phút'),
