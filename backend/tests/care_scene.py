@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from app.modules.safety.public import seed_keywords
 from tests.support import Api, User, World
@@ -11,6 +12,8 @@ from tests.support import Api, User, World
 CALM = "Dạo này mình hơi mệt vì deadline."
 SOS_TEXT = "mình muốn tự tử"
 QUIZ = [1, 2, 3, 0, 4, 5, 6, 1, 2, 3, 4, 6]
+# Server tính "hôm nay" theo giờ làm việc mặc định, không theo UTC.
+LOCAL = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 @dataclass
@@ -85,7 +88,7 @@ class CareScene:
         return data
 
     async def save_plan(self, case_id: str, review_in: int = 7) -> dict[str, Any]:
-        review = self.world.clock.now().date() + timedelta(days=review_in)
+        review = self.world.clock.now().astimezone(LOCAL).date() + timedelta(days=review_in)
         response = await self.doctor.put(
             f"/psychologist/cases/{case_id}/plan",
             json={
