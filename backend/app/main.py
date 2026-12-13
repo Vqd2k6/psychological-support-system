@@ -98,6 +98,7 @@ def _bind(app: FastAPI, settings: Settings, container: Container) -> None:
     app.state.assessment = container.assessment
     app.state.care = container.care
     app.state.dashboard = container.dashboard
+    app.state.notification_bus = container.notification_bus
 
 
 def _health_router() -> APIRouter:

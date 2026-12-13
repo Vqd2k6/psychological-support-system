@@ -1,8 +1,8 @@
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import fetch_one
@@ -53,6 +53,43 @@ async def list_for(db: AsyncSession, recipient_id: UUID, page: PageQuery) -> Pag
     return await fetch_page(db, query, page)
 
 
+async def database_now(db: AsyncSession) -> datetime:
+    now: datetime = (await db.execute(select(func.now()))).scalar_one()
+    return now
+
+
+async def created_since(
+    db: AsyncSession, recipient_id: UUID, since: datetime
+) -> Sequence[Notification]:
+    query = (
+        select(Notification)
+        .where(Notification.recipient_id == recipient_id, Notification.created_at >= since)
+        .order_by(Notification.created_at, Notification.id)
+    )
+    return (await db.scalars(query)).all()
+
+
+async def pending_digest(
+    db: AsyncSession, before: datetime, also: Collection[UUID]
+) -> Sequence[Notification]:
+    """Khóa các dòng chờ gom; dòng lượt chạy khác đang giữ thì bỏ qua."""
+    query = (
+        select(Notification)
+        .where(
+            Notification.channel == "EMAIL_DIGEST",
+            Notification.email_sent_at.is_(None),
+            or_(Notification.created_at < before, Notification.id.in_(also)),
+        )
+        .order_by(Notification.created_at, Notification.id)
+        .with_for_update(skip_locked=True)
+    )
+    return (await db.scalars(query)).all()
+
+
+async def mark_emailed(db: AsyncSession, ids: Collection[UUID], now: datetime) -> None:
+    await db.execute(update(Notification).where(Notification.id.in_(ids)).values(email_sent_at=now))
+
+
 async def unread_count(db: AsyncSession, recipient_id: UUID) -> int:
     count = await db.scalar(
         select(func.count()).where(
@@ -93,12 +130,12 @@ async def mark_read(db: AsyncSession, recipient_id: UUID, ids: Collection[UUID] 
     return int(result.rowcount)  # type: ignore[attr-defined]
 
 
-async def delete_unread_by_target(db: AsyncSession, target_route: str) -> None:
-    await db.execute(
-        delete(Notification).where(
-            Notification.target_route == target_route, Notification.is_read.is_(False)
-        )
+async def delete_unread_by_target(db: AsyncSession, target_route: str) -> Sequence[UUID]:
+    """Trả người nhận của các dòng vừa xóa."""
+    statement = delete(Notification).where(
+        Notification.target_route == target_route, Notification.is_read.is_(False)
     )
+    return (await db.scalars(statement.returning(Notification.recipient_id))).all()
 
 
 async def cancel_pending_for_target(db: AsyncSession, target_route: str) -> None:

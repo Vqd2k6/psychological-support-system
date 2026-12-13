@@ -129,6 +129,8 @@ MILESTONES = frozenset(
         "getManagerScopes",
         "getManagerDashboardOverview",
         "postManagerDashboardExports",
+        # M3: thông báo tức thời.
+        "getNotificationsStream",
     }
 )
 

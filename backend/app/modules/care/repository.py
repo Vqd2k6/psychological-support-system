@@ -1,5 +1,5 @@
 from collections.abc import Collection, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import fetch_one
 from app.modules.care.models import Advice, Appointment, Checkin, Evaluation, SupportPlan
+from app.modules.cases.clinical import CaseStatus, PsychologyCase
 
 
 async def advice_of(db: AsyncSession, case_id: UUID) -> Sequence[Advice]:
@@ -64,3 +65,40 @@ async def checkin_stats(
         .group_by(Checkin.plan_id)
     )
     return {plan_id: (count, last) for plan_id, count, last in await db.execute(query)}
+
+
+# Hồ sơ đã đóng thì không còn việc gì để nhắc.
+_OPEN = PsychologyCase.status.not_in(
+    [CaseStatus.ARCHIVED, CaseStatus.FROZEN_OFFBOARDED, CaseStatus.PURGED]
+)
+
+
+async def appointments_to_remind(
+    db: AsyncSession, after: datetime, before: datetime, today: date
+) -> list[tuple[Appointment, PsychologyCase]]:
+    """Lịch còn lại trong ngày, chưa nhắc hôm nay."""
+    query = (
+        select(Appointment, PsychologyCase)
+        .join(PsychologyCase, PsychologyCase.id == Appointment.case_id)
+        .where(
+            Appointment.scheduled_at > after,
+            Appointment.scheduled_at < before,
+            Appointment.reminded_on.is_distinct_from(today),
+            _OPEN,
+        )
+        .with_for_update(of=Appointment, skip_locked=True)
+    )
+    return [(appointment, case) for appointment, case in await db.execute(query)]
+
+
+async def plans_to_review(
+    db: AsyncSession, today: date
+) -> list[tuple[SupportPlan, PsychologyCase]]:
+    """Kế hoạch đến hạn hoặc quá hạn rà soát mà chưa nhắc. Đổi ngày rà soát thì được nhắc lại."""
+    query = (
+        select(SupportPlan, PsychologyCase)
+        .join(PsychologyCase, PsychologyCase.id == SupportPlan.case_id)
+        .where(SupportPlan.review_date <= today, SupportPlan.review_notified_on.is_(None), _OPEN)
+        .with_for_update(of=SupportPlan, skip_locked=True)
+    )
+    return [(plan, case) for plan, case in await db.execute(query)]

@@ -38,6 +38,12 @@ def create_celery() -> Celery:
                 "schedule": 60.0,
                 "options": {"expires": 55},
             },
+            # Email gom đầu ca và nhắc việc: task tự biết mốc gom nào đã qua.
+            "send-email-digest": {
+                "task": "send_email_digest",
+                "schedule": 60.0,
+                "options": {"expires": 55},
+            },
             "generate-signal-summaries": {
                 "task": "generate_signal_summaries",
                 "schedule": 60.0,

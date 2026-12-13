@@ -16,7 +16,7 @@ from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
 from app.modules.ai.public import AiQuota, LLMProvider, build_provider
 from app.modules.analytics.public import Analytics, AnonHasher, Dashboard
 from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
-from app.modules.care.public import CareService
+from app.modules.care.public import CareService, Digest
 from app.modules.chat.public import ChatService, ChatSubject
 from app.modules.identity.public import (
     Accounts,
@@ -25,7 +25,7 @@ from app.modules.identity.public import (
     Passwords,
     SessionStore,
 )
-from app.modules.notifications.public import EmailQueue
+from app.modules.notifications.public import BUS_SESSION_KEY, EmailQueue, NotificationBus
 from app.modules.organization.public import OrganizationService
 from app.modules.safety.public import SosService, SosSource, SubjectRegistry
 from app.modules.workforce.public import (
@@ -57,6 +57,8 @@ class Container:
     chat: ChatService
     assessment: AssessmentService
     care: CareService
+    digest: Digest
+    notification_bus: NotificationBus
     rate_limiter: RateLimiter
     accounts: Accounts
     auth: AuthService
@@ -83,8 +85,9 @@ def build_container(
 ) -> Container:
     clock = clock or SystemClock()
     engine = create_engine(settings, pooled=pooled)
-    session_factory = create_session_factory(engine)
     session_redis = create_redis(settings, SESSION_DB)
+    bus = NotificationBus(session_redis)
+    session_factory = create_session_factory(engine, info={BUS_SESSION_KEY: bus})
     limiter_redis = create_redis(settings, LIMITER_DB)
     cipher = Cipher(settings.master_keys())
     hasher = TokenHasher(settings.token_hash_secret.get_secret_value())
@@ -158,6 +161,13 @@ def build_container(
             cipher=cipher,
             clock=clock,
         ),
+        digest=Digest(
+            accounts=accounts,
+            emails=emails,
+            clock=clock,
+            public_base_url=settings.public_base_url,
+        ),
+        notification_bus=bus,
         rate_limiter=limiter,
         accounts=accounts,
         auth=AuthService(

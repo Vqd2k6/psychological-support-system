@@ -50,6 +50,7 @@ UNPAGED = {
     "/employee/progress",
     "/manager/scopes",
     "/manager/dashboard/overview",
+    "/notifications/stream",
 }
 
 
@@ -114,7 +115,8 @@ async def test_role_matrix(world: World, routes: list[APIRoute]) -> None:
         path = re.sub(r"\{[a-zA-Z]+\}", str(uuid4()), path)
         guest = await world.anonymous().request(method, path)
         assert (guest.status_code == 401) == (access != PUBLIC), (method, path)
-        if access == PUBLIC:
+        # Luồng SSE không bao giờ kết thúc; quyền của người đã đăng nhập được kiểm ở test_stream.
+        if access == PUBLIC or route.path == "/notifications/stream":
             continue
         for role, user in users.items():
             client = await world.login_as(user)

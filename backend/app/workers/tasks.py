@@ -52,6 +52,15 @@ async def tick_sos(container: Container) -> int:
     return result.resolved + result.advanced
 
 
+async def send_digest(container: Container) -> int:
+    """Xếp email gom và email nhắc lịch, rồi gửi ngay."""
+    async with container.session_factory() as db:
+        queued = await container.digest.run(db)
+    if queued:
+        await send_due_emails(container)
+    return queued
+
+
 async def summarize_sessions(container: Container) -> int:
     return await container.chat.summarize_pending()
 
@@ -85,6 +94,12 @@ def dispatch_email_outbox(self: "Task[[], None]") -> None:
 def tick_sos_escalations(self: "Task[[], None]") -> None:
     changed = _run(tick_sos)
     log.info("sos_ticked", extra={"task": self.name, "count": changed})
+
+
+@shared_task(name="send_email_digest", bind=True)
+def send_email_digest(self: "Task[[], None]") -> None:
+    queued = _run(send_digest)
+    log.info("email_digest_sent", extra={"task": self.name, "count": queued})
 
 
 @shared_task(name="generate_signal_summaries", bind=True)

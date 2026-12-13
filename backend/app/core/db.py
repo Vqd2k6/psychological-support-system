@@ -52,8 +52,10 @@ def create_engine(
     return create_async_engine(url or settings.database_url.get_secret_value(), **options)
 
 
-def create_session_factory(engine: AsyncEngine) -> SessionFactory:
-    return async_sessionmaker(engine, expire_on_commit=False)
+def create_session_factory(
+    engine: AsyncEngine, info: dict[str, Any] | None = None
+) -> SessionFactory:
+    return async_sessionmaker(engine, expire_on_commit=False, info=info)
 
 
 @asynccontextmanager
@@ -78,6 +80,10 @@ async def unit_of_work(db: AsyncSession) -> AsyncIterator[AsyncSession]:
         except Exception as exc:
             # Dữ liệu đã commit; việc sau commit chỉ để nhanh hơn, hỏng thì tác vụ định kỳ làm bù.
             log.warning("after_commit_failed", extra={"error_type": type(exc).__name__})
+
+
+def in_unit_of_work(db: AsyncSession) -> bool:
+    return _HOOKS in db.info
 
 
 def after_commit(db: AsyncSession, hook: AfterCommit) -> None:

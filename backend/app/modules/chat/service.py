@@ -56,6 +56,7 @@ from app.modules.chat.subject import (
 from app.modules.configuration.public import max_chat_turns, working_hours
 from app.modules.identity.public import Accounts
 from app.modules.notifications.public import (
+    NotificationChannel,
     NotificationPriority,
     add_notification,
     delete_unread,
@@ -493,6 +494,7 @@ class ChatService:
                 neutral_title="Có nội dung mới được gửi vào hồ sơ của bạn",
                 target_route=_route(case_id, session.id),
                 priority=NotificationPriority.NORMAL,
+                channel=NotificationChannel.EMAIL_DIGEST,
             )
             await db.flush()
             await db.refresh(session)

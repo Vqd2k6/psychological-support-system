@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable, Collection, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 from enum import StrEnum
 from uuid import UUID, uuid4
@@ -12,6 +12,7 @@ from app.core.errors import AppError, ErrorCode
 from app.core.logging import get_logger
 from app.core.pagination import Page, PageQuery
 from app.modules.notifications import repository
+from app.modules.notifications.bus import wake_after_commit
 from app.modules.notifications.mailer import Mailer
 from app.modules.notifications.models import EmailOutbox, Notification
 from app.modules.notifications.schemas import NotificationOut
@@ -173,11 +174,24 @@ def add_notification(
         target_route=target_route,
     )
     repository.add_notification(db, notification)
+    wake_after_commit(db, recipient_id)
     return notification.id
 
 
 async def delete_unread(db: AsyncSession, target_route: str) -> None:
-    await repository.delete_unread_by_target(db, target_route)
+    for recipient_id in await repository.delete_unread_by_target(db, target_route):
+        wake_after_commit(db, recipient_id)
+
+
+async def pending_digest(
+    db: AsyncSession, before: datetime, also: Collection[UUID] = ()
+) -> Sequence[Notification]:
+    """Thông báo chờ vào email gom: tạo trước mốc `before`, cộng các id trong `also`."""
+    return await repository.pending_digest(db, before, also)
+
+
+async def mark_emailed(db: AsyncSession, ids: Collection[UUID], now: datetime) -> None:
+    await repository.mark_emailed(db, ids, now)
 
 
 async def list_notifications(
@@ -197,6 +211,7 @@ async def set_read(
             # Của người khác và không tồn tại trả cùng một lỗi.
             raise AppError(ErrorCode.COMMON_403)
         row.is_read = is_read
+        wake_after_commit(db, recipient_id)
     return NotificationOut.model_validate(row)
 
 
@@ -208,4 +223,5 @@ async def mark_batch_read(db: AsyncSession, recipient_id: UUID, ids: list[UUID] 
             owned = await repository.count_owned(db, recipient_id, unique)
             if owned != len(unique):
                 raise AppError(ErrorCode.COMMON_403)
+        wake_after_commit(db, recipient_id)
         return await repository.mark_read(db, recipient_id, unique)

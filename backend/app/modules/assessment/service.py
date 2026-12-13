@@ -32,6 +32,7 @@ from app.modules.cases.clinical import open_or_find_case
 from app.modules.configuration.public import working_hours
 from app.modules.identity.public import Account, Accounts
 from app.modules.notifications.public import (
+    NotificationChannel,
     NotificationPriority,
     add_notification,
 )
@@ -183,6 +184,7 @@ class AssessmentService:
                 neutral_title="Có bài tự đánh giá mới trong hồ sơ của bạn",
                 target_route=f"/psychologist/cases/{case_id}/assessments/{submission.id}",
                 priority=NotificationPriority.NORMAL,
+                channel=NotificationChannel.EMAIL_DIGEST,
             )
             if hits:
                 await self._start_sos(db, submission.id, employee)

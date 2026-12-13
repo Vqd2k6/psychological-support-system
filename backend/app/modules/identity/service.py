@@ -28,7 +28,7 @@ from app.modules.identity.schemas import (
     LoginRequest,
     ResetPasswordRequest,
 )
-from app.modules.identity.sessions import NewSession, SessionStore
+from app.modules.identity.sessions import NewSession, SessionStore, StoredSession
 from app.modules.identity.types import UserStatus
 from app.modules.notifications.public import EmailQueue, EmailTemplate
 
@@ -67,17 +67,24 @@ class AuthService:
         stored = await self._sessions.touch(session_id)
         if stored is None:
             return None
-        async with self._session_factory() as db:
-            user = await repository.get(db, stored.user_id)
-        if (
-            user is None
-            or user.status != UserStatus.ACTIVE
-            or user.session_version != stored.version
-            or user.role != stored.role
-        ):
+        if not await self._account_allows(stored):
             await self._sessions.delete(session_id)
             return None
-        return Principal(user.id, stored.role, session_id, stored.csrf_token)
+        return Principal(stored.user_id, stored.role, session_id, stored.csrf_token)
+
+    async def is_active(self, session_id: str) -> bool:
+        stored = await self._sessions.peek(session_id)
+        return stored is not None and await self._account_allows(stored)
+
+    async def _account_allows(self, stored: StoredSession) -> bool:
+        async with self._session_factory() as db:
+            user = await repository.get(db, stored.user_id)
+        return (
+            user is not None
+            and user.status == UserStatus.ACTIVE
+            and user.session_version == stored.version
+            and user.role == stored.role
+        )
 
     async def login(self, db: AsyncSession, body: LoginRequest) -> tuple[UUID, NewSession]:
         last_attempt, wait = await self._reserve_attempt(body.email)
