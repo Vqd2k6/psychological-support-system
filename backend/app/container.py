@@ -152,6 +152,7 @@ def build_container(
             chat=chat,
             assessment=assessment,
             sos=sos,
+            analytics=analytics,
             cipher=cipher,
             clock=clock,
         ),

@@ -1,7 +1,8 @@
 """Cổng Tâm lý viên: quyền, đọc bài, trạng thái hồ sơ, ghi mã hóa, lưu trữ."""
 
+import json
 from datetime import timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -223,3 +224,30 @@ async def test_assessment_invitation(scene: CareScene) -> None:
             f"/psychologist/employees/{target}/assessment-invitations", json={}
         )
         assert refused.status_code == status, refused.text
+
+
+async def test_statistics_are_anonymous_and_counted_once(scene: CareScene) -> None:
+    case_id, _ = await scene.submit_chat()
+    await scene.schedule(case_id)
+    await scene.save_plan(case_id)
+    await scene.save_plan(case_id, review_in=14)
+    await scene.evaluate(case_id, issueCategoryCodes=["WORKLOAD", "MOTIVATION"])
+    rows = await scene.world.database.run(
+        "SELECT event_type, metadata_codes::text AS codes, case_anon_hash, employee_anon_hash, "
+        "row_to_json(e)::text AS everything FROM anonymized_stat_events e "
+        "WHERE event_type IN ('PLAN_ACTIVE', 'EVALUATION_SAVED') ORDER BY seq"
+    )
+    assert [row["event_type"] for row in rows] == ["PLAN_ACTIVE", "EVALUATION_SAVED"]
+    evaluation = json.loads(rows[1]["codes"])
+    assert evaluation == {
+        "severity_level": "L2_MILD",
+        "progress_status": "NEW",
+        "issue_category_codes": ["WORKLOAD", "MOTIVATION"],
+    }
+    hasher = scene.world.container.analytics.hasher
+    assert rows[1]["case_anon_hash"] == hasher.case(UUID(case_id))
+    assert rows[1]["employee_anon_hash"] == hasher.employee(scene.employee.id)
+    # Không có mã thật và không có giờ phút.
+    assert case_id not in rows[1]["everything"]
+    assert str(scene.employee.id) not in rows[1]["everything"]
+    assert "created_at" not in rows[1]["everything"]

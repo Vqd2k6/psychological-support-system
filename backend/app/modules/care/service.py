@@ -7,6 +7,7 @@ một 403. Hồ sơ đã lưu trữ, đóng băng hoặc xóa định danh thì 
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -18,6 +19,7 @@ from app.core.crypto import Cipher
 from app.core.db import unit_of_work
 from app.core.errors import AppError, Detail, ErrorCode
 from app.core.pagination import Page
+from app.modules.analytics.public import Analytics, StatEventType
 from app.modules.assessment.public import AssessmentService
 from app.modules.audit.public import AuditAction, case_events, record
 from app.modules.care import models, repository, views
@@ -126,6 +128,7 @@ class CareService:
         chat: ChatService,
         assessment: AssessmentService,
         sos: SosService,
+        analytics: Analytics,
         cipher: Cipher,
         clock: Clock,
     ) -> None:
@@ -133,6 +136,7 @@ class CareService:
         self._chat = chat
         self._assessment = assessment
         self._sos = sos
+        self._analytics = analytics
         self._cipher = cipher
         self._clock = clock
 
@@ -393,6 +397,16 @@ class CareService:
             )
             db.add(row)
             record(db, AuditAction.EVALUATION_SAVED, actor_id=psychologist_id, case_id=case.id)
+            await self._count(
+                db,
+                StatEventType.EVALUATION_SAVED,
+                case,
+                codes={
+                    "severity_level": row.severity_level,
+                    "progress_status": row.progress_status,
+                    "issue_category_codes": row.issue_category_codes,
+                },
+            )
             self._touch(case)
             return views.evaluation(row)
 
@@ -413,13 +427,13 @@ class CareService:
             row = await repository.appointment_of(db, case.id)
             if row is None:
                 row = models.Appointment(id=uuid4(), case_id=case.id, created_at=now)
-                db.add(row)
             elif row.scheduled_at != body.scheduled_at:
                 row.reminded_on = None
             row.scheduled_at, row.updated_at = body.scheduled_at, now
             row.details_encrypted = self._seal(
                 body.details, views.APPOINTMENTS, "details_encrypted", row.id
             )
+            db.add(row)
             self._advance(case, CaseStatus.SCHEDULED)
             record(db, AuditAction.APPOINTMENT_SET, actor_id=psychologist_id, case_id=case.id)
             self._notify_employee(db, case)
@@ -437,15 +451,18 @@ class CareService:
                 raise AppError(ErrorCode.CASE_003, [detail])
             now = self._clock.now()
             row = await repository.plan_of(db, case.id)
+            first = row is None
             if row is None:
                 row = models.SupportPlan(id=uuid4(), case_id=case.id, created_at=now)
-                db.add(row)
             elif row.review_date != body.review_date:
                 row.review_notified_on = None
             row.review_date, row.updated_at = body.review_date, now
             for name in ("goal", "employee_actions", "specialist_support"):
                 column = f"{name}_encrypted"
                 setattr(row, column, self._seal(getattr(body, name), views.PLANS, column, row.id))
+            if first:
+                db.add(row)  # thêm khi đủ cột bắt buộc: truy vấn thống kê bên dưới sẽ flush
+                await self._count(db, StatEventType.PLAN_ACTIVE, case)
             self._advance(case, CaseStatus.PLAN_ACTIVE)
             record(db, AuditAction.PLAN_SAVED, actor_id=psychologist_id, case_id=case.id)
             self._notify_employee(db, case)
@@ -614,6 +631,28 @@ class CareService:
         ids = {e.department_id for e in employees if e.department_id}
         units = await departments_by_id(db, ids) if ids else {}
         return {key: unit.name for key, unit in units.items()}
+
+    async def _count(
+        self,
+        db: AsyncSession,
+        event: StatEventType,
+        case: PsychologyCase,
+        codes: dict[str, Any] | None = None,
+    ) -> None:
+        """Thống kê ẩn danh cho Dashboard: chỉ mã băm và mã chuẩn hóa, cùng transaction."""
+        if case.employee_id is None:
+            return
+        employee = await self._accounts.find(db, case.employee_id)
+        if employee is None:
+            return
+        await self._analytics.record_for_employee(
+            db,
+            event,
+            employee_id=employee.id,
+            department_id=employee.department_id,
+            case_id=case.id,
+            codes=codes,
+        )
 
     def _notify_employee(self, db: AsyncSession, case: PsychologyCase) -> None:
         if case.employee_id is not None:
