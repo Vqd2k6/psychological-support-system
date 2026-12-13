@@ -2,7 +2,9 @@
 # Thử nhanh hệ thống đang chạy bằng Docker Compose (AI_BACKEND=fake):
 #   1. kích hoạt, đăng nhập, nhận email đặt lại mật khẩu (beat, worker, Redis, PostgreSQL, SMTP);
 #   2. luồng an toàn: nhân viên chat có từ khóa Nhóm 1 -> Tâm lý viên nhận email khẩn trong 10 giây
-#      -> tiếp nhận -> kết luận; chữ trả lời hiện qua Nginx dưới dạng SSE.
+#      -> tiếp nhận -> kết luận; chữ trả lời hiện qua Nginx dưới dạng SSE;
+#   3. hồ sơ: gửi phiên -> đọc (khóa thu hồi) -> lịch hẹn, kế hoạch, check-in, đánh giá, lưu trữ;
+#      Quản lý xem dashboard đã ẩn ô; email gom; thông báo SSE; xóa sớm.
 # Mỗi lần chạy tạo thêm tài khoản và phòng ban, nên chỉ dùng với môi trường thử.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -68,4 +70,75 @@ echo "Tâm lý viên tiếp nhận rồi kết luận"
 case_id=$(id_of <<<"$(call "$work/smoke-psy1" GET /psychologist/sos-escalations)")
 call "$work/smoke-psy1" POST "/psychologist/sos-escalations/$case_id/accept" >/dev/null
 call "$work/smoke-psy1" PUT "/psychologist/sos-escalations/$case_id/outcome" '{"outcome":"CONFIRMED_RISK"}' >/dev/null
+
+# ---- Hồ sơ tâm lý ----
+
+echo "Nhân viên gửi phiên, Tâm lý viên đọc, rồi thu hồi bị chặn"
+new_team care
+doctor="$work/care-psy1" worker="$work/care-emp"
+session=$(id_of <<<"$(call "$worker" POST /chat/sessions)")
+call "$worker" POST "/chat/sessions/$session/messages" '{"content":"Dạo này mình ngủ không ngon."}' >/dev/null
+call "$worker" POST "/chat/sessions/$session/submit" '{"consentConfirmed":true}' >/dev/null
+case_id=$(id_of <<<"$(call "$doctor" GET /psychologist/cases)")
+call "$doctor" GET "/psychologist/cases/$case_id/submissions/$session" >/dev/null
+call "$doctor" POST "/psychologist/cases/$case_id/submissions/$session/read" >/dev/null
+[ "$(status "$worker" POST "/chat/sessions/$session/retract")" = 409 ] || {
+  echo "Thu hồi phiên đã đọc phải bị chặn" >&2
+  exit 1
+}
+
+echo "Đặt lịch, lập kế hoạch, check-in, đánh giá rồi lưu trữ"
+call "$doctor" PUT "/psychologist/cases/$case_id/appointment" \
+  "{\"scheduledAt\":\"$(day +2)T03:00:00Z\",\"details\":\"Phòng 302\"}" >/dev/null
+plan=$(id_of <<<"$(call "$doctor" PUT "/psychologist/cases/$case_id/plan" \
+  "{\"goal\":\"Ngủ đủ giấc\",\"employeeActions\":\"Đi bộ\",\"specialistSupport\":\"Gặp hằng tuần\",\"reviewDate\":\"$(day +7)\"}")")
+call "$worker" POST "/employee/plans/$plan/checkins" '{"progressNote":"Đã đi bộ."}' >/dev/null
+progress=$(call "$worker" GET /employee/progress)
+grep -q 'privateNotes\|evaluations' <<<"$progress" && {
+  echo "Nhân viên thấy dữ liệu chỉ dành cho Tâm lý viên" >&2
+  exit 1
+}
+call "$doctor" POST "/psychologist/cases/$case_id/evaluations" \
+  '{"issueCategoryCodes":["WORKLOAD"],"severityLevel":"L2_MILD","progressStatus":"IMPROVING"}' >/dev/null
+
+echo "Email gom đầu ca tới Tâm lý viên"
+docker compose exec -T api python -m app.cli run-digest --now >/dev/null
+curl -sS "$mailpit/search?query=to:$psy1" | grep -q 'cập nhật mới' || {
+  echo "Không thấy email gom gửi tới Tâm lý viên" >&2
+  exit 1
+}
+call "$doctor" POST "/psychologist/cases/$case_id/archive" >/dev/null
+
+echo "Thông báo tức thời qua Nginx"
+# Luồng không tự kết thúc: curl cắt sau 3 giây là bình thường.
+stream=$(curl -s -N --max-time 3 -b "$doctor" "$api/notifications/stream" || true)
+grep -q 'event: unread_count' <<<"$stream" || {
+  echo "Luồng thông báo không đúng: $stream" >&2
+  exit 1
+}
+
+echo "Quản lý xem dashboard: ô ít người được ẩn"
+new_account "$work/manager" MANAGER "manager-$RANDOM@congty.vn" \
+  ',"managerScopes":[{"scopeType":"COMPANY"}]' >/dev/null
+today=$(TZ=Asia/Ho_Chi_Minh date +%F)
+from="${today%-*}-01"
+to=$(date -d "$from +1 month -1 day" +%F 2>/dev/null || date -j -v+1m -v-1d -f %F "$from" +%F)
+filters="periodType=MONTH&from=$from&to=$to&scopeType=COMPANY"
+call "$work/manager" GET "/manager/dashboard/overview?$filters" | grep -q '"<5"' || {
+  echo "Dashboard không ẩn ô dưới ngưỡng k" >&2
+  exit 1
+}
+for format in CSV PDF; do
+  call "$work/manager" POST /manager/dashboard-exports \
+    "{\"format\":\"$format\",\"periodType\":\"MONTH\",\"from\":\"$from\",\"to\":\"$to\",\"scopeType\":\"COMPANY\"}" >/dev/null
+done
+
+echo "Người nghỉ việc yêu cầu xóa sớm"
+call "$work/admin" POST "/admin/users/$emp_id/deactivate" >/dev/null
+request=$(id_of <<<"$(call "$work/admin" POST /admin/erasure-requests \
+  "{\"userId\":\"$emp_id\",\"assignedPsychologistId\":\"$psy1_id\"}")")
+call "$doctor" POST "/psychologist/erasure-requests/$request/execute" | grep -q '"status": *"COMPLETED"' || {
+  echo "Xóa sớm không hoàn tất" >&2
+  exit 1
+}
 echo "Đạt"

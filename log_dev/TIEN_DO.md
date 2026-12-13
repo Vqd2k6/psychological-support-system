@@ -12,11 +12,50 @@ Cập nhật lần cuối: 2026-12-13. Mỗi khi xong một giai đoạn, thêm 
 | Spec v1.6 (D39–D46) và hợp đồng API M2 | Xong | commit `42a40ce` |
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
-| Milestone 3: cổng Tâm lý viên, dashboard, thông báo | Giai đoạn A (hợp đồng) xong, **chờ duyệt** trước khi viết code | nhánh `feat/backend-m3` |
+| **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong trên nhánh, **chưa push, chưa mở PR** | nhánh `feat/backend-m3` |
 | Milestone 4: thư giãn và 6 mini-game | Chưa bắt đầu | |
 | Frontend (Next.js) | Chưa bắt đầu | thư mục `web/` chưa có |
 
 ## Nhật ký
+
+### 2026-12-13: Milestone 3, Giai đoạn C (viết code)
+
+Nhánh `feat/backend-m3`, mỗi bước một commit, chưa push. Mọi endpoint ngoài M4 trong `docs/openapi.yaml` đã có code (83/104).
+
+| Bước | Nội dung | Trạng thái |
+|---|---|---|
+| C1 | Migration `0004` (7 bảng mới), mã lỗi, audit action, `erasure_due_hours` | Xong |
+| C2 | Module `care`: cổng hồ sơ của Tâm lý viên | Xong |
+| C3 | Sự kiện thống kê ẩn danh `EVALUATION_SAVED`, `PLAN_ACTIVE` | Xong |
+| C4 | Tiến trình và check-in của nhân viên | Xong |
+| C5 | Dashboard Quản lý: ngưỡng k, ẩn bù, quyết định ẩn được lưu, xuất CSV và PDF (`reportlab`, font DejaVu) | Xong |
+| C6 | Thông báo SSE, email gom đầu ca, nhắc lịch hẹn và hạn rà soát | Xong |
+| C7 | Xóa dữ liệu người nghỉ việc (02:00) và yêu cầu xóa sớm | Xong |
+| C8 | Lệnh `run-digest`, smoke test, README | Xong |
+
+Kết quả kiểm tra:
+
+- `ruff`, `ruff format`, `mypy` (154 file), `lint-imports` (3 hợp đồng), `pytest` (483 test): đều đạt.
+- `redocly lint docs/openapi.yaml`: hợp lệ, vẫn 16 cảnh báo.
+- `infra/smoke-test.sh` và `infra/chaos-test.sh` trên Docker Compose: đạt. Migration chạy tới `0004`.
+
+Khác với hợp đồng Giai đoạn A (đã sửa openapi và docs):
+
+- Thêm `ERR-ERA-003` (409): không xóa sớm khi người đó còn ca SOS chưa kết luận. Xóa lúc đó sẽ mất nội dung Tâm lý viên đang cần đọc.
+- Thực hiện xóa sớm cho người đã được mở lại tài khoản trả `ERR-ERA-002`.
+- `PATCH /admin/erasure-requests/{id}` khai thêm `400`.
+- `erasure_requests` thêm cột `due_notified_on`.
+
+Quyết định cần nhớ:
+
+- `activePlans` trên dashboard là số kế hoạch được lập lần đầu trong kỳ, không phải số đang chạy.
+- Nhân viên được mở lại tài khoản: hồ sơ đóng băng cũ vẫn bị xóa đúng hạn, dữ liệu mới được giữ.
+- Nhắc lịch hẹn đi bằng email riêng trong đợt buổi sáng; lịch trước 08:00 không được nhắc.
+
+### Còn thiếu (nợ của Milestone 3)
+
+- Ẩn bù chỉ tính trong từng phạm vi. Lấy số toàn công ty trừ tổng các phòng ban vẫn có thể suy ra một ô đã ẩn.
+- Chuyển giao và nâng quyền Tâm lý viên chưa gửi thông báo cho nhân viên và người mới (một dòng trong FR-NOTIF-02, thiếu từ M2).
 
 ### 2026-12-13: Milestone 3, Giai đoạn A (hợp đồng API)
 
@@ -109,7 +148,7 @@ Bộ tài liệu BA (BRD, quy trình, SRS, mô hình dữ liệu, màn hình và
 
 ## Việc tiếp theo
 
-1. Duyệt hợp đồng M3 (Giai đoạn A) trên nhánh `feat/backend-m3`.
-2. Milestone 3, Giai đoạn C: migration `0004` (sáu bảng), cổng Tâm lý viên, dashboard Quản lý với ngưỡng k ≥ 5, thông báo SSE, offboarding.
+1. Xem lại phần M3 đã viết, rồi push và mở PR vào `main`.
+2. Quyết định về hai mục "nợ của Milestone 3" ở trên.
 3. Chạy `backend/evals/` với model thật khi có khóa; ghi kết quả vào nhật ký này.
 4. Việc ngoài M2, chỉ làm khi được yêu cầu: bảo vệ nhánh `main`, quét lỗ hổng, TLS, chọn region Vertex (thuộc pháp chế), Milestone 3 và 4, frontend.

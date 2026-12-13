@@ -56,8 +56,8 @@ class Digest:
         self._clock = clock
         self._login_url = f"{public_base_url}/login"
 
-    async def run(self, db: AsyncSession) -> int:
-        """Trả số email vừa xếp vào hàng đợi."""
+    async def run(self, db: AsyncSession, *, everything: bool = False) -> int:
+        """Trả số email vừa xếp vào hàng đợi. `everything` gom ngay, không đợi mốc (lệnh tay)."""
         async with unit_of_work(db):
             now = self._clock.now()
             times = await email_digest_times(db)
@@ -70,7 +70,8 @@ class Digest:
                 queued += await self._remind_appointments(db, today, now)
                 reviews = await self._remind_reviews(db, today)
                 reviews += await self._remind_erasures(db, today)
-            return queued + await self._send(db, latest_slot(now, times), reviews, now)
+            before = now + timedelta(minutes=1) if everything else latest_slot(now, times)
+            return queued + await self._send(db, before, reviews, now)
 
     async def _active(self, db: AsyncSession, ids: Collection[UUID]) -> dict[UUID, Account]:
         found = await self._accounts.find_many(db, ids)

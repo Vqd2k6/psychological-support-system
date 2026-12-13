@@ -1,4 +1,4 @@
-"""Lệnh vận hành: python -m app.cli seed | create-admin."""
+"""Lệnh vận hành: python -m app.cli seed | create-admin | run-digest."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -11,6 +11,7 @@ from app.container import Container, build_container
 from app.core.config import get_settings
 from app.core.schemas import Email
 from app.modules.configuration.public import seed_defaults
+from app.modules.notifications.public import SmtpMailer, dispatch_outbox
 from app.modules.safety.public import seed_keywords
 from app.modules.workforce.public import AdminExistsError, bootstrap_admin
 
@@ -69,6 +70,26 @@ def create_admin(
         raise typer.Exit(1) from None
     typer.echo(f"Mã mời: {code}")
     typer.echo(f"Kích hoạt trong 72 giờ tại: {get_settings().public_base_url}/activate")
+
+
+@cli.command("run-digest")
+def run_digest(
+    now: Annotated[
+        bool, typer.Option("--now", help="Gom ngay, không đợi mốc 08:00 hay 13:30")
+    ] = False,
+) -> None:
+    """Chạy tay tác vụ email gom đầu ca và nhắc việc, rồi gửi ngay các email đang chờ."""
+
+    async def job(container: Container) -> tuple[int, int]:
+        async with container.session_factory() as db:
+            queued = await container.digest.run(db, everything=now)
+        async with container.session_factory() as db:
+            mailer = SmtpMailer(container.settings)
+            sent = await dispatch_outbox(db, container.cipher, mailer, container.clock)
+        return queued, sent
+
+    queued, sent = _run(job)
+    typer.echo(f"Đã xếp {queued} email gom và nhắc việc, gửi {sent} email đang chờ.")
 
 
 if __name__ == "__main__":
