@@ -12,15 +12,15 @@ Cập nhật lần cuối: 2026-12-13. Mỗi khi xong một giai đoạn, thêm 
 | Spec v1.6 (D39–D46) và hợp đồng API M2 | Xong | commit `42a40ce` |
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
-| **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong trên nhánh, đã push, **chưa mở PR** | nhánh `feat/backend-m3` |
-| Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) đã duyệt; chưa có code | nhánh `feat/backend-m4` |
+| **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
+| Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) xong, đã merge; chưa có code | PR #5 |
 | Frontend (Next.js) | Chưa bắt đầu | thư mục `web/` chưa có |
 
 ## Nhật ký
 
 ### 2026-12-13: Milestone 4, Giai đoạn A (hợp đồng API)
 
-Nhánh `feat/backend-m4` (tách từ `feat/backend-m3`), đã push. Hợp đồng được duyệt ngày 2026-12-13. `docs/openapi.yaml` lên 1.8.0; mọi endpoint M4 có schema đầy đủ, hết `GenericObjectResponse`/`GenericListResponse`.
+PR #5, đã merge. Hợp đồng được duyệt ngày 2026-12-13. `docs/openapi.yaml` lên 1.8.0; mọi endpoint M4 có schema đầy đủ, hết `GenericObjectResponse`/`GenericListResponse`.
 
 Thêm hoặc đổi so với spec v1.6:
 
@@ -39,7 +39,7 @@ Cần biết khi làm Giai đoạn C:
 
 ### 2026-12-13: Milestone 3, Giai đoạn C (viết code)
 
-Nhánh `feat/backend-m3`, mỗi bước một commit, chưa push. Mọi endpoint ngoài M4 trong `docs/openapi.yaml` đã có code (83/104).
+PR #4, đã merge. Mỗi bước một commit. Mọi endpoint ngoài M4 trong `docs/openapi.yaml` đã có code (83/104).
 
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
@@ -79,7 +79,7 @@ Quyết định cần nhớ:
 
 ### 2026-12-13: Milestone 3, Giai đoạn A (hợp đồng API)
 
-Nhánh `feat/backend-m3`, một commit docs, chưa push. `docs/openapi.yaml` lên 1.7.0.
+PR #4, đã merge. Một commit docs. `docs/openapi.yaml` lên 1.7.0.
 
 - 23 endpoint M3 có request, response và mã lỗi cụ thể. Không còn endpoint M3 nào dùng `GenericObjectResponse` hay `GenericListResponse`. Mọi `4xx` trả `ErrorResponse`.
 - Endpoint mới: `GET /psychologist/cases/{caseId}/submissions/{subId}` (đọc toàn văn bài gửi, không dừng đồng hồ SOS).
@@ -168,8 +168,7 @@ Bộ tài liệu BA (BRD, quy trình, SRS, mô hình dữ liệu, màn hình và
 
 ## Việc tiếp theo
 
-1. Xem lại phần M3 đã viết, rồi mở PR vào `main`.
+1. Viết code M4 (Giai đoạn C). Thử model ảnh trước khi viết adapter.
 2. Quyết định về các mục "nợ của Milestone 3" còn lại ở trên.
-3. Viết code M4 (Giai đoạn C). Thử model ảnh trước khi viết adapter.
-4. Chạy `backend/evals/` với model thật khi có khóa; ghi kết quả vào nhật ký này.
-5. Chỉ làm khi được yêu cầu: bảo vệ nhánh `main`, quét lỗ hổng, TLS, chọn region Vertex (thuộc pháp chế), frontend.
+3. Chạy `backend/evals/` với model thật khi có khóa; ghi kết quả vào nhật ký này.
+4. Chỉ làm khi được yêu cầu: bảo vệ nhánh `main`, quét lỗ hổng, TLS, chọn region Vertex (thuộc pháp chế), frontend.
