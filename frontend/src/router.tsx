@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { Navigate, type RouteObject } from 'react-router'
 
 import { Loading, NotFound, RouteError } from '@/components/RouteStatus'
+import { AssessmentPage } from '@/features/assessment/AssessmentPage'
 import { ActivatePage } from '@/features/auth/ActivatePage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
@@ -61,7 +62,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       { index: true, element: <EmployeeHome /> },
       // Tham số tùy chọn: phiên mới tạo nhận id mà trang không bị gắn lại (luồng trả lời không bị ngắt).
       { path: 'chat/:sessionId?', element: <ChatPage /> },
-      soon('assessment', 'SCR-EMP-03', 'Bài tự đánh giá'),
+      { path: 'assessment', element: <AssessmentPage /> },
       soon('progress', 'SCR-EMP-04', 'Lịch hẹn & Tiến trình'),
       soon('relax', 'SCR-EMP-05', 'Thư giãn 1 phút'),
       soon('certificates', 'SCR-EMP-05', 'Chứng chỉ thư giãn'),
