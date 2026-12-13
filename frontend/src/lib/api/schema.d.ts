@@ -1872,6 +1872,8 @@ export interface components {
             data: components["schemas"]["ChatSession"] & {
                 /** @description AI đang trả lời hoặc đang xác nhận an toàn; gửi thêm tin nhắn sẽ nhận ERR-CHAT-006 */
                 isReplying: boolean;
+                /** @description Số lượt nhắn tối đa của một phiên, đọc từ cấu hình `max_chat_turns_per_session` lúc gọi. Giao diện dùng cho bộ đếm `messageCount/maxTurns` */
+                maxTurns: number;
                 messages: components["schemas"]["ChatMessage"][];
             };
         };

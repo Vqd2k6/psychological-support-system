@@ -82,7 +82,7 @@ async def test_session_lifecycle(scene: Scene) -> None:
     session_id = await scene.session()
     fresh = (await api.get(f"/chat/sessions/{session_id}")).json()["data"]
     assert (fresh["visibility"], fresh["messageCount"], fresh["messages"]) == ("PRIVATE", 0, [])
-    assert fresh["isReplying"] is False
+    assert (fresh["isReplying"], fresh["maxTurns"]) == (False, 50)
     assert fresh["submittedAt"] is None
     renamed = await api.patch(f"/chat/sessions/{session_id}", json={"title": "  Kế hoạch tuần  "})
     assert renamed.json()["data"]["title"] == "Kế hoạch tuần"
@@ -306,6 +306,14 @@ async def test_the_turn_limit_applies_but_a_group_one_message_still_gets_through
     assert response.status_code == 200
     assert names(events) == ["sos_triggered", "sos_confirmation_result"]
     assert (await scene.detail(session_id))["messageCount"] == 51
+
+
+async def test_the_turn_limit_shown_follows_the_admin_setting(scene: Scene) -> None:
+    session_id = await scene.session()
+    admin = await scene.world.login_as(await scene.world.admin())
+    url = "/admin/system-configs/max_chat_turns_per_session"
+    assert (await admin.put(url, json={"value": 3})).status_code == 200
+    assert (await scene.detail(session_id))["maxTurns"] == 3
 
 
 async def test_content_is_validated(scene: Scene) -> None:

@@ -181,6 +181,7 @@ class ChatService:
         return ChatSessionDetail(
             **base.model_dump(),
             is_replying=_busy(session, self._clock.now()),
+            max_turns=await max_chat_turns(db),
             messages=messages,
         )
 
