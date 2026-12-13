@@ -1,6 +1,6 @@
 # 05. Đặc tả Yêu cầu Chức năng (SRS) — Phân hệ Thư giãn & 6 Trò chơi Giải trí Tâm lý
 
-> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.6` *(đồng bộ D7, D9, D12, D15, D21, D24, D26, D29, D30, D31, D38: Vertex AI (Gemini) Image Generation qua Adapter, hoàn quota khi lỗi kỹ thuật, Khu vườn bí mật chống spam + khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
+> **Mã tài liệu:** `WW-SRS-05` | **Phiên bản:** `1.7` *(đồng bộ D7, D9, D12, D15, D21, D24, D26, D29, D30, D31, D38: Vertex AI (Gemini) Image Generation qua Adapter, hoàn quota khi lỗi kỹ thuật, Khu vườn bí mật chống spam + khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h)* | **Liên kết:** [← 04. SRS Trợ lý AI & An toàn](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) · [Mục lục](./README.md) · [06. Mô hình Dữ liệu, Phân quyền & NFR →](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)
 
 Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi** dành cho **Nhân viên**, dựa trên `Ý TƯỞNG TRÒ CHƠI.pdf`, `NGÂN HÀNG CÂU LUẬN QUẺ.pdf`, `DANH SÁCH TỪ CẤM.pdf`, `WorkWell-prototype-cap-nhat.html` và các quyết định đã chốt cùng Stakeholder.
 
@@ -14,6 +14,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
    - *Dear Little Me*: ảnh hiện tại tải lên và ảnh kết quả do AI tạo chỉ lưu tạm trên server để xử lý và **tự động xóa vĩnh viễn sau tối đa 15 phút** (`TTL <= 15 minutes`); ảnh chỉ được gửi tới nhà cung cấp AI bên ngoài sau **đồng thuận riêng** của nhân viên.
    - *Khu vườn bí mật*: lưu CSDL để nhân viên toàn công ty tương tác **ẩn danh**, không bao giờ hiển thị danh tính tác giả cho người khác hoặc cho bất kỳ vai trò nào (Quản trị, Quản lý, Tâm lý viên); **hệ thống không có chức năng tra ngược tác giả** (D9).
 3. **Thẩm mỹ & Trợ năng:** Tông màu pastel ấm áp, minh họa 2D dịu mắt, tôn trọng thiết lập `prefers-reduced-motion` (giảm hiệu ứng rung/nhấp nháy nếu người dùng bật chế độ giảm chuyển động).
+4. **Đếm lượt chơi (`BR-GAME-03`):** Mở một trong 6 trò chơi thì ghi một lượt vào thống kê ẩn danh, mỗi người mỗi trò mỗi ngày tính một lần. Chỉ ghi mã trò chơi, không ghi nội dung; Dashboard chỉ hiện tổng số lượt, áp ngưỡng k như mọi số liệu khác.
 
 ---
 
@@ -29,6 +30,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
   - Nhấn **"Bắt đầu 1 phút"** -> đếm ngược 60 giây. Người dùng có thể bấm **"Dừng hoạt động"** bất cứ lúc nào.
   - Khi bộ đếm về `0 giây`: nút **"Xác nhận hoàn thành"** được kích hoạt.
   - Bấm **"Xác nhận hoàn thành"** -> ghi nhận ngày hoàn thành (múi giờ Việt Nam `YYYY-MM-DD`) vào tài khoản nhân viên (đồng bộ DB/thiết bị để không mất chứng chỉ khi đổi máy) và điều hướng sang màn hình **Chứng chỉ của mình**.
+  - Ngày do máy chủ tính. Mỗi bài mỗi ngày chỉ có **một** chứng chỉ; hoàn thành lại trong ngày thì mở chứng chỉ đã có.
 
 ### `FR-RLX-02`: Quản lý & Tải Chứng chỉ Tham gia (PNG)
 - Liệt kê các chứng chỉ đã đạt được kèm tên hoạt động và ngày hoàn thành (`DD/MM/YYYY`).
@@ -44,11 +46,13 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 - **Phong cách giao diện:** Phong cách album kỷ niệm hoài cổ, tông giấy cũ ngả vàng (`#F4E9D1`), hiệu ứng ảnh film & nhiễu hạt nhẹ, trang trí băng keo giấy, ngôi sao, trái tim; bố cục gồm **2 khung ảnh Polaroid đặt cạnh nhau** (Trái: *Ảnh lúc nhỏ*; Phải: *Ảnh hiện tại*) và phần **lá thư viết tay** phía dưới.
 - **Luồng chức năng & Tích hợp AI Tạo ảnh Lúc nhỏ:**
   0. **Đồng thuận riêng cho tính năng AI (D7 — bắt buộc trước khi gửi ảnh):** Trước lần đầu bấm **"Tạo ảnh lúc nhỏ bằng AI"** (và nhắc lại khi chính sách thay đổi), hiển thị hộp thoại riêng nêu rõ: (a) ảnh khuôn mặt là **dữ liệu nhạy cảm**; (b) ảnh được **gửi tới nhà cung cấp dịch vụ tạo ảnh AI bên ngoài** (ở giai đoạn 1; sau này có thể chuyển sang hạ tầng nội bộ); (c) nhà cung cấp bị ràng buộc **không lưu và không dùng ảnh để huấn luyện**; (d) ảnh trên server WorkWell tự xóa sau tối đa 15 phút; (e) có thể **từ chối** mà vẫn chơi bằng cách tải 2 ảnh thủ công. Có hai nút **"Đồng ý và tiếp tục"** / **"Không đồng ý — tự tải 2 ảnh"**; ghi nhận đồng thuận (thời điểm, phiên bản nội dung) vào Audit Log. **Nếu từ chối: không phát sinh bất kỳ request nào tới nhà cung cấp**, ảnh hiện tại chỉ xử lý trong trình duyệt.
+     - Nhân viên **rút lại đồng thuận** được bất cứ lúc nào. Khi nội dung đồng thuận đổi phiên bản, hộp thoại hiện lại trước lần dùng kế tiếp.
   1. **Tải ảnh hiện tại:** Nhân viên chọn ảnh chân dung hiện tại (định dạng `JPEG`, `PNG`, `WebP`; dung lượng tối đa **10 MB**). Hệ thống tự kiểm tra kích thước/định dạng trước khi tải lên.
   2. **Tạo ảnh ngày bé bằng AI (Bắt buộc theo phạm vi đã chốt):**
      - Nhân viên bấm **"Tạo ảnh lúc nhỏ bằng AI"**.
      - Hệ thống kiểm tra **Hạn mức sử dụng AI (`AIGenerationQuota`)**: mặc định tối đa **3 lượt tạo ảnh AI / ngày / nhân viên** (Quản trị cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Hiển thị rõ số lượt còn lại (*"Còn 2/3 lượt tạo ảnh AI hôm nay"*).
      - **Quy tắc trừ & hoàn lượt (D21):** Chỉ trừ 1 lượt khi API tạo ảnh trả kết quả **thành công** (bao gồm trường hợp nhân viên không ưng và bấm tạo lại). Nếu phát sinh **lỗi kỹ thuật hoặc quá hạn (timeout / HTTP 5xx)** từ nhà cung cấp AI -> **KHÔNG trừ lượt (hoàn lại quota)** và thông báo thân thiện.
+     - **Ảnh bị nhà cung cấp từ chối** (chính sách nội dung, không nhận ra khuôn mặt): hoàn lượt và gợi ý thử ảnh khác hoặc tự tải 2 ảnh.
      - Gọi dịch vụ AI Image Generation (age-regression) với **1 ảnh hiện tại** qua **lớp trừu tượng nhà cung cấp (`ImageGenerationProvider`)**: giai đoạn 1 chốt dùng **Google Vertex AI (Gemini) Zero-Retention (`D26`, `D30`)**, giai đoạn sau có thể thay bằng mô hình triển khai nội bộ **không đổi nghiệp vụ**. Tạo ảnh phiên bản thời thơ ấu giữ các nét nhận diện tương đồng, kèm thanh trạng thái xử lý (SLA mục tiêu $\le 30$ giây, cho phép hủy). Payload gửi đi **không chứa** `user_id`/email/họ tên. Ảnh upload gốc chỉ xử lý trong RAM (không lưu); ảnh kết quả lưu **mã hóa trong Redis với `EXPIRE 900`** (`D29`) và tải qua URL ký $\le 15$ phút.
      - **Chế độ dự phòng (Fallback):** Nếu nhân viên đã hết 3 lượt AI trong ngày, hoặc muốn dùng ảnh thật hồi nhỏ, hoặc dịch vụ AI tạm thời gián đoạn -> luôn cho phép bấm **"Tải ảnh ngày bé từ thiết bị"** để tự ghép 2 ảnh thủ công (xử lý trực tiếp trên trình duyệt).
   3. **Viết lời nhắn & Trang trí:**
@@ -60,6 +64,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 - **Ràng buộc Bảo mật Ảnh Sinh trắc học (Bắt buộc — Đã chốt với Stakeholder):**
   - Ảnh chân dung hiện tại tải lên server và ảnh kết quả AI sinh ra **chỉ lưu trữ tạm thời (ephemeral storage)** để phục vụ hiển thị/tải xuống và **tự động xóa vĩnh viễn khỏi server sau tối đa 15 phút** (`TTL <= 15 phút`) nhờ cơ chế hết hạn khóa (`EXPIRE 900`) của Redis (`D29`); ảnh upload gốc không được ghi xuống đĩa.
   - Tuyệt đối không lưu ảnh vào hồ sơ nhân viên và không dùng ảnh để huấn luyện AI (hợp đồng nhà cung cấp phải có điều khoản **không lưu / không huấn luyện — zero-retention**; việc bật tính năng cần hoàn tất **đánh giá tác động xử lý dữ liệu cá nhân**, xem `NFR-SEC-05` tại [06](./06_Mo_Hinh_Du_Lieu_Phan_Quyen_Va_NFR.md)). Hiển thị thông báo minh bạch *"Ảnh của bạn được tự động xóa khỏi máy chủ tối đa sau 15 phút"* ngay cạnh nút tải ảnh.
+  - Khi nhân viên bấm **Tải xuống** hoặc **Hủy**, giao diện yêu cầu máy chủ xóa ảnh ngay, không chờ hết 15 phút.
 
 ---
 
@@ -100,6 +105,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
        - **4 Chỉ số may mắn:** *Độ may mắn (%)*, *Khả năng gặp crush (1–5 sao hoặc %)*, *Màu may mắn*, *Con số may mắn (0–9)*.
      - 2 nút thao tác: **"Tải thẻ về"** (xuất tệp PNG `que-thay-meo.png`) và **"Gieo lại"**.
 - **Luật chọn Lời phán từ Ngân hàng 46 Câu Luận Quẻ (`NGÂN HÀNG CÂU LUẬN QUẺ.pdf` — quản trị động tại `FR-ADM-05`):**
+  - Quản trị thêm, sửa, tắt câu; mỗi nhóm phải còn ít nhất một câu đang bật.
   - Nếu chọn nỗi lo **`Crush chưa rep`** -> Ưu tiên lấy ngẫu nhiên từ **Nhóm 3: Tình Duyên & Crush** (10 câu).
   - Nếu chọn nỗi lo **`Deadline`** hoặc **`Ví tiền`** -> Ưu tiên lấy ngẫu nhiên từ **Nhóm 4: Công Việc, Học Tập & Ví Tiền** (10 câu).
   - Các trường hợp khác -> Nếu dấu mộc là **`ĐẠI CÁT`** lấy từ **Nhóm 1: Đại Cát** (12 câu); nếu là **`TRUNG CÁT / CÁT`** lấy từ **Nhóm 2: Trung Cát / Cát** (14 câu).
@@ -112,7 +118,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 - **Bố cục & Chức năng chi tiết:**
   1. **Màn hình chính:**
      - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Gửi điều chưa nói vào gió. Không ai biết đó là bạn."*
-     - **Bộ đếm số hoa đang nở thời gian thực** (tổng số hoa có trạng thái `VISIBLE` trong DB của công ty).
+     - **Bộ đếm số hoa đang nở** (tổng số hoa `VISIBLE` của người còn làm việc), cập nhật mỗi 30 giây khi trang đang mở.
      - Cụm icon quản lý góc phải: **Hộp thư lời đáp** (xem lời đáp ẩn danh người khác gửi cho hoa của mình & lời đáp mình đã gửi) và **Lịch sử hoa đã trồng** (xem lại các bông hoa của chính mình kèm số lượt tim và nút **"Xóa bông hoa này"** cho phép tác giả tự xóa hoa mình đã trồng — D21).
      - 2 nút chính phía dưới: **"Trồng bông hoa"** và **"Hái bông hoa"**.
   2. **Trồng bông hoa (`Plant Flower`) & Chống Spam (D21):**
@@ -125,7 +131,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
        - Hợp lệ: Lưu DB (`status = VISIBLE`), tăng bộ đếm hoa nở real-time và xuất hiện trong lịch sử trồng hoa của tác giả.
      - **Quyền tự xóa của tác giả (D21):** Trong tab *Lịch sử hoa đã trồng*, tác giả có thể bấm **"Xóa bông hoa"** (có hộp thoại xác nhận) -> chuyển `status = DELETED_BY_AUTHOR`, lập tức gỡ khỏi khu vườn chung và giảm bộ đếm hoa đang nở.
   3. **Hái bông hoa (`Pick Flower`) & Tương tác:**
-     - Hệ thống chọn ngẫu nhiên 1 bông hoa `VISIBLE` trong vườn **không thuộc về chính người đang hái** và **chưa bị người này báo cáo** (ưu tiên không lặp lại bông vừa xem liền trước). Nếu vườn công ty chưa có hoa nào của người khác, sử dụng bộ **hoa mầm mặc định của hệ thống** (seed notes tích cực từ Prototype) để trải nghiệm không bao giờ trống.
+     - Hệ thống chọn ngẫu nhiên 1 bông hoa `VISIBLE` trong vườn **không thuộc về chính người đang hái** và **chưa bị người này báo cáo** (ưu tiên không lặp lại bông vừa xem liền trước). Nếu vườn công ty chưa có hoa nào của người khác, sử dụng bộ **hoa mầm mặc định của hệ thống** (seed notes tích cực từ Prototype) để trải nghiệm không bao giờ trống. Hoa mầm không thả tim, trả lời hay báo cáo được; thẻ hiện lời đáp mẫu.
      - Trên thẻ lời nhắn ẩn danh, người chơi có 4 thao tác:
        - **Thả tim (`♡`)**: Toggle thích/bỏ thích (tối đa 1 tim/nhân viên/bông hoa), cập nhật bộ đếm lượt tim.
        - **Gửi lời đáp**: Mở ô viết lời đáp ($\le 280$ ký tự, cũng đi qua Bộ lọc từ cấm 5 nhóm + Regex liên hệ) -> gửi ẩn danh vào **Hộp thư lời đáp** của tác giả bông hoa đó. Một bông hoa có thể nhận nhiều lời đáp từ nhiều đồng nghiệp khác nhau, nhưng **mỗi nhân viên chỉ được gửi tối đa 01 lời đáp trên cùng 01 bông hoa** (D21).
@@ -133,11 +139,14 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
        - **Báo cáo (`Report`)**: Mở hộp thoại xác nhận lý do nhanh (Nội dung tiêu cực / Quấy rối / Spam / Không phù hợp).
   4. **Cơ chế Kiểm duyệt Tự động 100% bằng Báo cáo (`Auto-Hide Moderation` — Đã chốt với Stakeholder):**
      - Mỗi nhân viên chỉ được báo cáo **tối đa 01 lần** cho mỗi bông hoa hoặc mỗi lời đáp.
+     - Lý do chọn một trong 4: *Nội dung tiêu cực, Quấy rối, Spam, Không phù hợp*. Không báo cáo được nội dung của chính mình. Lời đáp chỉ tác giả bông hoa thấy, nên chỉ người đó báo cáo được và lời đáp bị ẩn khỏi hộp thư của họ.
+     - *Câu hỏi còn mở:* vì một lời đáp chỉ có một người thấy, nó không bao giờ đạt 3 báo cáo để `AUTO_HIDDEN`; người gửi vì thế không thấy nhãn bị ẩn.
      - **Khóa báo cáo bất thường (D15, D24):** Hệ thống tự động tạm khóa quyền Báo cáo của tài khoản trong **7 ngày** (cấu hình được) và hiển thị *"Tính năng báo cáo tạm thời không khả dụng"* nếu vi phạm một trong hai ngưỡng mặc định: **(a) gửi $\ge 3$ lượt báo cáo nhắm vào các bông hoa/lời đáp của cùng một tác giả trong vòng 24 giờ**, HOẶC **(b) gửi tổng cộng $\ge 5$ lượt báo cáo bất kỳ trong vòng 1 giờ**. Các báo cáo hợp lệ trước khi vượt ngưỡng vẫn được tính; không gửi cờ/thông báo cho bất kỳ vai trò nào.
      - Ngay khi nhân viên bấm Báo cáo: ẩn ngay bông hoa/lời đáp đó với riêng nhân viên vừa báo cáo, đồng thời tăng `report_count`.
      - **Khi `report_count >= 3`** (từ **3 nhân viên khác nhau**): Hệ thống **tự động chuyển trạng thái `AUTO_HIDDEN` (ẩn vĩnh viễn khỏi khu vườn chung)**, không cần hàng đợi duyệt thủ công của Quản trị và vẫn bảo toàn hoàn toàn tính ẩn danh của tác giả.
      - **Tác giả thấy bài bị ẩn (D12):** Trong *Lịch sử hoa đã trồng* / *Hộp thư lời đáp*, bài đã `AUTO_HIDDEN` hiển thị nhãn *"Bài này đã bị ẩn khỏi khu vườn chung"* (không nêu ai báo cáo, không nêu số người). **Không có cơ chế khiếu nại** ở giai đoạn 1 (rủi ro đã chấp nhận: báo cáo phối hợp của 3 tài khoản vẫn có thể ẩn bài của người khác).
      - **Không tra ngược tác giả (D9):** Không vai trò nào có API hoặc giao diện tra `author_id` / `reporter_id`; truy xuất chỉ qua quy trình ngoài hệ thống theo yêu cầu của cơ quan chức năng, được khai báo trung thực ở màn hình Đồng thuận bảo mật.
+     - **Người nghỉ việc:** khi tài khoản bị khóa, hoa của họ không còn được hái; khi dữ liệu bị xóa (12 tháng hoặc xóa sớm), hoa, lời đáp, tim, báo cáo và chứng chỉ thư giãn của họ bị xóa hẳn.
 
 ---
 

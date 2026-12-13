@@ -51,7 +51,7 @@ flowchart TB
 **Luồng ảnh (TTL cứng ≤ 900s, không phụ thuộc tác vụ dọn):**
 1. `POST /api/v1/games/dear-little-me/images` (multipart, $\le 10$ MB): `api` kiểm tra consent `D7` + quota, đọc ảnh vào RAM, gọi `ImageGenerationProvider` **ngay trong request** (không ghi đĩa).
 2. Ảnh kết quả được mã hóa AES-256-GCM (AAD = `dlm:{uuid}` + `user_id`) và `SET dlm:{uuid} <blob> EX 900` trong Redis `db2`. Ảnh upload gốc **không** được lưu.
-3. `api` trả về URL tải dạng `/api/v1/games/dear-little-me/images/{uuid}?exp=…&sig=…` với `sig = HMAC_SHA256(DLM_URL_SECRET, uuid|user_id|exp)`, `exp` $\le$ 15 phút; endpoint kiểm tra session, `user_id`, chữ ký, rồi stream giải mã. `DEL` ngay khi nhân viên bấm *Tải xuống/Hủy*; mọi trường hợp còn lại Redis tự xóa khi hết `EX`.
+3. `api` trả về URL tải dạng `/api/v1/games/dear-little-me/images/{uuid}?exp=…&sig=…` với `sig = HMAC_SHA256(DLM_URL_SECRET, uuid|user_id|exp)`, `exp` $\le$ 15 phút; endpoint kiểm tra session, `user_id`, chữ ký, rồi stream giải mã. `DEL` ngay khi nhân viên bấm *Tải xuống/Hủy* (`DELETE /games/dear-little-me/images/{uuid}`); mọi trường hợp còn lại Redis tự xóa khi hết `EX`. Lượt trong ngày được giữ chỗ trước khi gọi nhà cung cấp và hoàn lại khi lỗi, để hai request đồng thời không vượt hạn mức.
 4. Vì TTL do Redis thực thi, **không cần** bucket lifecycle hay tác vụ dọn. Redis `db2` dùng chung instance nên cần `maxmemory` đủ (100 đồng thời $\times$ $\le$ 12 MB $\approx$ 1.2 GB tối đa; thực tế thấp hơn nhiều) và giám sát `used_memory`.
 
 **Bảng phiên bản nền (tối thiểu; pin minor trong `Dockerfile`/`pyproject.toml`/`package.json`, kiểm tra lại mỗi quý):**
@@ -572,7 +572,8 @@ CREATE TABLE relax_certificates (
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     activity_type   VARCHAR(20) NOT NULL CHECK (activity_type IN ('BREATH', 'SENSES', 'WRITING')),
     completed_date  DATE NOT NULL,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, activity_type, completed_date)
 );
 
 CREATE TABLE ai_generation_quotas (
@@ -594,6 +595,8 @@ CREATE TABLE secret_garden_flowers (
                  CHECK (status IN ('VISIBLE', 'AUTO_HIDDEN', 'DELETED_BY_AUTHOR')),
     created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX idx_flowers_visible ON secret_garden_flowers (status, created_at);
 
 CREATE TABLE secret_garden_replies (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -620,7 +623,7 @@ CREATE TABLE secret_garden_reports (
     target_id         UUID NOT NULL,
     target_author_id  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, -- Chỉ dùng nội bộ check D24, cấm trả API
     reporter_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    reason            VARCHAR(60) NOT NULL,
+    reason            VARCHAR(60) NOT NULL CHECK (reason IN ('NEGATIVE', 'HARASSMENT', 'SPAM', 'INAPPROPRIATE')),
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (target_type, target_id, reporter_id)
 );
@@ -652,8 +655,14 @@ CREATE TABLE fortune_quotes (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     group_number  SMALLINT NOT NULL CHECK (group_number BETWEEN 1 AND 4),
     content       TEXT NOT NULL,
-    is_active     BOOLEAN NOT NULL DEFAULT TRUE
+    is_active     BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Đếm lượt chơi: mỗi người, mỗi trò, mỗi ngày một sự kiện
+CREATE INDEX idx_stat_events_game ON anonymized_stat_events (employee_anon_hash, event_date)
+    WHERE event_type = 'GAME_PLAYED';
 
 CREATE TABLE quick_prompts (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -785,8 +794,9 @@ class ImageGenerationProvider(Protocol):
   - Sử dụng SDK chính thức `google-genai`. **Production bắt buộc chạy `genai.Client(vertexai=True, project=..., location=...)` (Vertex AI)**; Gemini Developer API (API key) chỉ dùng cho `dev`/`staging` với dữ liệu giả.
   - **Vì sao không dùng Gemini Developer API gói trả phí cho Production (`D30`):** gói trả phí chỉ cam kết *không dùng dữ liệu để cải thiện sản phẩm*, nhưng Google vẫn lưu log prompt/response một thời gian để phát hiện vi phạm chính sách ⇒ **không phải Zero Data Retention**. ZDR đạt được trên Vertex AI khi đồng thời: (a) không bật ghi log request-response và tắt cache lưu đĩa của project, (b) không dùng tính năng buộc lưu dữ liệu (ví dụ *Grounding with Google Search*; cache chỉ dùng loại giữ trong RAM theo tài liệu Google), (c) có **miễn trừ abuse-monitoring logging** được Google phê duyệt (không cần nếu tài khoản thuộc invoiced billing), (d) chọn region theo kết quả đánh giá chuyển dữ liệu. *Đính chính ở `v1.6` (`D46`):* tài liệu Google chỉ nêu tham số `store` cho Interactions API chứ không cho `generateContent`, nên điều kiện (a) thực tế là: tắt cache lưu đĩa của project (`cacheConfig` với `disableCache: true`) và không bật ghi log request-response; và gói trả theo lượng dùng chỉ có `global`, `us`, `eu` (Singapore cần mua công suất cố định, không có hai model đang dùng), nên `asia-southeast1` không còn là ưu tiên. `global` không bảo đảm nơi xử lý dữ liệu.
   - **Cổng kiểm tra an toàn khởi động (`Startup Guard`):** Nếu `APP_ENV == "production"`, Backend từ chối gọi API bên ngoài trừ khi **đồng thời**: `AI_BACKEND == "vertex"`, có `GOOGLE_CLOUD_PROJECT` + `GOOGLE_CLOUD_LOCATION` hợp lệ, **không** có `GEMINI_API_KEY` trong môi trường, `GOOGLE_CLOUD_LOCATION != "global"`, `STAT_HMAC_SECRET` không phải giá trị mẫu, và cờ `AI_ZERO_RETENTION_VERIFIED == "true"` (do Quản trị/Pháp chế xác nhận sau khi nhận văn bản miễn trừ); vi phạm → từ chối khởi động (`NFR-SEC-08`, `D46`).
-  - **Cấu hình AI là biến môi trường, không hard-code và không ở `system_configs` (`D46`):** `AI_BACKEND` (`vertex`/`gemini_api`/`fake`), `GEMINI_API_KEY` (chỉ dev), `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `AI_ZERO_RETENTION_VERIFIED`, `LLM_CHAT_MODEL`, `LLM_SOS_MODEL`, `LLM_SUMMARY_MODEL`, `STAT_HMAC_SECRET`. Mặc định: chat và phân loại SOS `gemini-3.8-flash` (mức suy luận `low`), tóm tắt `gemini-3.5-flash-lite`. Đổi/nâng model phải chạy lại bộ đánh giá `backend/evals/` (chạy tay với model thật và dữ liệu giả, không nằm trong CI) vì model bị ngừng hoặc đổi hành vi theo thời gian. `FakeProvider` dùng cho test, CI và máy chưa có khóa.
+  - **Cấu hình AI là biến môi trường, không hard-code và không ở `system_configs` (`D46`):** `AI_BACKEND` (`vertex`/`gemini_api`/`fake`), `GEMINI_API_KEY` (chỉ dev), `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `AI_ZERO_RETENTION_VERIFIED`, `LLM_CHAT_MODEL`, `LLM_SOS_MODEL`, `LLM_SUMMARY_MODEL`, `LLM_IMAGE_MODEL`, `DLM_URL_SECRET`, `STAT_HMAC_SECRET`. Mặc định: chat và phân loại SOS `gemini-3.8-flash` (mức suy luận `low`), tóm tắt `gemini-3.5-flash-lite`. Đổi/nâng model phải chạy lại bộ đánh giá `backend/evals/` (chạy tay với model thật và dữ liệu giả, không nằm trong CI) vì model bị ngừng hoặc đổi hành vi theo thời gian. `FakeProvider` dùng cho test, CI và máy chưa có khóa.
   - `messages` truyền sang Gemini **chỉ gồm `role` (`user`/`model`) và `content`**, tuyệt đối không gửi `user_id`, `full_name`, `email` hay `department`.
+  - **Chưa kiểm chứng (M4):** model ảnh có chịu tạo ảnh "thời thơ ấu" từ ảnh người thật hay không. Trước khi viết adapter thật phải thử với ảnh khuôn mặt tổng hợp và khóa dev; bị từ chối thì trả `ERR-GAME-008`.
 
 ### 5.2. Pipeline cho Tin nhắn Chat AI có Sơ lọc SOS (`D39`, `D42`)
 1. Người dùng gửi `POST /api/v1/chat/sessions/:id/messages` kèm `Idempotency-Key` (dùng làm `client_key`).

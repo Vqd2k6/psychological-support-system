@@ -202,28 +202,29 @@ flowchart TD
 | `PATCH` | `/api/v1/admin/banned-keywords/:id` | `ADMIN` | Sửa hoặc tắt từ cấm. **Tắt hoặc sửa từ Nhóm 1 cần `confirmed: true`**, thiếu thì `409 ERR-ADM-011` (cảnh báo 2 bước, `RK-07`). |
 | `GET/POST` | `/api/v1/admin/quick-prompts` | `ADMIN` | Danh sách / thêm câu hỏi mẫu (`Idempotency-Key`). |
 | `PATCH` | `/api/v1/admin/quick-prompts/:id` | `ADMIN` | Sửa hoặc tắt câu hỏi mẫu. |
-| `GET/POST` | `/api/v1/admin/fortune-quotes` | `ADMIN` | Danh sách / thêm câu luận quẻ. |
-| `PATCH` | `/api/v1/admin/fortune-quotes/:id` | `ADMIN` | Sửa hoặc tắt câu luận quẻ. |
+| `GET/POST` | `/api/v1/admin/fortune-quotes` | `ADMIN` | Danh sách (`?groupNumber`, `?isActive`) / thêm câu luận quẻ (`Idempotency-Key`, tối đa 300 ký tự). |
+| `PATCH` | `/api/v1/admin/fortune-quotes/:id` | `ADMIN` | Sửa hoặc tắt câu luận quẻ. Tắt hoặc chuyển nhóm câu đang bật cuối cùng của một nhóm -> `409 ERR-GAME-010`. |
 | `GET` | `/api/v1/admin/audit-logs` | `ADMIN` | Tra cứu nhật ký `SECURITY` và `ADMINISTRATION` (chỉ đọc). **Không trả sự kiện tâm lý `CLINICAL`**, vì chỉ riêng danh tính đã lộ người đang được hỗ trợ. |
 
 #### F. Phân hệ Thư giãn & Trò chơi (`RLX`, `GAME`)
 | Method | Endpoint | Roles | Mô tả & Ràng buộc Bảo mật |
 |---|---|---|---|
-| `GET/POST/DELETE` | `/api/v1/relax/certificates` | `EMPLOYEE` | Lấy, ghi nhận hoàn thành 1 phút & xóa chứng chỉ cá nhân. |
-| `PUT` | `/api/v1/games/dear-little-me/consent` | `EMPLOYEE` | Ghi nhận đồng thuận riêng (D7) trước khi dùng AI sinh ảnh. |
-| `GET` | `/api/v1/games/dear-little-me/quota` | `EMPLOYEE` | Lấy số lượt còn lại hôm nay (`used`, `limit = 3`, `resetsAt`). |
-| `POST` | `/api/v1/games/dear-little-me/images` | `EMPLOYEE` | Upload ảnh (`multipart/form-data`, $\le 10$MB) -> Kiểm tra consent D7 & quota -> Gọi `ImageGenerationProvider` (không kèm PII) -> Trả Signed URL có **TTL $\le 15$ phút**. **Lỗi kỹ thuật/timeout từ AI không trừ quota (D21).** |
-| `GET` | `/api/v1/games/dear-little-me/images/:id` | `EMPLOYEE` | Tải ảnh kết quả bằng URL đã ký; chỉ chính chủ, tối đa 15 phút. |
-| `GET` | `/api/v1/games/fortune/quotes` | `EMPLOYEE` | Lấy danh mục 46 câu luận quẻ đang `is_active = true` theo 4 nhóm. |
-| `GET` | `/api/v1/games/secret-garden/stats` | `EMPLOYEE` | Đếm số hoa `VISIBLE` real-time + hạn mức trồng/đáp còn lại trong ngày (`3 hoa`, `10 lời đáp`). |
-| `POST` | `/api/v1/games/secret-garden/flowers` | `EMPLOYEE` | Trồng hoa -> Kiểm tra chống spam (3/ngày) + Bộ lọc 5 nhóm + Regex liên hệ -> Lưu DB ẩn danh. |
-| `GET` | `/api/v1/games/secret-garden/flowers/random` | `EMPLOYEE` | Hái ngẫu nhiên 1 hoa `VISIBLE` không phải của mình & chưa báo cáo. **Schema trả về tuyệt đối không có `author_id`.** |
-| `GET` | `/api/v1/games/secret-garden/my-flowers` | `EMPLOYEE` | Lịch sử hoa của chính mình (hiển thị nhãn `AUTO_HIDDEN` nếu bị ẩn). |
-| `GET` | `/api/v1/games/secret-garden/my-inbox` | `EMPLOYEE` | Hộp thư lời đáp. |
-| `DELETE` | `/api/v1/games/secret-garden/flowers/:id` | `EMPLOYEE` | Tác giả tự xóa bông hoa của chính mình (`DELETED_BY_AUTHOR`, D21). |
+| `GET/POST/DELETE` | `/api/v1/relax/certificates` | `EMPLOYEE` | Lấy, ghi nhận hoàn thành 1 phút & xóa chứng chỉ cá nhân. Mỗi bài mỗi ngày một chứng chỉ; gửi lại trong ngày trả `200` với chứng chỉ cũ. |
+| `PUT/DELETE` | `/api/v1/games/dear-little-me/consent` | `EMPLOYEE` | Đồng thuận riêng (D7) kèm `version` đang hiển thị (lệch -> `409 ERR-GAME-009`) / rút đồng thuận. |
+| `GET` | `/api/v1/games/dear-little-me/quota` | `EMPLOYEE` | `used`, `limit`, `remaining`, `resetsAt`, `consentRequired`, `consentVersion`. |
+| `POST` | `/api/v1/games/dear-little-me/images` | `EMPLOYEE` | Upload ảnh (`multipart/form-data`, $\le 10$MB, `Idempotency-Key`) -> đồng thuận -> định dạng -> giữ một lượt -> `ImageGenerationProvider` (không kèm PII) -> URL ký **TTL $\le 15$ phút**. **Lỗi kỹ thuật, quá hạn hoặc ảnh bị từ chối không trừ lượt (D21).** |
+| `GET/DELETE` | `/api/v1/games/dear-little-me/images/:id` | `EMPLOYEE` | Tải ảnh bằng URL đã ký (mọi trường hợp không hợp lệ -> `404`) / xóa ngay khi đã tải xuống hoặc hủy. |
+| `GET` | `/api/v1/games/fortune/quotes` | `EMPLOYEE` | Mọi câu đang bật theo 4 nhóm, không phân trang. |
+| `GET` | `/api/v1/games/secret-garden/stats` | `EMPLOYEE` | `bloomingCount`, `flowersLeftToday`, `repliesLeftToday`, `canReport`. Giao diện gọi lại mỗi 30 giây. |
+| `POST` | `/api/v1/games/secret-garden/flowers` | `EMPLOYEE` | Trồng hoa (`Idempotency-Key`): bộ lọc 5 nhóm + Regex liên hệ trước, rồi hạn mức 3 hoa/ngày. Bài bị chặn không tốn lượt. |
+| `GET` | `/api/v1/games/secret-garden/flowers/random` | `EMPLOYEE` | Một hoa `VISIBLE` của người khác còn làm việc, chưa bị mình báo cáo (`?after` để tránh lặp); hết thì trả hoa mầm. **Không trường nào cho biết tác giả.** |
+| `GET` | `/api/v1/games/secret-garden/my-flowers` | `EMPLOYEE` | Hoa của mình (gồm `AUTO_HIDDEN`, không gồm đã tự xóa). |
+| `GET` | `/api/v1/games/secret-garden/my-inbox` | `EMPLOYEE` | Lời đáp, `?box=RECEIVED|SENT`, phân trang. |
+| `DELETE` | `/api/v1/games/secret-garden/flowers/:id` | `EMPLOYEE` | Tác giả tự xóa hoa (`DELETED_BY_AUTHOR`, D21). Không phải của mình -> `404`. |
 | `PUT/DELETE` | `/api/v1/games/secret-garden/flowers/:id/heart` | `EMPLOYEE` | Thả tim / bỏ tim (tối đa 1 tim/người/hoa); gọi lại không đảo ngược kết quả. |
-| `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Gửi lời đáp (tối đa 1 lời đáp/người/hoa, 10 lời đáp/ngày, lọc 5 nhóm + Regex liên hệ; D21). |
-| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp -> Kiểm tra khóa 7 ngày (D15) -> 1 lần/người/mục -> `>= 3` tự ẩn `AUTO_HIDDEN`. |
+| `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Lời đáp ẩn danh (`Idempotency-Key`; 1 lần/người/hoa, 10 lời/ngày, cùng bộ lọc; D21). |
+| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục, đủ 3 người thì `AUTO_HIDDEN`. |
+| `POST` | `/api/v1/games/plays` | `EMPLOYEE` | Ghi một lượt chơi cho thống kê ẩn danh (mỗi trò mỗi ngày một lượt), trả `204`. |
 
 ---
 
@@ -332,6 +333,37 @@ Với phiên chat, `messages` và `aiSignalSummary` có dữ liệu còn `openAn
 }
 ```
 
+#### 5. Hái một bông hoa (`GET /api/v1/games/secret-garden/flowers/random`)
+```json
+{
+  "data": {
+    "id": "6f1b6a3e-2c4d-4f6a-9b1e-0d7a5c2e8f10",
+    "flowerType": "TULIP",
+    "content": "Hôm nay mình đã hoàn thành một việc khó.",
+    "heartCount": 4,
+    "likedByMe": false,
+    "repliedByMe": false,
+    "isSeed": false,
+    "sampleReply": null
+  }
+}
+```
+Không có tác giả, phòng ban hay thời điểm trồng.
+
+#### 6. Hạn mức *Dear Little Me* (`GET /api/v1/games/dear-little-me/quota`)
+```json
+{
+  "data": {
+    "used": 1,
+    "limit": 3,
+    "remaining": 2,
+    "resetsAt": "2026-03-11T00:00:00+07:00",
+    "consentRequired": false,
+    "consentVersion": "v1"
+  }
+}
+```
+
 ---
 
 ## 4. Bảng Mã lỗi Nghiệp vụ Chuẩn hóa (`ERR-*`)
@@ -376,8 +408,11 @@ Với phiên chat, `messages` và `aiSignalSummary` có dữ liệu còn `openAn
 | `ERR-GAME-001` | `403` | Gọi AI *Dear Little Me* khi chưa bấm đồng thuận riêng (D7) | *"Vui lòng xác nhận đồng thuận xử lý ảnh trước khi dùng tính năng AI, hoặc chọn tự tải 2 ảnh thủ công."* |
 | `ERR-GAME-002` | `429` | Hết hạn mức 3 lượt tạo ảnh AI/ngày (*Dear Little Me*) | *"Bạn đã dùng hết 3 lượt tạo ảnh AI hôm nay. Bạn vẫn có thể tự tải ảnh ngày bé thủ công hoặc quay lại vào ngày mai."* |
 | `ERR-GAME-003` | `503` | Lỗi kỹ thuật/timeout từ nhà cung cấp AI tạo ảnh (đã hoàn quota, D21) | *"Dịch vụ tạo ảnh tạm thời bận. Lượt sử dụng của bạn không bị trừ; bạn có thể thử lại hoặc tự tải 2 ảnh thủ công."* |
-| `ERR-GAME-004` | `429` | Vượt hạn mức *Khu vườn bí mật* (3 hoa/ngày, 10 lời đáp/ngày hoặc đã trả lời hoa này) | *"Bạn đã đạt giới hạn chia sẻ hôm nay (hoặc đã gửi lời đáp cho bông hoa này). Hẹn gặp lại bạn vào ngày mai nhé!"* |
+| `ERR-GAME-004` | `429` | Vượt hạn mức *Khu vườn bí mật*: `detail.code` là `DAILY_LIMIT` (3 hoa/ngày, 10 lời đáp/ngày) hoặc `ALREADY_REPLIED` | *"Bạn đã đạt giới hạn chia sẻ hôm nay (hoặc đã gửi lời đáp cho bông hoa này). Hẹn gặp lại bạn vào ngày mai nhé!"* |
 | `ERR-GAME-005` | `403` | Tài khoản đang bị tự động tạm khóa quyền Báo cáo 7 ngày (D15) | *"Tính năng báo cáo tạm thời không khả dụng."* |
 | `ERR-GAME-006` | `422` | Hoa/lời đáp dính từ cấm Nhóm 2–5 hoặc thông tin liên hệ | *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* |
 | `ERR-GAME-007` | `422` | Hoa/lời đáp dính Nhóm 1; giao diện mở khối SOS, không định danh | *"Có vẻ bạn đang trải qua khoảng thời gian khó khăn. Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!"* |
+| `ERR-GAME-008` | `422` | Nhà cung cấp AI từ chối ảnh (chính sách nội dung, không thấy khuôn mặt); đã hoàn lượt | *"Chưa tạo được ảnh từ tấm này. Lượt sử dụng của bạn không bị trừ; bạn thử ảnh khác hoặc tự tải 2 ảnh thủ công nhé."* |
+| `ERR-GAME-009` | `409` | Đồng thuận theo phiên bản nội dung đã cũ | *"Nội dung đồng thuận vừa được cập nhật. Bạn đọc lại và xác nhận giúp nhé."* |
+| `ERR-GAME-010` | `409` | Tắt hoặc chuyển nhóm câu luận quẻ đang bật cuối cùng của một nhóm | *"Mỗi nhóm quẻ cần còn ít nhất một câu đang bật."* |
 | `ERR-COMMON-*` | nhiều | Lỗi chung theo status code, xem [10 §2.2](./10_Kien_Truc_Backend_Va_Quy_Uoc_API.md) | – |
