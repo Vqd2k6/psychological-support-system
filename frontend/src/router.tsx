@@ -2,7 +2,10 @@ import type { QueryClient } from '@tanstack/react-query'
 import { Navigate, type RouteObject } from 'react-router'
 
 import { Loading, NotFound, RouteError } from '@/components/RouteStatus'
+import { AuditLogPage } from '@/features/admin/AuditLogPage'
+import { ConfigPage } from '@/features/admin/config/ConfigPage'
 import { DepartmentsPage } from '@/features/admin/DepartmentsPage'
+import { ErasureRequestsPage } from '@/features/admin/ErasureRequestsPage'
 import { AdminOverviewPage } from '@/features/admin/OverviewPage'
 import { SosMonitorPage } from '@/features/admin/SosMonitorPage'
 import { ImportPage } from '@/features/admin/users/ImportPage'
@@ -102,9 +105,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       { path: 'users/import', element: <ImportPage /> },
       { path: 'users/:id', element: <UserDetailPage /> },
       { path: 'departments', element: <DepartmentsPage /> },
-      soon('erasure-requests', 'SCR-ADM-04', 'Yêu cầu xóa sớm'),
-      soon('config', 'SCR-ADM-05', 'Cấu hình hệ thống'),
-      soon('audit-logs', 'SCR-ADM-05', 'Nhật ký hệ thống'),
+      { path: 'erasure-requests', element: <ErasureRequestsPage /> },
+      { path: 'config', element: <ConfigPage /> },
+      { path: 'audit-logs', element: <AuditLogPage /> },
     ]),
   ]
 }
