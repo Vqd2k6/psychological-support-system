@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     # Cấu hình AI nằm ở biến môi trường, không ở system_configs (D46).
     ai_backend: AiBackend = AiBackend.VERTEX
     gemini_api_key: SecretStr | None = None
+    # Tạm thời trong giai đoạn thử: cho máy chủ thật chạy `gemini_api`. Phải tắt trước go-live.
+    allow_gemini_api_key: bool = False
     google_cloud_project: str | None = None
     google_cloud_location: str | None = None
     # Quản trị/Pháp chế đặt true sau khi nhận văn bản miễn trừ ghi log chống lạm dụng của Google.
@@ -114,7 +116,8 @@ class Settings(BaseSettings):
         if self.stat_hmac_secret.get_secret_value() == DEV_STAT_SECRET:
             problems.append("STAT_HMAC_SECRET đang dùng giá trị mẫu")
         problems += self._ai_problems()
-        if self.app_env is AppEnv.PRODUCTION and not self.ai_zero_retention_verified:
+        production = self.app_env is AppEnv.PRODUCTION
+        if production and not self.ai_zero_retention_verified and not self._trial_api_key():
             problems.append("AI_ZERO_RETENTION_VERIFIED chưa được xác nhận")
         for name in ("database_url", "database_migrator_url", "database_retention_url"):
             url: SecretStr | None = getattr(self, name)
@@ -129,8 +132,14 @@ class Settings(BaseSettings):
         if problems:
             raise ValueError(f"Cấu hình {self.app_env} không an toàn: " + "; ".join(problems))
 
+    def _trial_api_key(self) -> bool:
+        return self.allow_gemini_api_key and self.ai_backend is AiBackend.GEMINI_API
+
     def _ai_problems(self) -> list[str]:
         """Dữ liệu tâm lý chỉ được gửi cho mô hình ở cấu hình đã cam kết không lưu (D30, D46)."""
+        if self._trial_api_key():
+            key = self.gemini_api_key
+            return [] if key and key.get_secret_value().strip() else ["thiếu GEMINI_API_KEY"]
         problems: list[str] = []
         if self.ai_backend is not AiBackend.VERTEX:
             problems.append("AI_BACKEND phải là vertex")

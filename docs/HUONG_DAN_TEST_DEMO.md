@@ -2,7 +2,7 @@
 
 Cảm ơn bạn đã giúp thử WorkWell, hệ thống hỗ trợ tâm lý cho nhân viên. Bản demo chạy trên máy chủ thật: thư là thư thật, trợ lý AI là AI thật. Riêng dữ liệu thì phải là dữ liệu giả.
 
-> **Chỉ dùng thông tin giả.** Đừng kể chuyện thật của bạn hay của người khác, đừng nhập số điện thoại hay địa chỉ thật. Bản demo chưa có cam kết AI không lưu dữ liệu. Mọi trang đều có dải băng màu vàng để nhắc điều này.
+> **Chỉ dùng thông tin giả.** Đừng kể chuyện thật của bạn hay của người khác, đừng nhập số điện thoại hay địa chỉ thật. Bản demo dùng AI gói miễn phí: Google được giữ lại nội dung chat để cải thiện sản phẩm, và người của Google có thể đọc. Mọi trang đều có dải băng màu vàng để nhắc điều này.
 
 ## Bắt đầu
 

@@ -23,6 +23,16 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-14: Cho máy demo dùng API key của AI Studio (nhánh `feat/gemini-api-key`)
+
+PR #11 (chuẩn bị máy demo) đã merge. Tạo service account Vertex làm chủ dự án kẹt ở bước deploy, nên chủ dự án chọn chạy trước bằng API key AI Studio, gói miễn phí, cho cả staging và production trong giai đoạn thử; sau này đổi hẳn sang Vertex.
+
+- Thêm cờ `ALLOW_GEMINI_API_KEY`. Cờ tắt thì mọi kiểm tra như cũ. Đổi sang Vertex chỉ cần đổi biến môi trường.
+- Chat dùng `gemini-3.5-flash-lite` vì hạn mức ngày của flash ở gói miễn phí rất thấp.
+- Lệnh `python -m app.cli check-ai`; log `ai_call_failed` ghi thêm mã HTTP.
+- **Nợ trước go-live:** đổi sang Vertex, bỏ cờ. Gói miễn phí cho Google dùng và đọc nội dung, nên chỉ dùng dữ liệu giả.
+- Chưa gọi AI thật: chờ key trên máy demo.
+
 ### 2026-12-14: Chuẩn bị máy demo trên Render (nhánh `feat/staging-render`)
 
 Chủ dự án chọn mô hình PaaS kiểu Render, gửi thư thật qua Gmail (App Password), AI là Vertex thật, tạm chưa đòi xác nhận AI không lưu dữ liệu. Tài khoản thử dùng email thật của người test. Mọi thành phần đặt trên Render để giữ kiến trúc một origin: tách giao diện sang Vercel sẽ hỏng cookie, CSRF và SSE.

@@ -12,7 +12,8 @@ def build_provider(settings: Settings) -> LLMProvider:
         fake = FakeProvider()
         fake.classify_delay = settings.fake_ai_delay
         return fake
-    if settings.ai_backend is AiBackend.GEMINI_API and settings.app_env.deployed:
+    refused = settings.app_env.deployed and not settings.allow_gemini_api_key
+    if settings.ai_backend is AiBackend.GEMINI_API and refused:
         # `Settings` đã chặn trường hợp này trên máy chủ thật; giữ ở đây như lớp phòng thủ thứ hai.
         raise RuntimeError("Staging và production bắt buộc dùng Vertex AI.")
     if settings.ai_backend is AiBackend.GEMINI_API:

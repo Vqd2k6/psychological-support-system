@@ -132,14 +132,18 @@ envVarGroups:
         sync: false
       - key: SMTP_FROM
         sync: false
-      # Vertex AI: khóa service account là Secret File gcp-vertex.json của nhóm biến này.
+      # Giai đoạn thử: khóa API của Google AI Studio, gói miễn phí, chỉ dữ liệu giả.
       - key: AI_BACKEND
-        value: vertex
-      - key: GOOGLE_CLOUD_PROJECT
+        value: gemini_api
+      - key: ALLOW_GEMINI_API_KEY
+        value: "true"
+      - key: GEMINI_API_KEY
         sync: false
-      - key: GOOGLE_CLOUD_LOCATION
-        value: asia-southeast1
-      - key: GOOGLE_APPLICATION_CREDENTIALS
-        value: /etc/secrets/gcp-vertex.json
+      # Gói miễn phí cho flash rất ít lượt mỗi ngày, nên chat dùng flash-lite. SOS giữ mặc định.
+      - key: LLM_CHAT_MODEL
+        value: gemini-3.5-flash-lite
+      # Đổi sang Vertex: đặt AI_BACKEND=vertex, xóa ALLOW_GEMINI_API_KEY, GEMINI_API_KEY,
+      # LLM_CHAT_MODEL; thêm GOOGLE_CLOUD_PROJECT, GOOGLE_CLOUD_LOCATION=asia-southeast1,
+      # GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/gcp-vertex.json và Secret File cùng tên.
       - key: AI_ZERO_RETENTION_VERIFIED
         value: "false"

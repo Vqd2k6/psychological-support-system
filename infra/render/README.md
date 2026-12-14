@@ -1,6 +1,6 @@
 # Máy demo trên Render
 
-Hướng dẫn dựng máy demo (staging) từ [render.yaml](../../render.yaml). Máy demo gửi thư thật qua Gmail và gọi Vertex AI thật, nhưng chưa xác nhận AI không lưu dữ liệu (`APP_ENV=staging`). Vì vậy:
+Hướng dẫn dựng máy demo (staging) từ [render.yaml](../../render.yaml). Máy demo gửi thư thật qua Gmail và gọi Gemini thật bằng API key của Google AI Studio (gói miễn phí, `APP_ENV=staging`). Ở gói này Google được dùng nội dung để cải thiện sản phẩm và người thật có thể đọc. Vì vậy:
 
 - Chỉ dùng thông tin giả. Mọi trang đều hiện dải băng nhắc điều này.
 - Tài khoản thử dùng email thật của người test. Danh sách này không đưa vào Git.
@@ -33,10 +33,10 @@ Khi không demo, bấm **Suspend** ở ba dịch vụ để ngừng tính tiền
    - Tài khoản Google phải bật xác minh 2 bước.
    - Vào myaccount.google.com, mục "App passwords", tạo một mật khẩu tên WorkWell. Đây là `SMTP_PASSWORD`.
    - Gmail gửi được khoảng 500 thư mỗi ngày.
-2. **Vertex AI**
-   - Trong Google Cloud project đã bật Vertex AI API, tạo service account chỉ có vai trò **Vertex AI User** (`roles/aiplatform.user`).
-   - Tạo khóa JSON và tải về máy.
-   - Không gửi file này qua chat hay đưa vào Git.
+2. **API key Gemini**
+   - Mở [aistudio.google.com/apikey](https://aistudio.google.com/apikey) và bấm **Create API key**.
+   - Dán thẳng vào Render. Không gửi key qua chat hay đưa vào Git.
+   - Xem hạn mức của mình ở trang Rate Limits của AI Studio. Số lượt mỗi ngày của gói miễn phí rất thấp và có thể đổi.
 3. **Khóa mã hóa dữ liệu:** chạy `echo "1:$(openssl rand -base64 32)"`. Kết quả là `APP_MASTER_KEYS`. Cất bản sao ở nơi an toàn: mất khóa là mất dữ liệu đã mã hóa.
 
 ## Tạo máy demo
@@ -51,9 +51,9 @@ Khi không demo, bấm **Suspend** ở ba dịch vụ để ngừng tính tiền
    | `SMTP_USERNAME` | Địa chỉ Gmail |
    | `SMTP_FROM` | `WorkWell Demo <địa chỉ Gmail>`. Gmail thay `From` khác bằng địa chỉ đăng nhập. |
    | `SMTP_PASSWORD` | App Password |
-   | `GOOGLE_CLOUD_PROJECT` | Project id của Google Cloud |
+   | `GEMINI_API_KEY` | Key ở phần Chuẩn bị |
 
-3. Vào **Env Groups > workwell-staging > Secret Files** và thêm file tên `gcp-vertex.json` với nội dung khóa JSON. Render đặt file ở `/etc/secrets/gcp-vertex.json`, đúng `GOOGLE_APPLICATION_CREDENTIALS`.
+3. Vào **Env Groups > workwell-staging** và kiểm tra: `AI_BACKEND` = `gemini_api`, `ALLOW_GEMINI_API_KEY` = `true`, `LLM_CHAT_MODEL` = `gemini-3.5-flash-lite`, `GEMINI_API_KEY` có giá trị. Blueprint đã tạo từ trước có thể không hỏi biến mới; khi đó thêm tay.
 4. Lần deploy đầu xong, mở `workwell-web` và chép địa chỉ `https://workwell-web-xxxx.onrender.com`. Đặt địa chỉ này vào `PUBLIC_BASE_URL` (env group), rồi deploy lại cả ba dịch vụ. Thư mời và kiểm tra Origin dùng địa chỉ này.
 
 `render.yaml` đặt `autoDeployTrigger: off`, nên đẩy code lên GitHub không tự triển khai. Muốn chạy bản mới thì bấm **Manual Deploy** ở cả ba dịch vụ, bắt đầu từ `workwell-api`. Mỗi lần deploy, `workwell-api` chạy `python -m app.cli prepare-db` trước. Lệnh này tạo role (chạy lại được), nâng cấp cơ sở dữ liệu và nạp cấu hình mặc định.
@@ -92,7 +92,7 @@ Script kiểm các mục sau:
 - các header bảo mật (CSP, HSTS, `X-Frame-Options`);
 - tài liệu API đã ẩn;
 - API và cơ sở dữ liệu trả lời;
-- đăng nhập nhân viên, chat một câu với Vertex thật, rồi xóa phiên chat và đăng xuất.
+- đăng nhập nhân viên, chat một câu với AI thật, rồi xóa phiên chat và đăng xuất.
 
 Mật khẩu được hỏi khi chạy và không lưu lại.
 
@@ -102,11 +102,21 @@ Mật khẩu được hỏi khi chạy và không lưu lại.
 - **Không có thư:** xem log `workwell-worker`.
   - `email_retry` với `SMTPAuthenticationError` nghĩa là sai App Password hoặc sai `SMTP_USERNAME`.
   - Thư vào mục Spam thì bảo người test đánh dấu "Không phải spam".
-- **Chat báo AI lỗi:** xem log `workwell-api`.
-  - Lỗi quyền đọc `/etc/secrets/gcp-vertex.json`: container chạy bằng user 10001. Báo lại để đổi cách nạp khóa.
-  - Lỗi `PERMISSION_DENIED`: service account thiếu vai trò Vertex AI User, hoặc project chưa bật Vertex AI API.
-  - Lỗi model không có ở vùng: đổi `GOOGLE_CLOUD_LOCATION` (mặc định `asia-southeast1`).
+- **Chat báo AI lỗi:** mở **Shell** của `workwell-api` và chạy `python -m app.cli check-ai`. Lệnh thử ba việc AI (tốn ba lượt gọi). Dòng log `ai_call_failed` có `status`:
+  - `429`: hết hạn mức của gói miễn phí. Đợi sang ngày hoặc phút sau, hoặc bật billing cho project của key.
+  - `404`: sai tên model ở `LLM_CHAT_MODEL`, `LLM_SOS_MODEL` hoặc `LLM_SUMMARY_MODEL`.
+  - `400` hoặc `403`: sai `GEMINI_API_KEY` hoặc key bị hạn chế.
 - **Mọi người bị giới hạn đăng nhập cùng lúc:** Nginx lấy địa chỉ khách từ header `True-Client-IP` do lớp Cloudflare trước Render ghi ([infra/nginx/proxy/render.conf](../nginx/proxy/render.conf)). Render không ghi trong tài liệu chính thức là header này luôn có. Nếu thiếu, mọi người dùng chung địa chỉ của proxy. Khi đó, báo lại kèm thời điểm để kiểm.
+
+## Đổi sang Vertex sau này
+
+Code không đổi, chỉ đổi biến trong env group `workwell-staging` (và trong [render.yaml](../../render.yaml)):
+
+1. Trong Google Cloud project đã bật billing và Vertex AI (Agent Platform) API, tạo service account chỉ có vai trò **Vertex AI User** (`roles/aiplatform.user`, giao diện mới ghi "Agent Platform User") và tải khóa JSON.
+2. Thêm Secret File `gcp-vertex.json` với nội dung khóa đó.
+3. Đặt `AI_BACKEND=vertex`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=asia-southeast1`, `GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/gcp-vertex.json`.
+4. Xóa `ALLOW_GEMINI_API_KEY`, `GEMINI_API_KEY`, `LLM_CHAT_MODEL`. Còn `GEMINI_API_KEY` thì ứng dụng không khởi động.
+5. Deploy lại, rồi chạy `python -m app.cli check-ai`. Container chạy bằng user 10001: nếu không đọc được Secret File thì báo lại.
 
 ## Thử trên máy trước khi triển khai
 
@@ -132,6 +142,7 @@ infra/render/sim.sh down                             # xóa sạch
 
 Máy demo chưa đủ cho dữ liệu thật. Cần thêm:
 
+- Đổi sang Vertex, bỏ `ALLOW_GEMINI_API_KEY`.
 - Văn bản miễn trừ ghi log của Google, rồi `APP_ENV=production` và `AI_ZERO_RETENTION_VERIFIED=true`.
 - Máy chủ thư của công ty (SPF/DKIM) thay cho Gmail cá nhân.
 - Tên miền riêng.

@@ -68,10 +68,12 @@ Chọn nhà cung cấp bằng biến môi trường `AI_BACKEND` (docs/08 mục 
 | Giá trị | Dùng khi | Cần |
 |---|---|---|
 | `fake` | phát triển, test, CI | không cần gì; không gọi mạng |
-| `gemini_api` | thử với model thật, **chỉ dữ liệu giả** | `GEMINI_API_KEY` |
-| `vertex` | staging, production (mặc định) | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` khác `global`; production cần thêm `AI_ZERO_RETENTION_VERIFIED=true` |
+| `gemini_api` | thử với model thật, **chỉ dữ liệu giả** | `GEMINI_API_KEY`; trên staging và production cần thêm `ALLOW_GEMINI_API_KEY=true` (tạm thời) |
+| `vertex` | dùng thật (mặc định) | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` khác `global`; production cần thêm `AI_ZERO_RETENTION_VERIFIED=true` |
 
 Chỉ `role` và `content` của tin nhắn được gửi sang nhà cung cấp, không có id, tên, email hay phòng ban. Khóa API đặt trong `infra/.env` (không đưa vào Git, không gửi qua chat).
+
+**Giai đoạn thử:** `ALLOW_GEMINI_API_KEY=true` cho phép máy chủ thật dùng API key của AI Studio; production khi đó cũng không đòi `AI_ZERO_RETENTION_VERIFIED`. Cờ này phải tắt trước go-live (D30). `python -m app.cli check-ai` thử khóa và model đang cấu hình.
 
 **Bộ đánh giá** `evals/` chạy tay với model thật, không nằm trong CI: `GEMINI_API_KEY=... uv run python -m evals`. Chạy lại mỗi khi đổi hoặc nâng model.
 
@@ -85,7 +87,7 @@ Lệnh chạy tay: `docker compose exec api python -m app.cli run-digest` (thêm
 
 Với `APP_ENV=production`, hệ thống không khởi động nếu còn khóa mẫu, mật khẩu DB mẫu, `http://`, cookie không `Secure` hoặc SMTP không mã hóa.
 
-`APP_ENV=staging` dùng cho máy demo ([infra/render/README.md](../infra/render/README.md)). Staging kiểm tra giống production, chỉ khác một điều: chưa bắt buộc `AI_ZERO_RETENTION_VERIFIED`. Vì vậy staging gọi Vertex thật trước khi có văn bản miễn trừ ghi log. Khi khởi động, staging ghi cảnh báo `staging_ai_zero_retention_unverified`, và chỉ được dùng dữ liệu giả.
+`APP_ENV=staging` dùng cho máy demo ([infra/render/README.md](../infra/render/README.md)). Staging kiểm tra giống production, chỉ khác một điều: chưa bắt buộc `AI_ZERO_RETENTION_VERIFIED`. Vì vậy staging gọi AI thật trước khi có văn bản miễn trừ ghi log. Khi khởi động, staging ghi cảnh báo `staging_ai_zero_retention_unverified`, và chỉ được dùng dữ liệu giả.
 
 Hai lệnh hỗ trợ khi dùng PostgreSQL dịch vụ không có superuser (như Render):
 

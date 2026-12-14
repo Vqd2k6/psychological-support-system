@@ -76,6 +76,37 @@ def test_deployed_servers_refuse_unsafe_settings(env: str, unsafe: dict[str, Any
     assert DEV_MASTER_KEY not in str(caught.value)
 
 
+TRIAL_KEY: dict[str, Any] = {
+    "ai_backend": "gemini_api",
+    "allow_gemini_api_key": True,
+    "gemini_api_key": "AIza-khoa-thu",
+    "google_cloud_project": None,
+    "google_cloud_location": None,
+    "ai_zero_retention_verified": False,
+}
+
+
+@pytest.mark.parametrize("env", ["production", "staging"])
+def test_trial_flag_lets_deployed_servers_use_an_api_key(env: str) -> None:
+    base = SAFE | {"app_env": env} | TRIAL_KEY
+    assert Settings(**base).app_env.deployed
+    for missing in (None, "", "  "):
+        with pytest.raises(ValidationError, match="GEMINI_API_KEY"):
+            Settings(**base | {"gemini_api_key": missing})
+    # Cờ chỉ nới phần AI, không nới các kiểm tra khác.
+    for unsafe in ({"cookie_secure": False}, {"token_hash_secret": DEV_TOKEN_SECRET}):
+        with pytest.raises(ValidationError):
+            Settings(**base | unsafe)
+
+
+@pytest.mark.parametrize("env", ["production", "staging"])
+def test_trial_flag_keeps_vertex_rules_for_vertex(env: str) -> None:
+    vertex = SAFE | {"app_env": env, "allow_gemini_api_key": True}
+    assert Settings(**vertex)
+    with pytest.raises(ValidationError, match="GEMINI_API_KEY"):
+        Settings(**vertex | {"gemini_api_key": "AIza-con-sot"})
+
+
 @pytest.mark.parametrize("env", ["production", "staging"])
 async def test_deployed_servers_hide_api_docs(env: str) -> None:
     settings = Settings(**SAFE | {"app_env": env})
