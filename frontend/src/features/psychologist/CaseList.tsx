@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { Pagination } from '@/components/Pagination'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/lib/api/errors'
@@ -78,7 +79,6 @@ type Props = {
 export function CaseList({ tab, q, page, onSearch, onPage }: Props) {
   const cases = useQuery(casesQuery(tab, q, page))
   const total = cases.data?.meta.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / CASES_PAGE_SIZE))
 
   return (
     <div className="grid gap-3">
@@ -121,19 +121,7 @@ export function CaseList({ tab, q, page, onSearch, onPage }: Props) {
           ))}
         </ul>
       )}
-      {pages > 1 ? (
-        <nav aria-label="Trang danh sách hồ sơ" className="flex items-center justify-between gap-2">
-          <Button variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-            Trang trước
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Trang {page}/{pages}
-          </span>
-          <Button variant="outline" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-            Trang sau
-          </Button>
-        </nav>
-      ) : null}
+      <Pagination page={page} limit={CASES_PAGE_SIZE} total={total} onPage={onPage} label="Trang danh sách hồ sơ" />
     </div>
   )
 }

@@ -4,20 +4,10 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 
-import { FormError } from '@/components/FormAlert'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { SelectField } from '@/components/FormField'
 import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
-import { Label } from '@/components/ui/label'
 import { api } from '@/lib/api/client'
 import { ApiError, errorMessage, unwrap } from '@/lib/api/errors'
 import { formatDateTime } from '@/lib/format'
@@ -31,7 +21,6 @@ const DONE: ReadonlySet<ErasureStatus> = new Set(['COMPLETED', 'PARTIALLY_RETAIN
 
 /** Thực hiện xóa, xác nhận 2 bước. Kết quả do hệ thống tự quyết theo việc có ca SOS hay không (D25). */
 function ExecuteDialog({ request }: { request: ErasureRequest }) {
-  const [step, setStep] = useState<0 | 1 | 2>(0)
   const refresh = useRefreshPortal()
   const execute = useMutation({
     mutationFn: async () =>
@@ -39,7 +28,6 @@ function ExecuteDialog({ request }: { request: ErasureRequest }) {
         await api.POST('/psychologist/erasure-requests/{reqId}/execute', { params: { path: { reqId: request.id } } }),
       ),
     onSuccess: async ({ data }) => {
-      setStep(0)
       toast.success(
         data.status === 'PARTIALLY_RETAINED'
           ? 'Đã xóa dữ liệu tâm lý. Metadata ca SOS được giữ theo quy định.'
@@ -51,71 +39,42 @@ function ExecuteDialog({ request }: { request: ErasureRequest }) {
   const openSos = execute.error instanceof ApiError && execute.error.code === 'ERR-ERA-003'
 
   return (
-    <Dialog
-      open={step > 0}
-      onOpenChange={(next) => {
-        setStep(next ? 1 : 0)
-        execute.reset()
-      }}
-    >
-      <DialogTrigger asChild>
+    <ConfirmDialog
+      trigger={
         <Button variant="destructive">
           <Eraser aria-hidden />
           Thực hiện xóa/ẩn danh
         </Button>
-      </DialogTrigger>
-      <DialogContent>
-        {step === 1 ? (
+      }
+      title={`Xóa dữ liệu tâm lý của ${request.employee.fullName}?`}
+      description={
+        'Xóa tin nhắn chat, bài tự đánh giá, ghi chú, lời khuyên, lịch hẹn, kế hoạch, check-in và phiếu đánh giá.' +
+        (request.hasSosRecords
+          ? ' Người này có ca SOS nên metadata ca (không nội dung) được giữ 24 tháng theo quy định.'
+          : '')
+      }
+      confirmDescription="Không khôi phục được sau khi xóa."
+      confirmLabel="Xóa vĩnh viễn"
+      destructive
+      pending={execute.isPending}
+      onConfirm={() => execute.mutateAsync()}
+      onReset={() => execute.reset()}
+      error={
+        execute.isError ? (
           <>
-            <DialogHeader>
-              <DialogTitle>Xóa dữ liệu tâm lý của {request.employee.fullName}?</DialogTitle>
-              <DialogDescription>
-                Xóa tin nhắn chat, bài tự đánh giá, ghi chú, lời khuyên, lịch hẹn, kế hoạch, check-in và phiếu đánh giá.
-                {request.hasSosRecords
-                  ? ' Người này có ca SOS nên metadata ca (không nội dung) được giữ 24 tháng theo quy định.'
-                  : ''}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">Để sau</Button>
-              </DialogClose>
-              <Button variant="destructive" onClick={() => setStep(2)}>
-                Tiếp tục
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
-          <>
-            <DialogHeader>
-              <DialogTitle>Bạn chắc chắn chứ?</DialogTitle>
-              <DialogDescription>Không khôi phục được sau khi xóa.</DialogDescription>
-            </DialogHeader>
-            {execute.isError ? (
-              <FormError>
-                {errorMessage(execute.error)}
-                {openSos ? (
-                  <>
-                    {' '}
-                    <Link to="/psychologist" className="font-semibold underline underline-offset-4">
-                      Xem ca SOS chưa kết luận
-                    </Link>
-                  </>
-                ) : null}
-              </FormError>
+            {errorMessage(execute.error)}
+            {openSos ? (
+              <>
+                {' '}
+                <Link to="/psychologist" className="font-semibold underline underline-offset-4">
+                  Xem ca SOS chưa kết luận
+                </Link>
+              </>
             ) : null}
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">Để sau</Button>
-              </DialogClose>
-              <Button variant="destructive" disabled={execute.isPending} onClick={() => execute.mutate()}>
-                Xóa vĩnh viễn
-              </Button>
-            </DialogFooter>
           </>
-        )}
-      </DialogContent>
-    </Dialog>
+        ) : null
+      }
+    />
   )
 }
 
@@ -163,21 +122,18 @@ export function ErasurePage() {
           hay không.
         </p>
       </div>
-      <div className="grid w-fit gap-1.5">
-        <Label htmlFor="erasure-filter">Trạng thái</Label>
-        <select
-          id="erasure-filter"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value as ErasureStatus | 'ALL')}
-          className="h-11 rounded-md border border-input bg-background px-3"
-        >
-          {FILTERS.map((value) => (
-            <option key={value} value={value}>
-              {value === 'ALL' ? 'Tất cả' : ERASURE_STATUS_LABEL[value]}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectField
+        label="Trạng thái"
+        className="w-fit"
+        value={filter}
+        onChange={(event) => setFilter(event.target.value as ErasureStatus | 'ALL')}
+      >
+        {FILTERS.map((value) => (
+          <option key={value} value={value}>
+            {value === 'ALL' ? 'Tất cả' : ERASURE_STATUS_LABEL[value]}
+          </option>
+        ))}
+      </SelectField>
       {list.isPending ? (
         <p role="status" className="text-muted-foreground">
           Đang tải…

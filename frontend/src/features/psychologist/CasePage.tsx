@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import { PageTitle } from '@/components/PageTitle'
+import { Panel } from '@/components/Panel'
 import { ApiError, errorMessage } from '@/lib/api/errors'
 import { formatDate, formatDateTime } from '@/lib/format'
 
@@ -13,7 +14,6 @@ import {
   EvaluationForm,
   InviteAssessmentDialog,
   NotesForm,
-  Panel,
   PlanForm,
   ReissueInviteButton,
 } from './CaseForms'
