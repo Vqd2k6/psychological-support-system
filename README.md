@@ -6,16 +6,16 @@ Hệ thống web đánh giá và hỗ trợ chăm sóc sức khỏe tâm lý cho
 
 Cập nhật: 2026-12-14
 
-Bản demo đầu tiên là bản chạy trên máy chủ staging để mọi người vào dùng thử. Bản này có đăng nhập, chat AI và SOS, tự đánh giá, cổng Tâm lý viên, trang Quản trị và dashboard Quản lý, nhưng chưa có trò chơi. Chưa có ngày dự kiến.
+Bản demo đầu tiên là bản chạy trên máy chủ staging để mọi người vào dùng thử. Bản này có đăng nhập, chat AI và SOS, tự đánh giá, cổng Tâm lý viên, trang Quản trị và dashboard Quản lý, nhưng chưa có trò chơi. Máy demo đã chạy trên Render từ ngày 2026-12-14.
 
 ```
-Tổng        █████████████████░░░   85%
+Tổng        ████████████████████  100%
 Backend     ████████████████████  100%
 Giao diện   ████████████████████  100%
-Triển khai  ░░░░░░░░░░░░░░░░░░░░    0%
+Triển khai  ████████████████████  100%
 ```
 
-Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 23/27 điểm.
+Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 27/27 điểm.
 
 **Backend** (9/9)
 
@@ -32,11 +32,11 @@ Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 
 - [x] Trang Quản trị (M)
 - [x] Tiến trình nhân viên, dashboard Quản lý, thông báo (M)
 
-**Triển khai demo** (0/4)
+**Triển khai demo** (4/4)
 
-- [ ] Máy chủ staging, tên miền, TLS (M)
-- [ ] Dữ liệu mẫu và tài khoản thử cho từng vai trò (S)
-- [ ] Chạy smoke test trên staging, viết hướng dẫn cho người test (S)
+- [x] Máy chủ staging, tên miền, TLS (M)
+- [x] Dữ liệu mẫu và tài khoản thử cho từng vai trò (S)
+- [x] Chạy smoke test trên staging, viết hướng dẫn cho người test (S)
 
 ### Sau demo: Milestone 4 (thư giãn và 6 trò chơi)
 

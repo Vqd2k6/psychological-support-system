@@ -19,9 +19,21 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 | Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
 | Frontend: cổng Tâm lý viên (SCR-PSY-01 đến 05), ca SOS, chuông thông báo cho 4 cổng | Xong, đã merge | PR #9 |
 | Frontend: trang Quản trị, dashboard Quản lý, tiến trình và cài đặt nhân viên | Xong, đã merge | PR #10 |
-| Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Đã viết, chưa chạy bộ mô phỏng; chưa có máy chủ thật | nhánh `feat/staging-render` |
+| Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Xong, máy demo đang chạy | PR #11, #12, #13 |
 
 ## Nhật ký
+
+### 2026-12-14: Máy demo chạy được trên Render
+
+PR #11, #12, #13 đã merge. Chủ dự án tạo Blueprint, tạo Quản trị, mời tài khoản thử; thư mời tới, đăng nhập được và chủ dự án báo đã test ổn.
+
+Đã kiểm từ bên ngoài: HTTPS và chuyển hướng từ HTTP, HSTS và CSP, API nối được cơ sở dữ liệu, tài liệu API đã ẩn, bản build có dải băng "Bản thử nghiệm".
+
+Ghi nhận:
+
+- Máy demo dùng địa chỉ `onrender.com` của Render, chưa có tên miền riêng.
+- `check-staging.sh` chưa có kết quả được ghi lại; bộ mô phỏng `sim.sh` chưa chạy đủ (đĩa Docker đầy).
+- AI đang dùng API key gói miễn phí: chỉ dữ liệu giả. Đổi sang Vertex và bỏ `ALLOW_GEMINI_API_KEY` trước go-live.
 
 ### 2026-12-14: Sửa lỗi web không nối được API trên Render (nhánh `fix/render-api-upstream`)
 
