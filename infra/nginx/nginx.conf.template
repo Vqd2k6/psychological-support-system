@@ -1,5 +1,6 @@
-# Cửa vào duy nhất. File này nghe HTTP cho môi trường phát triển; production cần thêm TLS
-# (xem backend/README.md).
+# Cửa vào duy nhất. Template: lúc khởi động, image nginx thay ${API_HOSTPORT}, ${NGINX_PROXY_MODE}
+# và ${NGINX_LOCAL_RESOLVERS} bằng biến môi trường (giá trị mặc định ở frontend/Dockerfile).
+# Nginx chỉ nghe HTTP: trên máy là môi trường phát triển, trên Render thì proxy của Render lo TLS.
 worker_processes auto;
 pid /tmp/nginx.pid;
 # Mức thấp hơn crit ghi kèm địa chỉ IP của khách.
@@ -18,8 +19,13 @@ http {
     log_format privacy '$time_iso8601 $request_method $status $request_time $upstream_http_x_request_id';
     access_log /dev/stdout privacy;
 
-    # Hỏi lại DNS của Docker để api khởi động lại với địa chỉ mới vẫn kết nối được.
-    resolver 127.0.0.11 valid=10s ipv6=off;
+    # Hỏi lại DNS (lấy từ /etc/resolv.conf) để api khởi động lại với địa chỉ mới vẫn kết nối được.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+
+    # Địa chỉ thật của khách và giao thức khách dùng (direct: Docker Compose, render: sau Render).
+    include /etc/nginx/proxy/${NGINX_PROXY_MODE}.conf;
+    # Chỉ gửi HSTS khi khách đang dùng HTTPS.
+    map $client_proto $hsts { https "max-age=31536000"; default ""; }
 
     server {
         listen 8080;
@@ -37,13 +43,13 @@ http {
         gzip_types text/css application/javascript image/svg+xml;
 
         location /api/v1/ {
-            set $upstream http://api:8000;
+            set $upstream http://${API_HOSTPORT};
             proxy_pass $upstream;
             proxy_http_version 1.1;
             proxy_set_header Host $http_host;
             # Ghi đè, không nối thêm: khách không tự khai được địa chỉ để né giới hạn tần suất.
             proxy_set_header X-Forwarded-For $remote_addr;
-            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header X-Forwarded-Proto $client_proto;
             proxy_connect_timeout 2s;
             resolver_timeout 2s;
             # Luồng SSE của chat có thể im tới 80 giây trước chữ đầu tiên (hạn trả lời của API).
@@ -63,6 +69,13 @@ http {
             include /etc/nginx/security-headers.conf;
             add_header Retry-After 5 always;
             return 503 '{"error":{"code":"ERR-COMMON-503","message":"Hệ thống đang tạm gián đoạn. Vui lòng thử lại sau.","details":[]}}';
+        }
+
+        # Nginx còn sống. Kiểm cả API thì gọi /api/v1/public/sos-hotlines.
+        location = /healthz {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
         }
 
         # SPA: mọi đường dẫn không phải file đều trả index.html để React Router xử lý.

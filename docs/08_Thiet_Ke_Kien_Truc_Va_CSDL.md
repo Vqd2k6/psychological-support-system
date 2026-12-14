@@ -823,7 +823,7 @@ class ImageGenerationProvider(Protocol):
 psychological-support-system/
 ├── docs/                                # Toàn bộ đặc tả v1.6 (01..10 + openapi.yaml)
 ├── infra/
-│   ├── nginx/nginx.conf                 # Reverse proxy Same-Origin (SSE và TLS thêm ở mốc sau)
+│   ├── nginx/nginx.conf.template        # Reverse proxy Same-Origin, nằm trong image web
 │   ├── postgres/01-roles.sh             # Tạo ba role DB khi khởi tạo
 │   ├── .env.example                     # Biến môi trường mẫu cho phát triển
 │   └── docker-compose.yml               # Điều phối nginx (kèm bản build frontend), api, worker, beat, postgres, redis, [mailpit]

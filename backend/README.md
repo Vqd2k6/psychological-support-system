@@ -96,7 +96,7 @@ Hai lệnh hỗ trợ khi dùng PostgreSQL dịch vụ không có superuser (nh�
 
 Ngoài ra cần:
 
-- **TLS:** `infra/nginx/nginx.conf` chỉ nghe HTTP. Thêm chứng chỉ, HSTS và chuyển hướng cổng 80 (docs/08 mục 7).
+- **TLS:** `infra/nginx/nginx.conf.template` chỉ nghe HTTP. Đứng sau proxy HTTPS (như Render) thì đặt `NGINX_PROXY_MODE=render`. Nếu không, phải tự thêm chứng chỉ và chuyển hướng cổng 80 (docs/08 mục 7). HSTS tự bật khi khách dùng HTTPS.
 - **Email:** bỏ dịch vụ `mailpit`, đặt `SMTP_*` về máy chủ thật.
 - **Khóa:** giữ `APP_MASTER_KEYS` và `TOKEN_HASH_SECRET` ngoài nơi chứa bản sao lưu DB. Mất `APP_MASTER_KEYS` là mất dữ liệu đã mã hóa.
 - **Nhiều máy chủ API:** Nginx phải là nơi duy nhất gọi được cổng 8000, vì địa chỉ IP của khách được lấy từ header do Nginx đặt.

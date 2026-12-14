@@ -40,13 +40,11 @@ x-ready: &ready
 services:
   nginx:
     # Nginx kèm bản build của giao diện (frontend/Dockerfile, D47).
-    build: ../frontend
+    # Cấu hình Nginx (infra/nginx) nằm trong image: sửa xong thì build lại.
+    build: { context: .., dockerfile: frontend/Dockerfile }
     image: workwell-web
     restart: unless-stopped
     ports: ["127.0.0.1:${HTTP_PORT:-8080}:8080"]
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/security-headers.conf:/etc/nginx/security-headers.conf:ro
     networks: [edge]
     depends_on:
       api: { condition: service_healthy }
