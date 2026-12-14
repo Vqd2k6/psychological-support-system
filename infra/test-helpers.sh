@@ -1,7 +1,10 @@
-# Hàm dùng chung cho smoke-test.sh và chaos-test.sh. Nạp bằng `source`, không chạy riêng.
+# Hàm dùng chung cho smoke-test.sh, chaos-test.sh và render/check-staging.sh. Nạp bằng `source`.
 # Mỗi lần chạy tạo thêm tài khoản và phòng ban, nên chỉ dùng với môi trường thử.
+# BASE_URL đổi máy cần thử (mặc định Docker Compose trên máy này).
 
-api="http://localhost:${HTTP_PORT:-8080}/api/v1"
+base="${BASE_URL:-http://localhost:${HTTP_PORT:-8080}}"
+base="${base%/}"
+api="$base/api/v1"
 mailpit="http://localhost:${MAILPIT_PORT:-8025}/api/v1"
 email="test-$RANDOM@congty.vn"
 password="mat-khau-chay-thu-$RANDOM"
@@ -14,7 +17,7 @@ post() {
   }
 }
 
-origin="${PUBLIC_BASE_URL:-http://localhost:${HTTP_PORT:-8080}}"
+origin="${PUBLIC_BASE_URL:-$base}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 key() { uuidgen | tr 'A-Z' 'a-z'; }
