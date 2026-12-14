@@ -4,7 +4,7 @@ Hệ thống web đánh giá và hỗ trợ chăm sóc sức khỏe tâm lý cho
 
 ## Tiến độ tới bản demo đầu tiên
 
-Cập nhật: 2026-12-14
+Cập nhật: 2026-12-15
 
 Bản demo đầu tiên là bản chạy trên máy chủ staging để mọi người vào dùng thử. Bản này có đăng nhập, chat AI và SOS, tự đánh giá, cổng Tâm lý viên, trang Quản trị và dashboard Quản lý, nhưng chưa có trò chơi. Máy demo đã chạy trên Render từ ngày 2026-12-14.
 
@@ -41,12 +41,15 @@ Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 
 ### Sau demo: Milestone 4 (thư giãn và 6 trò chơi)
 
 ```
-M4          ███░░░░░░░░░░░░░░░░░   14%
+M4          ███████████░░░░░░░░░   54%
 ```
 
 - [x] Hợp đồng API (S)
-- [ ] Code backend (L)
-- [ ] Giao diện (L)
+- [x] Nền móng, 3 bài thư giãn, chứng chỉ, lượt chơi (M)
+- [x] Sinh tố cảm xúc, Bản đồ năng lượng, Khu vườn nhỏ (M)
+- [x] Gieo quẻ Thầy Mèo và ngân hàng câu luận quẻ (M)
+- [ ] Khu vườn bí mật và kiểm duyệt (L)
+- [ ] Dear Little Me, chờ Vertex và đánh giá tác động dữ liệu (L)
 
 ## Tài liệu và chạy thử
 

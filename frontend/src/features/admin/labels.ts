@@ -51,6 +51,8 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   BANNED_KEYWORD_UPDATED: 'Sửa từ khóa',
   QUICK_PROMPT_CREATED: 'Thêm câu gợi ý',
   QUICK_PROMPT_UPDATED: 'Sửa câu gợi ý',
+  FORTUNE_QUOTE_CREATED: 'Thêm câu luận quẻ',
+  FORTUNE_QUOTE_UPDATED: 'Sửa câu luận quẻ',
   ERASURE_REQUESTED: 'Tạo yêu cầu xóa sớm',
   ERASURE_REASSIGNED: 'Đổi người thực hiện xóa sớm',
   DASHBOARD_VIEWED: 'Xem dashboard',

@@ -6,20 +6,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { HotlinesTab } from './HotlinesTab'
 import { KeywordsTab } from './KeywordsTab'
 import { PromptsTab } from './PromptsTab'
+import { QuotesTab } from './QuotesTab'
 import { SettingsTab } from './SettingsTab'
 
 const TABS = [
   ['keywords', 'Từ khóa nguy hiểm'],
   ['prompts', 'Câu hỏi gợi ý AI'],
+  ['quotes', 'Câu luận quẻ'],
   ['hotlines', 'Đường dây nóng SOS'],
   ['settings', 'Thông số vận hành'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
-/**
- * SCR-ADM-05: cấu hình hệ thống. Tab "46 câu luận quẻ" chưa có vì API thuộc M4.
- * Mỗi thay đổi được backend ghi vào nhật ký nhóm Quản trị.
- */
+/** SCR-ADM-05: cấu hình hệ thống. Mỗi thay đổi được backend ghi vào nhật ký nhóm Quản trị. */
 export function ConfigPage() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('tab')
@@ -41,6 +40,9 @@ export function ConfigPage() {
         </TabsContent>
         <TabsContent value="prompts">
           <PromptsTab />
+        </TabsContent>
+        <TabsContent value="quotes">
+          <QuotesTab />
         </TabsContent>
         <TabsContent value="hotlines">
           <HotlinesTab />

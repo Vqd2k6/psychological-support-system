@@ -35,6 +35,7 @@ export const GAMES: GameCard[] = [
     text: 'Lắc một quẻ vui cho hôm nay.',
     icon: Cat,
     tone: 'bg-lavender text-lavender-foreground',
+    to: '/employee/games/fortune',
   },
   {
     code: 'SECRET_GARDEN',

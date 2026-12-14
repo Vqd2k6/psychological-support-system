@@ -23,6 +23,7 @@ import { ManagerDashboardPage } from '@/features/manager/DashboardPage'
 import { EmployeeHome } from '@/features/portals/EmployeeHome'
 import { BlendPage } from '@/features/games/BlendPage'
 import { EnergyMapPage } from '@/features/games/EnergyMapPage'
+import { FortunePage } from '@/features/games/FortunePage'
 import { MiniGardenPage } from '@/features/games/MiniGardenPage'
 import { ProgressPage } from '@/features/progress/ProgressPage'
 import { CertificatesPage } from '@/features/relax/CertificatesPage'
@@ -86,6 +87,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       { path: 'certificates', element: <CertificatesPage /> },
       { path: 'games/blend-your-mood', element: <BlendPage /> },
       { path: 'games/energy-map', element: <EnergyMapPage /> },
+      { path: 'games/fortune', element: <FortunePage /> },
       { path: 'games/mini-garden', element: <MiniGardenPage /> },
       { path: 'settings', element: <SettingsPage /> },
     ]),

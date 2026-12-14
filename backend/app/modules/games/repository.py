@@ -52,3 +52,33 @@ async def get_certificate(
 
 async def delete_certificates(db: AsyncSession, user_id: UUID) -> None:
     await db.execute(delete(RelaxCertificate).where(RelaxCertificate.user_id == user_id))
+
+
+async def active_quotes(db: AsyncSession, *, for_update: bool = False) -> list[FortuneQuote]:
+    query = (
+        select(FortuneQuote)
+        .where(FortuneQuote.is_active)
+        # Khóa theo cùng một thứ tự để hai giao dịch không khóa chéo nhau.
+        .order_by(FortuneQuote.group_number, FortuneQuote.id)
+    )
+    if for_update:
+        query = query.with_for_update()
+    return list(await db.scalars(query))
+
+
+async def list_quotes(
+    db: AsyncSession, page: PageQuery, *, group_number: int | None, is_active: bool | None
+) -> Page[FortuneQuote]:
+    query = select(FortuneQuote).order_by(
+        FortuneQuote.group_number, FortuneQuote.created_at, FortuneQuote.id
+    )
+    if group_number is not None:
+        query = query.where(FortuneQuote.group_number == group_number)
+    if is_active is not None:
+        query = query.where(FortuneQuote.is_active == is_active)
+    return await fetch_page(db, query, page)
+
+
+async def get_quote(db: AsyncSession, quote_id: UUID) -> FortuneQuote | None:
+    query = select(FortuneQuote).where(FortuneQuote.id == quote_id).with_for_update()
+    return await fetch_one(db, query.execution_options(populate_existing=True))

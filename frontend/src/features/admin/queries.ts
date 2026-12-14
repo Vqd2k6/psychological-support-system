@@ -21,6 +21,7 @@ export type SosHotline = Schemas['SosHotline']
 export type BannedKeyword = Schemas['BannedKeyword']
 export type BannedKeywordChannel = Schemas['BannedKeywordChannel']
 export type QuickPrompt = Schemas['QuickPrompt']
+export type FortuneQuote = Schemas['AdminFortuneQuote']
 export type AuditLog = Schemas['AuditLog']
 
 export type UserFilters = NonNullable<operations['listUsers']['parameters']['query']>
@@ -45,6 +46,7 @@ export const adminKeys = {
   configs: ['admin', 'configs'] as const,
   keywords: (filters: object) => ['admin', 'keywords', filters] as const,
   prompts: ['admin', 'prompts'] as const,
+  fortuneQuotes: ['admin', 'fortune-quotes'] as const,
   hotlines: ['admin', 'hotlines'] as const,
   audit: (filters: AuditFilters) => ['admin', 'audit', filters] as const,
 }

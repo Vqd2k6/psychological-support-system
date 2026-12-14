@@ -48,6 +48,15 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - 5 nhân vật chibi vẽ bằng hình đơn giản (dùng chung cho SVG và ảnh PNG), thay bằng tranh của designer sau.
 - Câu gợi ý của Bản đồ năng lượng lấy 4 câu trong SRS; thẻ mẫu do tôi viết, đội nội dung nên rà.
 
+**Gieo quẻ Thầy Mèo (G4):**
+
+- `GET /games/fortune/quotes` cho nhân viên; `GET/POST/PATCH /admin/fortune-quotes` cho Quản trị, có audit. Tắt hoặc chuyển nhóm câu đang bật cuối cùng bị chặn (`ERR-GAME-010`), kể cả khi hai request chạy cùng lúc.
+- Con giáp theo âm lịch Việt Nam (`lunar.ts`, thuật toán Hồ Ngọc Đức), test với Tết 1985, 2007, 2026.
+- Lắc bằng nút hoặc cảm biến: tính khi độ lớn gia tốc (gồm trọng lực) vượt 14 m/s², chống rung 650 ms. Chưa thử trên điện thoại thật.
+- Dấu mộc: may mắn 80–99 là Đại Cát, 65–79 Trung Cát, 50–64 Cát (SRS không tách Trung Cát và Cát).
+- Tên, ngày sinh, tâm trạng, nỗi lo không được gửi lên server.
+- Trang Quản trị có thêm tab "Câu luận quẻ".
+
 ### 2026-12-15: Đợt 1 về an toàn (nhánh `feat/safety-wave1`)
 
 **Bộ đánh giá AI (A1):**

@@ -1,8 +1,15 @@
 from datetime import date
 from enum import StrEnum
+from typing import Annotated
 from uuid import UUID
 
-from app.core.schemas import RequestModel, ResponseModel, UtcDatetime
+from pydantic import Field
+
+from app.core.pagination import PageQuery
+from app.core.schemas import CleanText, PatchModel, RequestModel, ResponseModel, UtcDatetime
+
+GroupNumber = Annotated[int, Field(ge=1, le=4)]
+QuoteText = Annotated[CleanText, Field(min_length=1, max_length=300)]
 
 
 class RelaxActivity(StrEnum):
@@ -33,3 +40,31 @@ class Certificate(ResponseModel):
 
 class GamePlayRequest(RequestModel):
     game: Game
+
+
+class FortuneQuoteOut(ResponseModel):
+    id: UUID
+    group_number: int
+    content: str
+
+
+class AdminFortuneQuote(FortuneQuoteOut):
+    is_active: bool
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
+
+
+class CreateFortuneQuote(RequestModel):
+    group_number: GroupNumber
+    content: QuoteText
+
+
+class UpdateFortuneQuote(PatchModel):
+    group_number: GroupNumber = 1
+    content: QuoteText = ""
+    is_active: bool = True
+
+
+class FortuneQuoteQuery(PageQuery):
+    group_number: GroupNumber | None = None
+    is_active: bool | None = None

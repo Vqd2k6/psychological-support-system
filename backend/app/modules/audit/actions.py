@@ -56,6 +56,8 @@ class AuditAction(Enum):
     BANNED_KEYWORD_UPDATED = (_ADMIN, {"keywordId", "groupNumber", "fields"})
     QUICK_PROMPT_CREATED = (_ADMIN, {"promptId"})
     QUICK_PROMPT_UPDATED = (_ADMIN, {"promptId", "fields"})
+    FORTUNE_QUOTE_CREATED = (_ADMIN, {"quoteId", "groupNumber"})
+    FORTUNE_QUOTE_UPDATED = (_ADMIN, {"quoteId", "groupNumber", "fields"})
 
     CASE_FROZEN = (_CLINICAL, {"purgeScheduledAt"})
     CASE_HANDED_OVER = (_CLINICAL, {"fromPsychologistId", "toPsychologistId"})

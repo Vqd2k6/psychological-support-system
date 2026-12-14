@@ -48,6 +48,8 @@ OWNED = {
 # nhưng bọc thêm `unreadCount` nên không dùng PageEnvelope chung.
 UNPAGED = {
     "/public/sos-hotlines",
+    # Ngân hàng câu quẻ nhỏ, trình duyệt cần cả bộ để tự chọn câu.
+    "/games/fortune/quotes",
     "/me",
     "/notifications",
     "/psychologist/dashboard",
