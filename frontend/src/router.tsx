@@ -10,6 +10,7 @@ import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { homeRedirect, redirectIfSignedIn, requireRole } from '@/features/auth/session'
 import { ChatPage } from '@/features/chat/ChatPage'
 import { ComingSoon } from '@/features/portals/ComingSoon'
+import { ManagerDashboardPage } from '@/features/manager/DashboardPage'
 import { EmployeeHome } from '@/features/portals/EmployeeHome'
 import { ProgressPage } from '@/features/progress/ProgressPage'
 import { CasePage } from '@/features/psychologist/CasePage'
@@ -84,7 +85,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
     ]),
     portal(queryClient, 'MANAGER', [
       { index: true, element: <Navigate to="dashboard" replace /> },
-      soon('dashboard', 'SCR-MGR-01', 'Dashboard ẩn danh'),
+      { path: 'dashboard', element: <ManagerDashboardPage /> },
     ]),
     portal(queryClient, 'ADMIN', [
       soon('', 'SCR-ADM-01', 'Tổng quan quản trị'),
