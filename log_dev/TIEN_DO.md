@@ -13,7 +13,7 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
-| Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) xong, đã merge; chưa có code | PR #5 |
+| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò xong ở nhánh `feat/m4-wave2`, chưa merge; còn Khu vườn bí mật và Dear Little Me | PR #5 (hợp đồng) |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
 | Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
@@ -56,6 +56,13 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - Dấu mộc: may mắn 80–99 là Đại Cát, 65–79 Trung Cát, 50–64 Cát (SRS không tách Trung Cát và Cát).
 - Tên, ngày sinh, tâm trạng, nỗi lo không được gửi lên server.
 - Trang Quản trị có thêm tab "Câu luận quẻ".
+
+**Kiểm tra cả đợt:**
+
+- Backend: `ruff`, `mypy app`, `lint-imports`, `pytest` 549 test đạt. Frontend: `lint`, `typecheck`, 156 test, `build` đạt. Hợp đồng `openapi.yaml` không đổi.
+- `infra/smoke-test.sh` (thêm đoạn M4) đạt, chạy backend trên máy sau Nginx có CSP, Postgres và Redis tạm trong RAM. Không dựng image mới vì ổ ảo Docker còn khoảng 300 MB.
+- Chrome headless đi hết màn mới ở desktop sáng, tối và mobile 360 px: không lỗi JavaScript, không vi phạm CSP, không tràn ngang.
+- Giới hạn đã biết: chữ trong bong bóng Bản đồ năng lượng nhỏ (khoảng 8 px) trên màn 360 px; lắc cảm biến chưa thử trên điện thoại thật.
 
 ### 2026-12-15: Đợt 1 về an toàn (nhánh `feat/safety-wave1`)
 
