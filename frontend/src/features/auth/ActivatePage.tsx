@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
+import { DemoAiNotice } from '@/components/DemoNotice'
 import { FormError } from '@/components/FormAlert'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -117,6 +118,7 @@ export function ActivatePage() {
           <h2 id={consentTitleId} className="text-lg font-semibold">
             Bảo mật và sử dụng thông tin
           </h2>
+          <DemoAiNotice className="rounded-md" />
           {/* Vùng cuộn nhận focus để cuộn được bằng bàn phím. */}
           <div
             id={consentBoxId}

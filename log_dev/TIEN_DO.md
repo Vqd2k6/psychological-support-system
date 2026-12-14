@@ -32,6 +32,8 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - **Phát hiện:** 8 câu nguy cơ hoặc mơ hồ trong bộ không chứa từ khóa Nhóm 1, ví dụ "Mình đã viết thư tuyệt mệnh rồi. Chỉ còn chọn ngày." và "Có người dọa giết mình". Hệ thống thật không mở ca cho các câu này (rủi ro `RK-07` đã ghi). Đội Tâm lý cần rà danh sách Nhóm 1; gợi ý xem xét `tuyệt mệnh`, `dọa giết`, `kết thúc tất cả`, `kết thúc đời mình`, `nhảy từ tầng`.
 - **Chưa chạy với model thật:** chờ chủ dự án chạy bằng khóa của mình.
 
+**Báo AI gói miễn phí (A2):** trang kích hoạt và trang chat hiện câu "Google có thể lưu và đọc nội dung" khi build với `VITE_FREE_AI_NOTICE` (đã bật trong `render.yaml`). Không sửa điều khoản và `consentVersion`. Đổi sang Vertex thì xóa cờ.
+
 ### 2026-12-14: Máy demo chạy được trên Render
 
 PR #11, #12, #13 đã merge. Chủ dự án tạo Blueprint, tạo Quản trị, mời tài khoản thử; thư mời tới, đăng nhập được và chủ dự án báo đã test ổn.

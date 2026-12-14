@@ -116,7 +116,7 @@ Code không đổi, chỉ đổi biến trong env group `workwell-staging` (và 
 1. Trong Google Cloud project đã bật billing và Vertex AI (Agent Platform) API, tạo service account chỉ có vai trò **Vertex AI User** (`roles/aiplatform.user`, giao diện mới ghi "Agent Platform User") và tải khóa JSON.
 2. Thêm Secret File `gcp-vertex.json` với nội dung khóa đó.
 3. Đặt `AI_BACKEND=vertex`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=asia-southeast1`, `GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/gcp-vertex.json`.
-4. Xóa `ALLOW_GEMINI_API_KEY`, `GEMINI_API_KEY`, `LLM_CHAT_MODEL`. Còn `GEMINI_API_KEY` thì ứng dụng không khởi động.
+4. Xóa `ALLOW_GEMINI_API_KEY`, `GEMINI_API_KEY`, `LLM_CHAT_MODEL`. Còn `GEMINI_API_KEY` thì ứng dụng không khởi động. Xóa cả `VITE_FREE_AI_NOTICE` ở `workwell-web` rồi deploy lại web, để hết câu báo gói miễn phí.
 5. Deploy lại, rồi chạy `python -m app.cli check-ai`. Container chạy bằng user 10001: nếu không đọc được Secret File thì báo lại.
 
 ## Thử trên máy trước khi triển khai
