@@ -49,7 +49,7 @@ function FilterBar({
   const allowed = periodsFor(filters.scopeType)
   const fixed = filters.periodType === 'CUSTOM' ? null : filters.periodType
   return (
-    <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Bộ lọc">
+    <div className="flex flex-wrap items-start gap-3" role="group" aria-label="Bộ lọc">
       <SelectField
         label="Phạm vi"
         value={scopeValue(filters.scopeType, filters.scopeId)}

@@ -50,7 +50,7 @@ function Flags({ user }: { user: AdminUser }) {
           user.status === 'ACTIVE'
             ? 'text-primary'
             : user.status === 'DEACTIVATED'
-              ? 'text-muted-foreground line-through decoration-1'
+              ? 'text-muted-foreground'
               : 'text-foreground'
         }
       >

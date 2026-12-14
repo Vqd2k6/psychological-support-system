@@ -144,7 +144,11 @@ export function HandoverDialog({ fromId, employeeIds, onDone }: Props) {
           </SelectField>
           <fieldset className="grid gap-1">
             <legend className="mb-1 font-medium">Vai được chuyển</legend>
-            <RadioGroup value={assignment} onValueChange={(value) => setAssignment(value as Assignment)}>
+            <RadioGroup
+              value={assignment}
+              onValueChange={(value) => setAssignment(value as Assignment)}
+              className="gap-0"
+            >
               {(Object.keys(ASSIGNMENT_LABEL) as Assignment[]).map((value) => (
                 <div key={value} className="flex min-h-11 items-center gap-2">
                   <RadioGroupItem id={`${id}-${value}`} value={value} />

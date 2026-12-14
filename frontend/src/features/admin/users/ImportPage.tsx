@@ -29,6 +29,11 @@ const IMPORT_COLUMNS = [
   'manager_scope_codes',
 ] as const
 
+/** API báo lỗi theo tên trường (`departmentCode`); Quản trị sửa tệp theo tên cột (`department_code`). */
+function columnOf(field: string): string {
+  return field.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
+}
+
 const MAX_BYTES = 10 * 1024 * 1024
 
 const COLUMN_HELP: [string, string][] = [
@@ -66,7 +71,7 @@ function ErrorTable({ upload }: { upload: UserImport }) {
         {upload.errors.map((error, index) => (
           <tr key={`${error.row ?? 0}-${error.field ?? ''}-${index}`} className="border-b">
             <td className="py-2 pr-3 tabular-nums">{error.row ?? '—'}</td>
-            <td className="py-2 pr-3">{error.field ?? '—'}</td>
+            <td className="py-2 pr-3">{error.field ? columnOf(error.field) : '—'}</td>
             <td className="py-2">{error.message}</td>
           </tr>
         ))}

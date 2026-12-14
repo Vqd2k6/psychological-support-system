@@ -133,7 +133,10 @@ describe('Import nhân sự', () => {
       fileName: 'nhan-su.csv',
       totalRows: 3,
       validRows: status === 'INVALID' ? 2 : 3,
-      errors: status === 'INVALID' ? [{ row: 3, field: 'email', message: 'Email này đã có tài khoản.' }] : [],
+      errors:
+        status === 'INVALID'
+          ? [{ row: 3, field: 'departmentCode', message: 'Phòng ban không tồn tại hoặc đã ngừng hoạt động.' }]
+          : [],
       expiresAt: NOW,
       committedAt: status === 'COMMITTED' ? NOW : null,
     })
@@ -158,7 +161,8 @@ describe('Import nhân sự', () => {
     await actor.upload(await screen.findByLabelText('Tệp nhân sự'), file)
     await actor.click(screen.getByRole('button', { name: 'Kiểm tra tệp' }))
     const table = await screen.findByRole('table', { name: /1 lỗi trong 3 dòng/ })
-    expect(within(table).getByText('Email này đã có tài khoản.')).toBeInTheDocument()
+    expect(within(table).getByText('Phòng ban không tồn tại hoặc đã ngừng hoạt động.')).toBeInTheDocument()
+    expect(within(table).getByRole('cell', { name: 'department_code' })).toBeInTheDocument()
     expect(uploads[0]?.form.get('file')).toBe(file)
     expect(uploads[0]?.key).toBeTruthy()
 

@@ -1,10 +1,19 @@
 import { formatCount } from './numbers'
 import type { Cell } from './queries'
 
+/**
+ * Thứ tự khi xếp: số hiện ra luôn là 0 hoặc từ ngưỡng k trở lên, còn ô bị che là số từ 1 đến dưới k
+ * (hoặc bị ẩn bù), nên ô bị che đứng sau các số dương và trước các ô bằng 0.
+ */
+function rank(count: Cell['count']): number {
+  if (typeof count !== 'number') return 0.5
+  return count
+}
+
 type BarListProps = {
   cells: Cell[]
   label: (code: string) => string
-  /** Xếp ô có số lớn lên trước (ô bị che ở cuối). Mặc định giữ thứ tự của API. */
+  /** Xếp ô có số lớn lên trước, rồi ô bị che, rồi ô bằng 0. Mặc định giữ thứ tự của API. */
   sorted?: boolean
 }
 
@@ -13,11 +22,7 @@ type BarListProps = {
  * đọc được đủ; thanh chỉ để nhìn nhanh (`aria-hidden`). Ô bị che không vẽ thanh, chỉ hiện chữ.
  */
 export function BarList({ cells, label, sorted = false }: BarListProps) {
-  const rows = sorted
-    ? [...cells].sort(
-        (a, b) => (typeof b.count === 'number' ? b.count : -1) - (typeof a.count === 'number' ? a.count : -1),
-      )
-    : cells
+  const rows = sorted ? [...cells].sort((a, b) => rank(b.count) - rank(a.count)) : cells
   const max = Math.max(1, ...rows.map((cell) => (typeof cell.count === 'number' ? cell.count : 0)))
 
   return (
