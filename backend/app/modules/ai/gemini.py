@@ -1,4 +1,4 @@
-"""Nhà cung cấp Gemini qua SDK `google-genai`: Vertex AI ở production, khóa API khi phát triển."""
+"""Nhà cung cấp Gemini qua SDK `google-genai`: Vertex AI, hoặc khóa API khi phát triển và thử."""
 
 import asyncio
 import json
@@ -76,7 +76,8 @@ class GeminiProvider:
                     location=settings.google_cloud_location,
                 )
             key = settings.gemini_api_key
-            return genai.Client(api_key=key.get_secret_value() if key else None)
+            # `vertexai=False` để biến GOOGLE_* còn sót trong môi trường không đổi đường gọi.
+            return genai.Client(vertexai=False, api_key=key.get_secret_value() if key else None)
         except ValueError as exc:
             log.error("ai_client_misconfigured", extra={"error_type": type(exc).__name__})
             raise AiUnavailable("AI chưa được cấu hình.") from None
@@ -177,5 +178,7 @@ def _raise_if_blocked(response: types.GenerateContentResponse) -> None:
 
 def _unavailable(exc: Exception) -> AiUnavailable:
     # Chỉ ghi loại lỗi: nội dung lỗi có thể chứa lại lời nhắn của nhân viên.
-    log.warning("ai_call_failed", extra={"error_type": type(exc).__name__})
+    # Mã HTTP: 429 hết hạn mức, 404 sai tên model, 400/403 sai khóa hoặc thiếu quyền.
+    status = exc.code if isinstance(exc, errors.APIError) else None
+    log.warning("ai_call_failed", extra={"error_type": type(exc).__name__, "status": status})
     return AiUnavailable("AI tạm thời không phản hồi.")

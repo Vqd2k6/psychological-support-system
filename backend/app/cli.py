@@ -1,4 +1,7 @@
-"""Lệnh vận hành: python -m app.cli bootstrap-db | prepare-db | seed | create-admin | run-digest."""
+"""Lệnh vận hành.
+
+python -m app.cli bootstrap-db | prepare-db | seed | create-admin | run-digest | check-ai
+"""
 
 import asyncio
 import os
@@ -13,7 +16,14 @@ from pydantic import TypeAdapter, ValidationError
 from app.container import Container, build_container
 from app.core.config import get_settings
 from app.core.db_roles import RolePasswords, bootstrap_roles
+from app.core.logging import configure_logging
 from app.core.schemas import Email
+from app.modules.ai.public import (
+    AiError,
+    AnonymizedMessage,
+    LLMProvider,
+    build_provider,
+)
 from app.modules.configuration.public import seed_defaults
 from app.modules.notifications.public import SmtpMailer, dispatch_outbox
 from app.modules.safety.public import seed_keywords
@@ -81,6 +91,46 @@ def seed() -> None:
 
     _run(job)
     typer.echo("Đã nạp dữ liệu khởi tạo.")
+
+
+async def probe_ai(ai: LLMProvider) -> dict[str, str | None]:
+    """Gọi mỗi việc AI một lần bằng câu giả. Giá trị là tên lỗi, `None` là đạt."""
+    history = [AnonymizedMessage("user", "Tuần này mình nhiều việc nên hơi mệt.")]
+
+    async def reply() -> None:
+        if not "".join([chunk async for chunk in ai.stream_reply(history)]).strip():
+            raise AiError("Trả lời rỗng.")
+
+    jobs: dict[str, Callable[[], Awaitable[object]]] = {
+        "phan-loai-nguy-co": lambda: ai.classify_risk(history),
+        "tra-loi-chat": reply,
+        "tom-tat": lambda: ai.summarize(history),
+    }
+    results: dict[str, str | None] = {}
+    for name, job in jobs.items():
+        try:
+            await job()
+        except AiError as exc:
+            results[name] = type(exc).__name__
+        else:
+            results[name] = None
+    return results
+
+
+@cli.command("check-ai")
+def check_ai() -> None:
+    """Thử khóa và model AI đang cấu hình: tốn ba lượt gọi, không in khóa."""
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    typer.echo(
+        f"AI_BACKEND={settings.ai_backend} chat={settings.llm_chat_model} "
+        f"sos={settings.llm_sos_model} tom-tat={settings.llm_summary_model}"
+    )
+    results = asyncio.run(probe_ai(build_provider(settings)))
+    for name, error in results.items():
+        typer.echo(f"{name}: {'đạt' if error is None else 'LỖI ' + error}")
+    if any(results.values()):
+        raise typer.Exit(1)
 
 
 @cli.command("create-admin")

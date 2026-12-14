@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from google.genai import errors, types
 
+from app.cli import probe_ai
 from app.core.config import AiBackend, Settings
 from app.modules.ai.gemini import GeminiProvider
 from app.modules.ai.public import (
@@ -72,6 +73,13 @@ async def test_the_container_uses_the_fake_provider_in_tests(world: World) -> No
     assert build_provider(
         world.container.settings.model_copy(update={"ai_backend": AiBackend.FAKE})
     )
+
+
+async def test_check_ai_reports_each_job() -> None:
+    fake = FakeProvider()
+    assert set((await probe_ai(fake)).values()) == {None}
+    fake.fail()
+    assert set((await probe_ai(fake)).values()) == {"AiUnavailable"}
 
 
 async def test_fake_provider_is_controllable_and_records_what_it_was_sent() -> None:
