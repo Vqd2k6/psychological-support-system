@@ -21,6 +21,8 @@ COPY --from=build /web/dist /usr/share/nginx/html
 COPY infra/nginx/nginx.conf.template /etc/nginx/templates/nginx.conf.template
 COPY infra/nginx/security-headers.conf /etc/nginx/security-headers.conf
 COPY infra/nginx/proxy /etc/nginx/proxy
+# Render: đổi tên nội bộ ngắn của API thành tên đầy đủ trước khi dựng cấu hình.
+COPY --chmod=755 infra/nginx/entrypoint/16-api-upstream.envsh /docker-entrypoint.d/
 ENV NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     API_HOSTPORT=api:8000 \

@@ -23,6 +23,10 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-14: Sửa lỗi web không nối được API trên Render (nhánh `fix/render-api-upstream`)
+
+Lần deploy thật đầu tiên: `/healthz` tốt nhưng mọi lời gọi API trả 503. Hai nguyên nhân: `hostport` của private service trỏ cổng 10000 trong khi API nghe 8000; và `resolver` của Nginx không dùng dòng `search`, nên không phân giải được tên nội bộ ngắn. Web giờ chỉ lấy tên máy, tự ghép cổng 8000 và đổi thành tên đầy đủ lúc khởi động. Đã tái hiện và kiểm bản sửa bằng Docker trên máy. `check-ai` trên máy thật: chat và tóm tắt đạt, `gemini-3.8-flash` trả 503 từ phía Google.
+
 ### 2026-12-14: Cho máy demo dùng API key của AI Studio (nhánh `feat/gemini-api-key`)
 
 PR #11 (chuẩn bị máy demo) đã merge. Tạo service account Vertex làm chủ dự án kẹt ở bước deploy, nên chủ dự án chọn chạy trước bằng API key AI Studio, gói miễn phí, cho cả staging và production trong giai đoạn thử; sau này đổi hẳn sang Vertex.
