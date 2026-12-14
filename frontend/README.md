@@ -47,7 +47,7 @@ src/
 │   └── ui/                         # shadcn/ui (Radix); sửa thoải mái
 ├── layouts/                        # PublicLayout, PortalLayout
 ├── features/                       # theo nghiệp vụ: auth, support, portals, ...
-└── test/                           # setup và công cụ test
+└── test/                           # setup, công cụ và dữ liệu mẫu cho test
 ```
 
 ## Quy ước
@@ -93,15 +93,37 @@ Backend trả lời và xác nhận SOS ở nền, tách khỏi kết nối. Lu�
 
 - Số chưa đọc và thông báo mới đến qua `EventSource('/api/v1/notifications/stream')`: sự kiện `unread_count` cập nhật số trên chuông, sự kiện `notification` chèn vào đầu danh sách đã tải.
 - Luồng bị đóng thì gọi `GET /notifications` một lần: `401` là hết phiên (đưa về `/login`), còn lại thì nối lại sau 2 giây, tăng dần tới 30 giây. Luồng không hỗ trợ `Last-Event-ID`, nên nối lại xong thì tải lại danh sách.
-- Thông báo `HIGH_SOS` và `ADMIN_NO_CONTENT` hiện toast đỏ giữ tới khi đóng, có nút "Mở ngay", và làm mới mọi query dưới khóa `['psychologist']`.
+- Thông báo `HIGH_SOS` và `ADMIN_NO_CONTENT` hiện toast đỏ giữ tới khi đóng, có nút "Mở ngay", và làm mới mọi query dưới khóa `['psychologist']` và `['admin']`.
 - Chỉ hiện `neutralTitle`. Chỉ điều hướng tới `targetRoute` bắt đầu bằng một dấu `/`.
 - Test: `EventSource` được thay bằng `FakeEventSource` trong `src/test/utils.tsx` (`latest().emit(...)`, `fail()`).
 
 **Giờ Việt Nam trong form.** Ô `datetime-local` không có múi giờ. Đổi qua lại bằng `toVnLocalInput` và `fromVnLocalInput` trong `lib/format.ts`; hàm sau trả chuỗi ISO có `+07:00`.
 
+**Kỳ thống kê.** `monthRange`, `quarterRange`, `weekRange` (tuần bắt đầu thứ Hai) và `addDays` trong `lib/format.ts` tính trên chuỗi `YYYY-MM-DD` theo giờ Việt Nam, khớp cách backend kiểm kỳ. Bộ lọc dashboard Quản lý nằm trong search params (`features/manager/filters.ts`).
+
+**Tải tệp về.** Endpoint trả tệp gọi với `parseAs: 'blob'`, rồi `saveBlob(blob, fileNameFrom(response, 'tên-dự-phòng'))` trong `lib/download.ts`; tên tệp lấy từ `Content-Disposition` của backend. Tệp sinh ở giao diện (tệp mẫu import) tạo bằng `csvBlob(rows)`: có BOM để Excel đọc đúng tiếng Việt.
+
+**Tải tệp lên.** Truyền `FormData` qua `bodySerializer`, để trình duyệt tự đặt `Content-Type` kèm boundary:
+
+```ts
+const form = new FormData()
+form.append('file', file)
+await api.POST('/admin/user-imports', {
+  params: { header: { 'Idempotency-Key': key } },
+  body: { file: '' }, // chỉ để thỏa kiểu; nội dung thật là `form`
+  bodySerializer: () => form,
+})
+```
+
+Trong test, `fetch` của Node không nhận `FormData` của jsdom: chặn lời gọi ở `api.POST` thay vì ở `fetch` (xem `features/admin/users/Users.test.tsx`).
+
+**Thành phần dùng chung.** `Pagination`, `ConfirmDialog` (xác nhận 1 hoặc 2 bước; lỗi giữ hộp thoại mở), `Panel` (khối có `h2`), `SelectField` (ô `<select>` gốc có nhãn và lỗi) trong `components/`; `useKeyFor` (giữ `Idempotency-Key` khi gửi lại cùng nội dung), `without`, `formLevelError` trong `lib/forms.ts`.
+
 **Nội dung bài tự đánh giá.** Lấy từ `features/assessment/questions.ts`. Backend chỉ lưu chỉ số phương án, nên màn hình Tâm lý viên phải dùng đúng file này. Đổi thứ tự câu hay phương án là đổi nghĩa của dữ liệu đã lưu.
 
 **Thêm một màn hình.** Mỗi trang tạm trong `router.tsx` ghi mã `SCR-*` ở docs/07 mục 2. Thay `soon(...)` bằng component thật đặt trong `features/<nghiệp-vụ>/`. Đường dẫn phải giữ nguyên: email và `targetRoute` của thông báo trỏ tới chúng.
+
+**Chỉ test mới dùng.** Dữ liệu mẫu và công cụ test đặt trong `src/test/` (ví dụ `src/test/fixtures/`). Bản build Docker bỏ thư mục này và các file `*.test.*`, nên code chạy thật không được import từ đó.
 
 **Chặn cổng.** Loader `requireRole` chỉ dẫn đường; quyền thật luôn do API kiểm.
 

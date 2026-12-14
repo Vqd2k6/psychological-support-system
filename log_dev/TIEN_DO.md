@@ -17,10 +17,45 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
 | Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
-| Frontend: cổng Tâm lý viên (SCR-PSY-01 đến 05), ca SOS, chuông thông báo cho 4 cổng | Xong, chưa push | nhánh `feat/psychologist-portal` |
-| Frontend: các màn hình nghiệp vụ còn lại (Quản trị, Quản lý, tiến trình nhân viên) | Chưa bắt đầu | trang tạm theo mã `SCR-*` |
+| Frontend: cổng Tâm lý viên (SCR-PSY-01 đến 05), ca SOS, chuông thông báo cho 4 cổng | Xong, đã merge | PR #9 |
+| Frontend: trang Quản trị, dashboard Quản lý, tiến trình và cài đặt nhân viên | Xong, chưa push | nhánh `feat/admin-manager-progress` |
 
 ## Nhật ký
+
+### 2026-12-14: Trang Quản trị, dashboard Quản lý, tiến trình và cài đặt nhân viên
+
+PR #9 (cổng Tâm lý viên) đã merge. Trước khi merge, CI báo lỗi ở bước Docker Compose: dữ liệu mẫu của test nằm trong `features/` và import `@/test/utils`, mà bản build Docker bỏ thư mục `src/test`. Đã chuyển dữ liệu mẫu vào `src/test/fixtures/`.
+
+Nhánh `feat/admin-manager-progress`, tách từ `main` sau PR #9. Tám commit (kể cả commit tài liệu), chưa push. Không đổi backend hay openapi.
+
+- **Dùng chung:** `Pagination` (danh sách SOS của Tâm lý viên có thêm nút "Trang trước"), `ConfirmDialog` 1 hoặc 2 bước, `Panel`, `SelectField`, `lib/forms.ts`, `lib/download.ts` (tải tệp về, tên tệp từ header, CSV có BOM), các hàm tính kỳ thống kê trong `lib/format.ts`.
+- **SCR-EMP-04 Tiến trình `/employee/progress`:** bài đã gửi, lời khuyên (một chiều), lịch hẹn, kế hoạch, check-in. Các đợt khác mở bằng `?case=`, chỉ đọc. Chưa gửi gì thì có trạng thái trống dẫn sang Trò chuyện và Tự đánh giá.
+- **SCR-EMP-12 Cài đặt `/employee/settings`:** số điện thoại và email riêng, đổi mật khẩu (`ERR-AUTH-008` hiện dưới ô mật khẩu hiện tại), Tâm lý viên phụ trách, điều khoản đã đồng ý.
+- **SCR-MGR-01/02 Dashboard `/manager/dashboard`:**
+  - Bộ lọc nằm trong URL. Phòng ban và Khối chỉ có Tháng/Quý; đổi phạm vi thì kỳ không hợp lệ tự về Tháng.
+  - 6 thẻ chỉ số; phạm vi Toàn công ty có % so với kỳ trước.
+  - Thanh ngang một màu. Ô bị che hiện "<5" hoặc "Ẩn bảo mật" bằng chữ, không vẽ thanh.
+  - Xuất PDF hoặc CSV, tên tệp do backend đặt.
+- **Quản trị (SCR-ADM-01 đến 05):**
+  - Tổng quan `/admin`.
+  - Ca SOS quá hạn: tự làm mới 30 giây/lần và khi chuông nhận thông báo khẩn.
+  - Phòng ban và Khối.
+  - Nhân sự: danh sách lọc theo URL, tạo lẻ theo vai trò, trang chi tiết (sửa, phạm vi Quản lý, vắng mặt, mã mời, gỡ khóa, khóa 2 bước, mở lại), chuyển giao có ô người thay khi gặp `ERR-ADM-006`, import CSV/XLSX 3 bước.
+  - Yêu cầu xóa sớm: chỉ tìm nhân viên đã khóa, gợi ý sẵn Tâm lý viên chính, đổi người thực hiện.
+  - Cấu hình 4 tab: từ khóa nguy hiểm (sửa hoặc tắt từ Nhóm 1 phải xác nhận lần hai, gửi `confirmed: true`), câu gợi ý AI, đường dây nóng, thông số vận hành (nhãn tiếng Việt, giới hạn như `registry.py`, ô riêng cho giờ làm việc và giờ gửi email).
+  - Nhật ký: lọc theo nhóm, hành động, ngày giờ Việt Nam.
+- **Lệch so với docs/07** (đã ghi vào docs/07 mục 2.4 và 2.5):
+  - Thêm route `/admin`, `/admin/users/new`, `/admin/users/import`, `/admin/users/:id`.
+  - Trang Ca SOS quá hạn không có nút đánh dấu vắng mặt trên từng dòng, vì API không trả id Tâm lý viên. Tên Tâm lý viên dẫn sang trang nhân sự.
+  - Tab "46 câu luận quẻ" chờ M4.
+  - Dashboard: không có trendline (thay bằng % so với kỳ trước), thanh ngang thay donut, chú thích hiện sẵn thay tooltip.
+- **`infra/test-local.sh`:** tạo thêm tài khoản Quản lý `quanly@congty.vn` (xem toàn công ty), kể cả trên máy đã chạy script từ trước; thêm gợi ý thử cho Quản trị và Quản lý.
+- **Kiểm tra:**
+  - Frontend: lint, typecheck, 121 test Vitest, build đều đạt.
+  - Chạy bản build trong Chrome headless có CSP của Nginx, trên bộ Compose riêng: tạo khối và phòng ban, import (lần đầu có lỗi, lần sau tạo 3 tài khoản), tạo Quản lý, chuyển giao có người thay, vắng mặt, khóa rồi tạo yêu cầu xóa sớm, tắt rồi bật lại một từ Nhóm 1, đổi thông số. Nhân viên xem tiến trình và gửi check-in. Quản lý xem dashboard theo công ty và phòng ban, tải PDF và CSV. Chụp sáng, tối và mobile. Không có vi phạm CSP hay lỗi JavaScript (chỉ có các mã lỗi HTTP mà luồng cố ý gây ra).
+  - Leo thang SOS lên Quản trị: đặt bước leo thang 5 phút, Nhân viên gửi tin Nhóm 1, không ai tiếp nhận. Để khỏi chờ, lùi mốc bắt đầu của ca trong CSDL thử hai lần; vòng quét đưa ca sang Tâm lý viên dự phòng rồi lên Quản trị. Trang Ca SOS quá hạn tự hiện ca, chuông tăng số, có toast "Mở ngay". Trang không có tên nhân viên.
+  - Lần chạy tìm ra và đã sửa: khoảng trống phía trên biểu đồ Nhóm vấn đề, ô "<5" bị xếp sau ô 0, ô lọc kỳ bị lệch hàng, bảng lỗi import ghi tên trường API thay vì tên cột, nhãn "Đã khóa" bị gạch ngang.
+  - Chưa chạy lại `infra/test-local.sh` trọn bộ (chỉ kiểm cú pháp), vì script dùng stack Compose mặc định đang chạy trên máy.
 
 ### 2026-12-14: Cổng Tâm lý viên, ca SOS và chuông thông báo
 
