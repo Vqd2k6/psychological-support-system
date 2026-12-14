@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { apiError, json, mockApi, profile, renderRoute } from '@/test/utils'
 
-import { phoneProblem } from './contact'
+import { phoneProblem } from '@/lib/contact'
 
 const me = () => json(200, { data: profile() })
 

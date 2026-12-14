@@ -5,6 +5,10 @@ import { Loading, NotFound, RouteError } from '@/components/RouteStatus'
 import { DepartmentsPage } from '@/features/admin/DepartmentsPage'
 import { AdminOverviewPage } from '@/features/admin/OverviewPage'
 import { SosMonitorPage } from '@/features/admin/SosMonitorPage'
+import { ImportPage } from '@/features/admin/users/ImportPage'
+import { NewUserPage } from '@/features/admin/users/NewUserPage'
+import { UserDetailPage } from '@/features/admin/users/UserDetailPage'
+import { UsersPage } from '@/features/admin/users/UsersPage'
 import { AssessmentPage } from '@/features/assessment/AssessmentPage'
 import { ActivatePage } from '@/features/auth/ActivatePage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
@@ -93,7 +97,10 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
     portal(queryClient, 'ADMIN', [
       { index: true, element: <AdminOverviewPage /> },
       { path: 'sos-monitor', element: <SosMonitorPage /> },
-      soon('users', 'SCR-ADM-02', 'Quản trị nhân sự'),
+      { path: 'users', element: <UsersPage /> },
+      { path: 'users/new', element: <NewUserPage /> },
+      { path: 'users/import', element: <ImportPage /> },
+      { path: 'users/:id', element: <UserDetailPage /> },
       { path: 'departments', element: <DepartmentsPage /> },
       soon('erasure-requests', 'SCR-ADM-04', 'Yêu cầu xóa sớm'),
       soon('config', 'SCR-ADM-05', 'Cấu hình hệ thống'),

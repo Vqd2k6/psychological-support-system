@@ -16,7 +16,7 @@ import { ApiError, unwrap } from '@/lib/api/errors'
 import { formLevelError, without } from '@/lib/forms'
 import type { components } from '@/lib/api/schema'
 
-import { emailProblem, phoneProblem } from './contact'
+import { emailProblem, phoneProblem } from '@/lib/contact'
 
 type Profile = components['schemas']['UserProfile']
 

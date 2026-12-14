@@ -56,7 +56,7 @@ describe('Trang đăng nhập', () => {
 
     await fillAndSubmit(user)
 
-    expect(await screen.findByRole('heading', { name: 'Quản trị nhân sự' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Nhân sự', level: 1 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/admin/users')
     const login = calls.find((call) => call.method === 'POST')
     expect(await login?.json()).toEqual({ email: 'an@congty.vn', password: 'mat-khau-dung', portalRole: 'ADMIN' })

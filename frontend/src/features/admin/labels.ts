@@ -64,3 +64,8 @@ export function formatWaiting(minutes: number): string {
   if (hours === 0) return `${rest} phút`
   return rest === 0 ? `${hours} giờ` : `${hours} giờ ${rest} phút`
 }
+
+/** Đang bị tạm khóa đăng nhập (nhập sai mật khẩu nhiều lần)? */
+export function isLoginLocked(lockedUntil: string | null): boolean {
+  return lockedUntil !== null && Date.parse(lockedUntil) > Date.now()
+}
