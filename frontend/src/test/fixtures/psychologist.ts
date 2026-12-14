@@ -1,6 +1,13 @@
 import { json, profile } from '@/test/utils'
 
-import type { CaseDetail, CaseSummary, Dashboard, SosDetail, SosSummary, SubmissionDetail } from './queries'
+import type {
+  CaseDetail,
+  CaseSummary,
+  Dashboard,
+  SosDetail,
+  SosSummary,
+  SubmissionDetail,
+} from '@/features/psychologist/queries'
 
 export const NOW = '2026-12-14T02:00:00Z'
 export const CASE = '00000000-0000-4000-8000-00000000c001'

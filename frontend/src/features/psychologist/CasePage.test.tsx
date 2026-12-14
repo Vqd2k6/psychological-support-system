@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { apiError, json, mockApi, renderRoute } from '@/test/utils'
 
-import { CASE, caseDetail, NOW, page, psychologist, SUB, submission } from './fixtures'
+import { CASE, caseDetail, NOW, page, psychologist, SUB, submission } from '@/test/fixtures/psychologist'
 
 const CASE_URL = `/psychologist/cases/${CASE}`
 

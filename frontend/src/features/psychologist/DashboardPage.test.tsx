@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest'
 
 import { apiError, json, mockApi, renderRoute } from '@/test/utils'
 
-import { CASE, caseSummary, dashboard, page, psychologist, SOS, sosDetail, sosSummary } from './fixtures'
+import {
+  CASE,
+  caseSummary,
+  dashboard,
+  page,
+  psychologist,
+  SOS,
+  sosDetail,
+  sosSummary,
+} from '@/test/fixtures/psychologist'
 
 function routes(extra: Parameters<typeof mockApi>[0] = {}): Parameters<typeof mockApi>[0] {
   return {
