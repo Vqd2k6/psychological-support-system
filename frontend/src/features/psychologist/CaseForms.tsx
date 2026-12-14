@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { Archive, KeyRound, Send } from 'lucide-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormError } from '@/components/FormAlert'
 import { FormField, TextareaField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { api, newIdempotencyKey } from '@/lib/api/client'
 import { ApiError, errorMessage, unwrap } from '@/lib/api/errors'
 import { fromVnLocalInput, toVnLocalInput, vnToday } from '@/lib/format'
+import { formLevelError, useKeyFor, without } from '@/lib/forms'
 
 import { ISSUE_LABEL, PROGRESS_LABEL, SEVERITY_HINT, SEVERITY_LABEL, SOURCE_LABEL } from './labels'
 import {
@@ -45,23 +47,6 @@ export const NOTES_MAX = 10_000
  * Khóa `Idempotency-Key` gắn với nội dung: bấm lại với cùng nội dung dùng lại khóa cũ (không tạo trùng
  * nếu lần trước đã tới máy chủ), sửa nội dung thì sinh khóa mới (không bị 409 vì khác nội dung).
  */
-function useKeyFor() {
-  const last = useRef<{ body: string; key: string } | null>(null)
-  return {
-    keyFor(body: unknown): string {
-      const text = JSON.stringify(body)
-      if (last.current?.body !== text) last.current = { body: text, key: newIdempotencyKey() }
-      return last.current.key
-    },
-    reset() {
-      last.current = null
-    },
-  }
-}
-
-function without(record: Record<string, string>, key: string): Record<string, string> {
-  return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key))
-}
 
 /** Lỗi ghi trên hồ sơ: hồ sơ vừa chuyển sang chỉ đọc thì tải lại để ẩn form. */
 function useCaseErrorHandler() {
@@ -69,26 +54,6 @@ function useCaseErrorHandler() {
   return async (error: unknown) => {
     if (error instanceof ApiError && error.code === 'ERR-CASE-002') await refresh()
   }
-}
-
-/** Câu lỗi của cả form, trừ khi lỗi đã gắn được vào một ô. */
-function formLevelError(error: unknown, fields: string[]): string | null {
-  if (!error) return null
-  if (error instanceof ApiError && fields.some((field) => field in error.fieldErrors())) return null
-  return errorMessage(error)
-}
-
-export function Panel({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
-  const fallback = useId()
-  const headingId = id ?? `${fallback}-title`
-  return (
-    <section aria-labelledby={headingId} className="grid gap-3 rounded-xl border bg-card p-4">
-      <h2 id={headingId} className="text-lg font-bold">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
 }
 
 // ---- Phiếu Đánh giá chuẩn hóa ----
@@ -518,13 +483,11 @@ export function NotesForm({ caseId, current }: { caseId: string; current: string
 
 /** Đóng cứng vĩnh viễn (D18): xác nhận 2 bước, cần ít nhất một phiếu đánh giá. */
 export function ArchiveDialog({ caseId, evaluated }: { caseId: string; evaluated: boolean }) {
-  const [step, setStep] = useState<0 | 1 | 2>(0)
   const refresh = useRefreshPortal()
   const archive = useMutation({
     mutationFn: async () =>
       unwrap(await api.POST('/psychologist/cases/{caseId}/archive', { params: { path: { caseId } } })),
     onSuccess: async () => {
-      setStep(0)
       toast.success('Đã lưu trữ hồ sơ. Hồ sơ chuyển sang chỉ đọc.')
       await refresh()
     },
@@ -532,55 +495,22 @@ export function ArchiveDialog({ caseId, evaluated }: { caseId: string; evaluated
 
   return (
     <div className="grid gap-2">
-      <Dialog
-        open={step > 0}
-        onOpenChange={(next) => {
-          setStep(next ? 1 : 0)
-          archive.reset()
-        }}
-      >
-        <DialogTrigger asChild>
+      <ConfirmDialog
+        trigger={
           <Button variant="outline" className="w-fit" disabled={!evaluated}>
             <Archive aria-hidden />
             Lưu trữ hồ sơ
           </Button>
-        </DialogTrigger>
-        <DialogContent>
-          {step === 1 ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>Lưu trữ hồ sơ này?</DialogTitle>
-                <DialogDescription>
-                  Hồ sơ chuyển sang chỉ đọc và không mở lại được. Lần sau nhân viên gửi bài mới, hệ thống mở một hồ sơ
-                  đợt mới.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="outline">Để sau</Button>
-                </DialogClose>
-                <Button onClick={() => setStep(2)}>Tiếp tục</Button>
-              </DialogFooter>
-            </>
-          ) : (
-            <>
-              <DialogHeader>
-                <DialogTitle>Bạn chắc chắn chứ?</DialogTitle>
-                <DialogDescription>Không có thao tác mở lại hồ sơ sau khi lưu trữ.</DialogDescription>
-              </DialogHeader>
-              {archive.isError ? <FormError>{errorMessage(archive.error)}</FormError> : null}
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="outline">Để sau</Button>
-                </DialogClose>
-                <Button disabled={archive.isPending} onClick={() => archive.mutate()}>
-                  Lưu trữ vĩnh viễn
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+        }
+        title="Lưu trữ hồ sơ này?"
+        description="Hồ sơ chuyển sang chỉ đọc và không mở lại được. Lần sau nhân viên gửi bài mới, hệ thống mở một hồ sơ đợt mới."
+        confirmDescription="Không có thao tác mở lại hồ sơ sau khi lưu trữ."
+        confirmLabel="Lưu trữ vĩnh viễn"
+        pending={archive.isPending}
+        onConfirm={() => archive.mutateAsync()}
+        onReset={() => archive.reset()}
+        error={archive.isError ? errorMessage(archive.error) : null}
+      />
       {evaluated ? null : (
         <p className="text-sm text-muted-foreground">Cần lưu ít nhất một phiếu đánh giá trước khi lưu trữ.</p>
       )}

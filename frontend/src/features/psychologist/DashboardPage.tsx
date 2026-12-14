@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { PageTitle } from '@/components/PageTitle'
+import { Pagination } from '@/components/Pagination'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { errorMessage } from '@/lib/api/errors'
 
@@ -93,15 +94,7 @@ function SosList({ status }: { status: SosListStatus }) {
           </li>
         ))}
       </ul>
-      {meta.page * meta.limit < meta.total ? (
-        <button
-          type="button"
-          className="min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
-          onClick={() => setPage(page + 1)}
-        >
-          Trang sau
-        </button>
-      ) : null}
+      <Pagination page={page} limit={meta.limit} total={meta.total} onPage={setPage} label="Trang danh sách ca SOS" />
     </div>
   )
 }

@@ -48,3 +48,46 @@ export function fromVnLocalInput(value: string): string | null {
 export function vnToday(now: Date = new Date()): string {
   return toVnLocalInput(now.toISOString()).slice(0, 10)
 }
+
+// ---- Kỳ thống kê (dashboard Quản lý), khớp backend/app/modules/analytics/periods.py ----
+
+export type DateRange = { from: string; to: string }
+
+function parseDay(day: string): Date {
+  const [year = 1970, month = 1, date = 1] = day.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, date))
+}
+
+function formatDay(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+/** Cộng `days` ngày vào ngày dạng `YYYY-MM-DD`. */
+export function addDays(day: string, days: number): string {
+  const date = parseDay(day)
+  date.setUTCDate(date.getUTCDate() + days)
+  return formatDay(date)
+}
+
+/** Tháng dương lịch chứa `day`. */
+export function monthRange(day: string): DateRange {
+  const date = parseDay(day)
+  const year = date.getUTCFullYear()
+  const month = date.getUTCMonth()
+  return { from: formatDay(new Date(Date.UTC(year, month, 1))), to: formatDay(new Date(Date.UTC(year, month + 1, 0))) }
+}
+
+/** Quý dương lịch chứa `day` (bắt đầu tháng 1, 4, 7, 10). */
+export function quarterRange(day: string): DateRange {
+  const date = parseDay(day)
+  const year = date.getUTCFullYear()
+  const first = Math.floor(date.getUTCMonth() / 3) * 3
+  return { from: formatDay(new Date(Date.UTC(year, first, 1))), to: formatDay(new Date(Date.UTC(year, first + 3, 0))) }
+}
+
+/** Tuần chứa `day`, từ thứ Hai tới Chủ Nhật. */
+export function weekRange(day: string): DateRange {
+  const offset = (parseDay(day).getUTCDay() + 6) % 7
+  const from = addDays(day, -offset)
+  return { from, to: addDays(from, 6) }
+}

@@ -116,6 +116,7 @@ admin_email="quantri@congty.vn"
 psy_email="tlv.chinh@congty.vn"
 backup_email="tlv.duphong@congty.vn"
 employee_email="nhanvien@congty.vn"
+manager_email="quanly@congty.vn"
 
 # make_account ROLE EMAIL HỌ-TÊN [JSON-THÊM]: tạo, mời, kích hoạt; in ra id.
 # Tự trả lỗi từng bước: bash 3.2 của macOS bỏ `set -e` bên trong $(...).
@@ -151,6 +152,16 @@ else
     fail "$partial"
 fi
 
+# Quản lý được thêm sau các tài khoản trên, nên máy đã chạy script từ trước cũng nhận được.
+manager_status=$(status "$work/manager" POST /auth/login \
+  "{\"email\":\"$manager_email\",\"password\":\"$password\",\"portalRole\":\"MANAGER\"}")
+if [ "$manager_status" != 200 ]; then
+  step "Tạo tài khoản Quản lý thử (xem toàn công ty)"
+  call "$work/admin" POST /auth/login "{\"email\":\"$admin_email\",\"password\":\"$password\",\"portalRole\":\"ADMIN\"}" >/dev/null
+  make_account MANAGER "$manager_email" "Đỗ Quản Lý" ',"managerScopes":[{"scopeType":"COMPANY"}]' >/dev/null ||
+    fail "$partial"
+fi
+
 # ---------------------------------------------------------------------------- hướng dẫn
 cat <<EOF
 
@@ -160,6 +171,7 @@ $(printf '\033[1m')Mở http://localhost:5173/login$(printf '\033[0m')
   Tâm lý viên chính     $psy_email
   Tâm lý viên dự phòng  $backup_email
   Quản trị              $admin_email
+  Quản lý               $manager_email
   Mật khẩu (chung)      $password
 
   Hộp thư giả (mã mời, email khẩn SOS): http://localhost:$MAILPIT_PORT
@@ -179,6 +191,20 @@ Gợi ý thử phía Tâm lý viên (mở cửa sổ ẩn danh, đăng nhập $p
      Bấm "Mở ngay" hoặc "Mở ca", rồi Tiếp nhận và Kết luận. Banner tắt.
   7. Nhân viên gửi một phiên chat cho Tâm lý viên. Mở hồ sơ, đọc bài, đánh dấu đã đọc
      (nhân viên không thu hồi được nữa). Chấm phiếu đánh giá, đặt lịch, lập kế hoạch, rồi lưu trữ.
+  8. Sau bước 7 (trước khi lưu trữ), Nhân viên mở Tiến trình: thấy lời khuyên, lịch, kế hoạch; gửi check-in.
+     Cài đặt: đổi số điện thoại, đổi mật khẩu (các thiết bị khác bị đăng xuất).
+
+Gợi ý thử phía Quản trị ($admin_email):
+  9. Phòng ban: thêm một khối và một phòng ban. Nhân sự > Import: tải tệp mẫu, điền vài dòng,
+     cố ý sai một mã phòng ban để xem bảng lỗi, sửa rồi "Tạo … tài khoản". Mã mời nằm trong hộp thư giả.
+ 10. Lọc Nhân sự theo một Tâm lý viên, chọn vài người rồi "Chuyển giao". Khóa một nhân viên,
+     rồi tạo Yêu cầu xóa sớm cho người đó.
+ 11. Cấu hình: tắt một từ Nhóm 1 (phải xác nhận 2 lần, nhớ bật lại), đặt "Bước leo thang SOS" 5 phút.
+     Gửi SOS mà không ai tiếp nhận: sau 2 bước trong giờ làm việc, ca hiện ở "Ca SOS quá hạn". Xem Nhật ký.
+
+Gợi ý thử phía Quản lý ($manager_email):
+ 12. Dashboard: đổi phạm vi sang một phòng ban (chỉ còn Tháng/Quý), ô dưới 5 người hiện "<5".
+     "Xuất báo cáo" tải PDF hoặc CSV.
 
 Ctrl+C để dừng Vite. Hệ thống Docker vẫn chạy:
   infra/test-local.sh down    tắt, giữ tài khoản

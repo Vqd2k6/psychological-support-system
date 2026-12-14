@@ -87,6 +87,8 @@ flowchart TD
 | `SCR-MGR-01` | `/manager/dashboard` | Bộ lọc **Phạm vi** (theo `MANAGER_SCOPE` được gán: Toàn công ty / Khối / Phòng ban) & bộ lọc **Kỳ** (Toàn công ty: *Tuần/Tháng/Quý/Tùy chọn*; Phòng ban/Khối: **chỉ *Tháng/Quý***); KPI Cards (*Unique Employees*, *% Độ phủ*, *Total AI Sessions*, *Lượt gửi TLV chủ động*, *Ca SOS xác nhận*, *Bài Tự đánh giá*); Biểu đồ Top 9 Nhóm vấn đề, Donut 5 Mức độ hỗ trợ (Phiếu mới nhất/hồ sơ), Trendline Tiến triển, Thẻ phụ Thư giãn/Game. | Ô có $< k$ nhân viên hiển thị **`<5`** kèm tooltip giải thích *k-anonymity* và **ẩn bù** ô liền kề; tuyệt đối **không** có bộ lọc/biểu đồ theo Tâm lý viên, **không** có danh sách nhân viên, **không** có văn bản tự do. |
 | `SCR-MGR-02` | *(Modal từ `SCR-MGR-01`)* | Chọn định dạng **PDF** hoặc **CSV**, xem trước phạm vi kỳ/phòng ban và tải tệp báo cáo ẩn danh. | Áp dụng chính xác cùng quy tắc *k-anonymity* từng ô & ghi Audit Log mỗi lần xuất. |
 
+Giao diện hiện tại khác bảng trên ở ba điểm. Thứ nhất, không có trendline Tiến triển: phạm vi Toàn công ty hiện % thay đổi so với kỳ trước (trường `comparison`). Thứ hai, mức độ và tiến triển vẽ bằng thanh ngang thay cho donut, để ô `<5` hiện bằng chữ mà không cần vẽ phần nào. Thứ ba, cách đọc `<5` và `Ẩn bảo mật` là chú thích hiện sẵn dưới dashboard, không phải tooltip (tooltip chỉ hiện khi rê chuột, trên điện thoại không xem được).
+
 ### 2.5. Nhóm Cổng Quản trị (`SCR-ADM`)
 
 | Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
@@ -96,6 +98,14 @@ flowchart TD
 | `SCR-ADM-03` | `/admin/departments` | Quản lý **Phòng ban** & **Khối (`DEPARTMENT_GROUP`)**; gán/chỉnh sửa **`MANAGER_SCOPE`** (phòng ban, Khối hoặc toàn công ty, D34) cho các tài khoản `MANAGER`. | Chặn xóa phòng ban đang có nhân sự Active; một phòng ban thuộc tối đa 1 Khối. |
 | `SCR-ADM-04` | `/admin/erasure-requests` | Tạo mới `ERASURE_REQUEST` khi nhận email yêu cầu từ người nghỉ việc, gán sang TLV thực hiện và theo dõi tiến độ (`RECEIVED` → `IN_PROGRESS` → `COMPLETED`/`PARTIALLY_RETAINED`). | Không có nút hay liên kết mở xem nội dung hồ sơ nhân viên. |
 | `SCR-ADM-05` | `/admin/config` & `/admin/audit-logs` | 5 tab cấu hình động: (1) Danh sách từ cấm 5 nhóm (cảnh báo 2 bước, gửi `confirmed: true`, nếu tắt/sửa Nhóm 1 — `ERR-ADM-011`), (2) Câu hỏi gợi ý AI, (3) 46 Câu luận quẻ, (4) Đường dây nóng SOS, (5) Thông số vận hành (`working_hours` T2–T6 08:00–12:00 & 13:30–17:30, lịch gửi Email 08:00/13:30, hạn mức AI *Dear Little Me* 3/ngày, chống spam *Khu vườn bí mật* 3 hoa/10 lời đáp, khóa báo cáo 7 ngày theo ngưỡng >=3 cùng tác giả/24h hoặc >=5/1h, thời gian leo thang SOS X=30p, `sos_ai_confirm_timeout_action=SEND_TO_PSYCHOLOGIST`, ngưỡng `k >= 5`, Offboarding 12 tháng, giữ metadata SOS `erasure_legal_retention_months=24`, hạn xử lý yêu cầu xóa sớm `erasure_due_hours=72`, giới hạn 50 lượt chat AI); trang tra cứu Audit Log (chỉ đọc; không có sự kiện tâm lý). | Validate `k >= 5`; mọi thay đổi cấu hình tự động ghi Audit Log. |
+
+Route và chỗ khác bảng trên ở giao diện hiện tại:
+
+- `/admin` là trang tổng quan: số ca SOS quá hạn, yêu cầu xóa sớm chưa xong, tài khoản chờ kích hoạt, mỗi số dẫn tới trang tương ứng.
+- `SCR-ADM-02` có thêm ba route riêng thay cho hộp thoại, để form dài dùng được trên điện thoại và mở lại được bằng link: `/admin/users/new` (tạo lẻ), `/admin/users/import` (import), `/admin/users/:id` (sửa, phạm vi Quản lý, vắng mặt, khóa, mở lại, gỡ khóa, mã mời). Chuyển giao là hộp thoại trên `/admin/users`, chọn được nhiều người khi danh sách đang lọc theo một Tâm lý viên.
+- `SCR-ADM-01` không có nút đánh dấu vắng mặt trên từng dòng, vì `GET /admin/sos-escalations` không trả id Tâm lý viên (Zero-PII). Tên hai Tâm lý viên là link sang `/admin/users`, nơi đánh dấu vắng mặt.
+- `SCR-ADM-03`: phạm vi xem của `MANAGER` gán ở `/admin/users/:id` (lúc tạo thì ở `/admin/users/new`), không ở trang phòng ban.
+- `SCR-ADM-05`: tab "46 câu luận quẻ" làm cùng Milestone 4, vì `/admin/fortune-quotes` chưa có code backend. Thông số không sửa được (`editable: false`) hoặc giao diện chưa biết kiểu thì chỉ hiện giá trị.
 
 ---
 
