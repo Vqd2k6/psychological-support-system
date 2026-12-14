@@ -89,6 +89,16 @@ Backend trả lời và xác nhận SOS ở nền, tách khỏi kết nối. Lu�
 - Đặt `focusOnMount` khi khối tự mở, để trình đọc màn hình đọc ngay.
 - Số 115 luôn hiện, kể cả khi không tải được danh sách.
 
+**Thông báo.** `NotificationBell` (đầu trang của cả 4 cổng) và `useNotificationStream` trong `features/notifications/`:
+
+- Số chưa đọc và thông báo mới đến qua `EventSource('/api/v1/notifications/stream')`: sự kiện `unread_count` cập nhật số trên chuông, sự kiện `notification` chèn vào đầu danh sách đã tải.
+- Luồng bị đóng thì gọi `GET /notifications` một lần: `401` là hết phiên (đưa về `/login`), còn lại thì nối lại sau 2 giây, tăng dần tới 30 giây. Luồng không hỗ trợ `Last-Event-ID`, nên nối lại xong thì tải lại danh sách.
+- Thông báo `HIGH_SOS` và `ADMIN_NO_CONTENT` hiện toast đỏ giữ tới khi đóng, có nút "Mở ngay", và làm mới mọi query dưới khóa `['psychologist']`.
+- Chỉ hiện `neutralTitle`. Chỉ điều hướng tới `targetRoute` bắt đầu bằng một dấu `/`.
+- Test: `EventSource` được thay bằng `FakeEventSource` trong `src/test/utils.tsx` (`latest().emit(...)`, `fail()`).
+
+**Giờ Việt Nam trong form.** Ô `datetime-local` không có múi giờ. Đổi qua lại bằng `toVnLocalInput` và `fromVnLocalInput` trong `lib/format.ts`; hàm sau trả chuỗi ISO có `+07:00`.
+
 **Nội dung bài tự đánh giá.** Lấy từ `features/assessment/questions.ts`. Backend chỉ lưu chỉ số phương án, nên màn hình Tâm lý viên phải dùng đúng file này. Đổi thứ tự câu hay phương án là đổi nghĩa của dữ liệu đã lưu.
 
 **Thêm một màn hình.** Mỗi trang tạm trong `router.tsx` ghi mã `SCR-*` ở docs/07 mục 2. Thay `soon(...)` bằng component thật đặt trong `features/<nghiệp-vụ>/`. Đường dẫn phải giữ nguyên: email và `targetRoute` của thông báo trỏ tới chúng.
