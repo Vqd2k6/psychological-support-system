@@ -46,7 +46,9 @@ export function useNotificationStream(): void {
       const { notification, unreadCount } = payload
       prependNotification(queryClient, notification, unreadCount)
       if (!isUrgent(notification)) return
+      // Ca khẩn: làm mới bảng điều khiển Tâm lý viên và trang ca SOS quá hạn của Quản trị.
       void queryClient.invalidateQueries({ queryKey: ['psychologist'] })
+      void queryClient.invalidateQueries({ queryKey: ['admin'] })
       const route = safeRoute(notification.targetRoute)
       toast.error(notification.neutralTitle, {
         id: notification.id,

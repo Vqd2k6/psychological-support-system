@@ -2,6 +2,9 @@ import type { QueryClient } from '@tanstack/react-query'
 import { Navigate, type RouteObject } from 'react-router'
 
 import { Loading, NotFound, RouteError } from '@/components/RouteStatus'
+import { DepartmentsPage } from '@/features/admin/DepartmentsPage'
+import { AdminOverviewPage } from '@/features/admin/OverviewPage'
+import { SosMonitorPage } from '@/features/admin/SosMonitorPage'
 import { AssessmentPage } from '@/features/assessment/AssessmentPage'
 import { ActivatePage } from '@/features/auth/ActivatePage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
@@ -88,10 +91,10 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       { path: 'dashboard', element: <ManagerDashboardPage /> },
     ]),
     portal(queryClient, 'ADMIN', [
-      soon('', 'SCR-ADM-01', 'Tổng quan quản trị'),
-      soon('sos-monitor', 'SCR-ADM-01', 'Ca SOS quá hạn'),
+      { index: true, element: <AdminOverviewPage /> },
+      { path: 'sos-monitor', element: <SosMonitorPage /> },
       soon('users', 'SCR-ADM-02', 'Quản trị nhân sự'),
-      soon('departments', 'SCR-ADM-03', 'Phòng ban & Khối'),
+      { path: 'departments', element: <DepartmentsPage /> },
       soon('erasure-requests', 'SCR-ADM-04', 'Yêu cầu xóa sớm'),
       soon('config', 'SCR-ADM-05', 'Cấu hình hệ thống'),
       soon('audit-logs', 'SCR-ADM-05', 'Nhật ký hệ thống'),
