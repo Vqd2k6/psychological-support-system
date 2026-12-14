@@ -19,8 +19,46 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 | Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
 | Frontend: cổng Tâm lý viên (SCR-PSY-01 đến 05), ca SOS, chuông thông báo cho 4 cổng | Xong, đã merge | PR #9 |
 | Frontend: trang Quản trị, dashboard Quản lý, tiến trình và cài đặt nhân viên | Xong, đã merge | PR #10 |
+| Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Đã viết, chưa chạy bộ mô phỏng; chưa có máy chủ thật | nhánh `feat/staging-render` |
 
 ## Nhật ký
+
+### 2026-12-14: Chuẩn bị máy demo trên Render (nhánh `feat/staging-render`)
+
+Chủ dự án chọn mô hình PaaS kiểu Render, gửi thư thật qua Gmail (App Password), AI là Vertex thật, tạm chưa đòi xác nhận AI không lưu dữ liệu. Tài khoản thử dùng email thật của người test. Mọi thành phần đặt trên Render để giữ kiến trúc một origin: tách giao diện sang Vercel sẽ hỏng cookie, CSRF và SSE.
+
+Đã làm:
+
+- **Sửa lỗi có từ trước:** hàng đợi thư lấy giờ hẹn từ `now()` của cơ sở dữ liệu, còn bộ gửi so với đồng hồ của ứng dụng. Từ 09:00 ngày 2026-12-14, 5 test SOS (đồng hồ giả đứng đúng mốc đó) bắt đầu lỗi. Giờ hàng đợi dùng đồng hồ của ứng dụng.
+- **`APP_ENV=staging`:** kiểm như production, trừ `AI_ZERO_RETENTION_VERIFIED`; ghi cảnh báo lúc khởi động, ẩn `/docs`.
+- **Postgres không có superuser:**
+  - `python -m app.cli bootstrap-db` tạo ba role, chạy lại được. `prepare-db` gồm bootstrap, migrate và seed, dùng làm `preDeployCommand`.
+  - Package `app` tự ghép URL cơ sở dữ liệu từ `DB_*`, mật khẩu có `/ + =` vẫn đúng.
+  - Có test với chủ cơ sở dữ liệu chỉ có `CREATEROLE`.
+- **Nginx:** thành template nằm trong image web. Chế độ `render` lấy IP khách từ `True-Client-IP`, chuyển `X-Forwarded-Proto` gốc, bật HSTS khi dùng HTTPS. Thêm `/healthz`. Image web build từ gốc repo.
+- **Giao diện:** dải băng "Bản thử nghiệm: chỉ dùng thông tin giả" khi build với `VITE_DEMO_NOTICE`.
+- **`render.yaml`:** web, API private, worker kèm beat, Key Value free, Postgres 16, region Singapore. Hợp lệ theo JSON schema của Render. Chi phí ước tính khoảng 27 USD/tháng.
+- **Script:**
+  - `infra/seed-demo.py` tạo phòng ban và tài khoản từ CSV ở máy, mỗi người nhận thư mời thật.
+  - `infra/render/check-staging.sh` kiểm HTTPS, header và một lượt chat với AI thật.
+  - `infra/render/sim.sh` mô phỏng Render trên máy.
+- **Tài liệu:** `infra/render/README.md` (cho chủ dự án), `docs/HUONG_DAN_TEST_DEMO.md` (cho người test), docs/08 mục 7.
+
+Kiểm tra:
+
+- **Đã qua:**
+  - Backend: ruff, mypy, lint-imports và toàn bộ pytest.
+  - Frontend: lint, typecheck, build.
+  - Cấu hình Nginx: `nginx -t` ở cả hai chế độ.
+- **Frontend Vitest:** từng file đều qua. Khi máy tải nặng, vài test dài vượt giới hạn 5 giây; lỗi chập chờn này có từ trước.
+- **Chưa chạy:** bộ mô phỏng `sim.sh`, smoke test qua bộ mô phỏng, `seed-demo.py` và `check-staging.sh`, vì ổ đĩa ảo của Docker Desktop (15,6 GB) đầy.
+
+Chưa chắc chắn:
+
+- Render có luôn gửi `True-Client-IP` hay không (tài liệu chính thức không ghi).
+- Container (user 10001) có đọc được Secret File của Render hay không.
+
+Cả hai sẽ kiểm khi có máy chủ thật.
 
 ### 2026-12-14: Trang Quản trị, dashboard Quản lý, tiến trình và cài đặt nhân viên
 
