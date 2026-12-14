@@ -12,7 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.container import Container, build_container
 from app.core.auth import verify_origin
-from app.core.config import AppEnv, Settings, get_settings
+from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
@@ -44,8 +44,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         yield
         await container.close()
 
-    # Tài liệu API tự sinh chỉ mở khi phát triển.
-    show_docs = settings.app_env is not AppEnv.PRODUCTION
+    # Tài liệu API tự sinh chỉ mở khi phát triển, không mở trên máy chủ thật.
+    show_docs = not settings.app_env.deployed
     app = FastAPI(
         title="WorkWell Psychological Support System API",
         version="1.7.0",
