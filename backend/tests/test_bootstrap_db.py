@@ -12,7 +12,8 @@ import pytest
 from sqlalchemy.engine import make_url
 from testcontainers.core.container import DockerContainer
 
-from app.deploy_env import database_urls
+from app.core.config import DEV_MASTER_KEY
+from app.deploy_env import database_urls, fill_database_urls
 
 ROOT = Path(__file__).parents[1]
 COMPOSE = (ROOT.parent / "infra" / "docker-compose.yml").read_text()
@@ -23,6 +24,19 @@ PASSWORDS = {
     "WW_MIGRATOR_PASSWORD": "mi/gr+at=or",
     "WW_APP_PASSWORD": "a/p+p=",
     "WW_RETENTION_PASSWORD": "re/ten+tion",
+}
+
+
+# Đủ để Settings hợp lệ khi `seed` chạy; không kết nối Redis hay gửi thư.
+APP_ENV = {
+    "APP_ENV": "test",
+    "REDIS_URL": "redis://127.0.0.1:1",
+    "APP_MASTER_KEYS": f"1:{DEV_MASTER_KEY}",
+    "TOKEN_HASH_SECRET": "x" * 32,
+    "PUBLIC_BASE_URL": "https://demo.example.com",
+    "SMTP_HOST": "khong-ton-tai.invalid",
+    "SMTP_FROM": "no-reply@example.com",
+    "AI_BACKEND": "fake",
 }
 
 
@@ -64,7 +78,8 @@ async def _prepare(superuser: str) -> None:
 
 
 def _run(env: dict[str, str], *command: str) -> subprocess.CompletedProcess[str]:
-    launch = [sys.executable, "-m", "app.deploy_env", sys.executable, "-m", *command]
+    # Không truyền DATABASE_*: package app tự ghép từ DB_* như trên Render.
+    launch = [sys.executable, "-m", *command]
     return subprocess.run(
         launch, cwd=ROOT, env=os.environ | env, capture_output=True, text=True, check=False
     )
@@ -79,6 +94,10 @@ def test_urls_keep_special_characters_in_passwords(render_like: dict[str, str]) 
     assert make_url(urls["DATABASE_URL"]).password == "a/p+p="
     assert make_url(urls["DATABASE_ADMIN_URL"]).username == "render_owner"
     assert database_urls({"WW_APP_PASSWORD": "x"}) == {}
+    env = {"DATABASE_URL": "postgresql+asyncpg://giu:nguyen@db/x"} | render_like
+    fill_database_urls(env)
+    assert env["DATABASE_URL"] == "postgresql+asyncpg://giu:nguyen@db/x"
+    assert "DATABASE_MIGRATOR_URL" in env
 
 
 async def test_bootstrap_without_superuser_then_migrate(render_like: dict[str, str]) -> None:
@@ -87,12 +106,14 @@ async def test_bootstrap_without_superuser_then_migrate(render_like: dict[str, s
         assert done.returncode == 0, done.stderr
         for password in PASSWORDS.values():
             assert password not in done.stdout + done.stderr
-    migrated = _run(render_like, "alembic", "upgrade", "head")
-    assert migrated.returncode == 0, migrated.stderr
+    # Lệnh preDeployCommand trên Render: bootstrap lần nữa, nâng cấp, nạp cấu hình mặc định.
+    prepared = _run(render_like | APP_ENV, "app.cli", "prepare-db")
+    assert prepared.returncode == 0, prepared.stderr
 
     app = await asyncpg.connect(_dsn(render_like, "DATABASE_URL"))
     try:
         assert await app.fetchval("SELECT count(*) FROM users") == 0
+        assert await app.fetchval("SELECT count(*) FROM system_configs") > 0
         assert await app.fetchval("SHOW statement_timeout") == "30s"
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await app.execute("CREATE TABLE la (id int)")

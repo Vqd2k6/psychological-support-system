@@ -90,7 +90,9 @@ Với `APP_ENV=production`, hệ thống không khởi động nếu còn khóa 
 Hai lệnh hỗ trợ khi dùng PostgreSQL dịch vụ không có superuser (như Render):
 
 - `python -m app.cli bootstrap-db` tạo ba role tách quyền và chạy lại được nhiều lần. Lệnh đọc `DATABASE_ADMIN_URL` (chủ cơ sở dữ liệu, có `CREATEROLE`) và `WW_*_PASSWORD`.
-- `python -m app.deploy_env <lệnh>` ghép các URL cơ sở dữ liệu từ `DB_HOST`, `DB_PORT`, `DB_NAME`, `WW_*_PASSWORD` (và `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`), rồi chạy lệnh.
+- `python -m app.cli prepare-db` chạy lần lượt `bootstrap-db`, `alembic upgrade head` và `seed`. Đây là lệnh `preDeployCommand` của Render.
+
+Khi có `DB_HOST`, package `app` tự ghép các URL cơ sở dữ liệu còn thiếu từ `DB_HOST`, `DB_PORT`, `DB_NAME`, `WW_*_PASSWORD` (và `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`) lúc được nạp ([app/deploy_env.py](app/deploy_env.py)). Nhờ vậy, lệnh chạy tay trong Render Shell cũng có địa chỉ cơ sở dữ liệu.
 
 Ở production, chạy `bootstrap-db` bằng tay rồi xóa `DATABASE_ADMIN_URL` khỏi máy chủ.
 

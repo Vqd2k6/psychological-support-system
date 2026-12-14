@@ -1,13 +1,13 @@
-"""Ghép URL cơ sở dữ liệu từ từng phần rồi chạy lệnh: python -m app.deploy_env <lệnh>.
+"""Ghép URL cơ sở dữ liệu từ từng phần, cho máy chủ không tự ghép được biến môi trường (Render).
 
-Render đưa máy chủ, cổng, tên cơ sở dữ liệu thành từng biến riêng và không ghép biến với nhau,
-còn mật khẩu sinh ngẫu nhiên có thể chứa "/" hay "+". Khi không có DB_HOST (Docker Compose,
-test), lệnh chạy với biến môi trường giữ nguyên.
+Render đưa máy chủ, cổng, tên cơ sở dữ liệu thành từng biến riêng, còn mật khẩu sinh ngẫu nhiên
+có thể chứa "/" hay "+". app/__init__.py gọi `fill_database_urls()` nên mọi lệnh `python -m app...`,
+uvicorn, Celery và alembic đều có URL, kể cả lệnh chạy tay trong Render Shell. Không có DB_HOST
+(Docker Compose, test) thì không làm gì; biến đã đặt sẵn thì giữ nguyên.
 """
 
 import os
-import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, MutableMapping
 from urllib.parse import quote
 
 ROLE_URLS = {
@@ -35,12 +35,6 @@ def database_urls(env: Mapping[str, str]) -> dict[str, str]:
     return urls
 
 
-def main(argv: list[str]) -> None:
-    if not argv:
-        sys.exit("Cách dùng: python -m app.deploy_env <lệnh> [tham số...]")
-    os.environ.update(database_urls(os.environ))
-    os.execvp(argv[0], argv)  # noqa: S606 - chạy lệnh do người vận hành đặt trong render.yaml
-
-
-if __name__ == "__main__":
-    main(sys.argv[1:])
+def fill_database_urls(env: MutableMapping[str, str] = os.environ) -> None:
+    for name, url in database_urls(env).items():
+        env.setdefault(name, url)

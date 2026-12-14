@@ -1,7 +1,9 @@
-"""Lệnh vận hành: python -m app.cli bootstrap-db | seed | create-admin | run-digest."""
+"""Lệnh vận hành: python -m app.cli bootstrap-db | prepare-db | seed | create-admin | run-digest."""
 
 import asyncio
 import os
+import subprocess
+import sys
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 
@@ -55,6 +57,17 @@ def bootstrap_db() -> None:
     )
     asyncio.run(bootstrap_roles(os.environ["DATABASE_ADMIN_URL"], passwords))
     typer.echo("Đã tạo hoặc cập nhật ba role ww_migrator, ww_app, ww_retention.")
+
+
+@cli.command("prepare-db")
+def prepare_db() -> None:
+    """Trước mỗi lần chạy bản mới trên Render: bootstrap-db, alembic upgrade head, rồi seed."""
+    bootstrap_db()
+    upgrade = [sys.executable, "-m", "alembic", "upgrade", "head"]
+    if subprocess.run(upgrade, check=False).returncode != 0:  # noqa: S603 - lệnh cố định
+        typer.echo("Nâng cấp cơ sở dữ liệu thất bại.", err=True)
+        raise typer.Exit(1)
+    seed()
 
 
 @cli.command()
