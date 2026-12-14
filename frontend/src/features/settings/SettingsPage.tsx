@@ -1,0 +1,195 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { KeyRound, Save } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { FormError } from '@/components/FormAlert'
+import { FormField } from '@/components/FormField'
+import { PageTitle } from '@/components/PageTitle'
+import { Panel } from '@/components/Panel'
+import { Button } from '@/components/ui/button'
+import { CONSENT_ITEMS, CONSENT_VERSION } from '@/features/auth/consent'
+import { PASSWORD_HINT, passwordProblems } from '@/features/auth/password'
+import { meQuery } from '@/features/auth/session'
+import { api } from '@/lib/api/client'
+import { ApiError, unwrap } from '@/lib/api/errors'
+import { formLevelError, without } from '@/lib/forms'
+import type { components } from '@/lib/api/schema'
+
+import { emailProblem, phoneProblem } from './contact'
+
+type Profile = components['schemas']['UserProfile']
+
+function ContactForm({ me }: { me: Profile }) {
+  const queryClient = useQueryClient()
+  const [phone, setPhone] = useState(me.phoneNumber ?? '')
+  const [email, setEmail] = useState(me.personalEmail ?? '')
+  const [problems, setProblems] = useState<Record<string, string>>({})
+  const save = useMutation({
+    mutationFn: async (body: { phoneNumber: string | null; personalEmail: string | null }) =>
+      unwrap(await api.PATCH('/me/contact', { body })).data,
+    onSuccess: (profile) => {
+      queryClient.setQueryData(meQuery.queryKey, profile)
+      toast.success('Đã lưu thông tin liên hệ.')
+    },
+  })
+  const fieldErrors = save.error instanceof ApiError ? save.error.fieldErrors() : {}
+  const formError = formLevelError(save.error, ['phoneNumber', 'personalEmail'])
+
+  return (
+    <form
+      noValidate
+      className="grid gap-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const found: Record<string, string> = {}
+        const phoneError = phoneProblem(phone)
+        const emailError = emailProblem(email)
+        if (phoneError) found.phoneNumber = phoneError
+        if (emailError) found.personalEmail = emailError
+        setProblems(found)
+        if (Object.keys(found).length > 0) return
+        save.mutate({ phoneNumber: phone.trim() || null, personalEmail: email.trim() || null })
+      }}
+    >
+      <p className="text-sm text-muted-foreground">
+        Chỉ Tâm lý viên phụ trách thấy, để liên lạc khi bạn cần hỗ trợ khẩn. Để trống nếu bạn không muốn cung cấp.
+      </p>
+      <FormField
+        label="Số điện thoại liên hệ"
+        type="tel"
+        autoComplete="tel"
+        inputMode="tel"
+        maxLength={30}
+        value={phone}
+        error={problems.phoneNumber ?? fieldErrors.phoneNumber}
+        onChange={(event) => {
+          setPhone(event.target.value)
+          setProblems((current) => without(current, 'phoneNumber'))
+        }}
+      />
+      <FormField
+        label="Email liên hệ riêng (không bắt buộc)"
+        type="email"
+        autoComplete="email"
+        maxLength={255}
+        value={email}
+        error={problems.personalEmail ?? fieldErrors.personalEmail}
+        onChange={(event) => {
+          setEmail(event.target.value)
+          setProblems((current) => without(current, 'personalEmail'))
+        }}
+      />
+      {formError ? <FormError>{formError}</FormError> : null}
+      <Button type="submit" className="w-fit" disabled={save.isPending}>
+        <Save aria-hidden />
+        Lưu liên hệ
+      </Button>
+    </form>
+  )
+}
+
+function PasswordForm() {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [problems, setProblems] = useState<{ password?: string; confirm?: string; current?: string }>({})
+  const change = useMutation({
+    mutationFn: async (body: { currentPassword: string; newPassword: string }) =>
+      unwrap(await api.PUT('/me/password', { body })),
+    onSuccess: () => {
+      setCurrent('')
+      setNext('')
+      setConfirm('')
+      toast.success('Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.')
+    },
+  })
+  const wrongCurrent =
+    change.error instanceof ApiError && change.error.code === 'ERR-AUTH-008' ? change.error.message : null
+  const fieldErrors = change.error instanceof ApiError ? change.error.fieldErrors() : {}
+  const formError = wrongCurrent ? null : formLevelError(change.error, ['currentPassword', 'newPassword'])
+
+  return (
+    <form
+      noValidate
+      className="grid gap-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const found: typeof problems = passwordProblems(next, confirm)
+        if (!current) found.current = 'Hãy nhập mật khẩu hiện tại.'
+        setProblems(found)
+        if (Object.keys(found).length > 0) return
+        change.mutate({ currentPassword: current, newPassword: next })
+      }}
+    >
+      <FormField
+        label="Mật khẩu hiện tại"
+        type="password"
+        autoComplete="current-password"
+        value={current}
+        error={problems.current ?? wrongCurrent ?? fieldErrors.currentPassword}
+        onChange={(event) => {
+          setCurrent(event.target.value)
+          change.reset()
+        }}
+      />
+      <FormField
+        label="Mật khẩu mới"
+        type="password"
+        autoComplete="new-password"
+        hint={PASSWORD_HINT}
+        value={next}
+        error={problems.password ?? fieldErrors.newPassword}
+        onChange={(event) => setNext(event.target.value)}
+      />
+      <FormField
+        label="Nhập lại mật khẩu mới"
+        type="password"
+        autoComplete="new-password"
+        value={confirm}
+        error={problems.confirm}
+        onChange={(event) => setConfirm(event.target.value)}
+      />
+      <p className="text-sm text-muted-foreground">Đổi xong, các thiết bị khác đang đăng nhập sẽ bị đăng xuất.</p>
+      {formError ? <FormError>{formError}</FormError> : null}
+      <Button type="submit" className="w-fit" disabled={change.isPending}>
+        <KeyRound aria-hidden />
+        Đổi mật khẩu
+      </Button>
+    </form>
+  )
+}
+
+/** SCR-EMP-12: liên hệ khẩn, đổi mật khẩu, Tâm lý viên phụ trách và điều khoản đã đồng ý. */
+export function SettingsPage() {
+  const { data: me } = useQuery(meQuery)
+  if (!me) return null
+
+  return (
+    <div className="grid gap-4">
+      <PageTitle>Cài đặt cá nhân</PageTitle>
+      <Panel title="Thông tin liên hệ">
+        <ContactForm me={me} />
+      </Panel>
+      <Panel title="Đổi mật khẩu">
+        <PasswordForm />
+      </Panel>
+      <Panel title="Tâm lý viên phụ trách">
+        <dl className="grid gap-2 sm:grid-cols-[12rem_1fr]">
+          <dt className="font-semibold">Tâm lý viên chính</dt>
+          <dd>{me.primaryPsychologist?.fullName ?? 'Chưa phân công'}</dd>
+          <dt className="font-semibold">Tâm lý viên dự phòng</dt>
+          <dd>{me.backupPsychologist?.fullName ?? 'Chưa phân công'}</dd>
+        </dl>
+      </Panel>
+      <Panel title="Điều khoản bảo mật bạn đã đồng ý">
+        <p className="text-sm text-muted-foreground">Phiên bản {CONSENT_VERSION}</p>
+        <ol className="grid list-decimal gap-2 pl-5">
+          {CONSENT_ITEMS.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ol>
+      </Panel>
+    </div>
+  )
+}

@@ -11,11 +11,13 @@ import { homeRedirect, redirectIfSignedIn, requireRole } from '@/features/auth/s
 import { ChatPage } from '@/features/chat/ChatPage'
 import { ComingSoon } from '@/features/portals/ComingSoon'
 import { EmployeeHome } from '@/features/portals/EmployeeHome'
+import { ProgressPage } from '@/features/progress/ProgressPage'
 import { CasePage } from '@/features/psychologist/CasePage'
 import { DashboardPage } from '@/features/psychologist/DashboardPage'
 import { ErasurePage } from '@/features/psychologist/ErasurePage'
 import { SosEscalationPage } from '@/features/psychologist/SosEscalationPage'
 import { SubmissionPage } from '@/features/psychologist/SubmissionPage'
+import { SettingsPage } from '@/features/settings/SettingsPage'
 import { SupportPage } from '@/features/support/SupportPage'
 import { PortalLayout } from '@/layouts/PortalLayout'
 import { PublicLayout } from '@/layouts/PublicLayout'
@@ -68,10 +70,10 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       // Tham số tùy chọn: phiên mới tạo nhận id mà trang không bị gắn lại (luồng trả lời không bị ngắt).
       { path: 'chat/:sessionId?', element: <ChatPage /> },
       { path: 'assessment', element: <AssessmentPage /> },
-      soon('progress', 'SCR-EMP-04', 'Lịch hẹn & Tiến trình'),
+      { path: 'progress', element: <ProgressPage /> },
       soon('relax', 'SCR-EMP-05', 'Thư giãn 1 phút'),
       soon('certificates', 'SCR-EMP-05', 'Chứng chỉ thư giãn'),
-      soon('settings', 'SCR-EMP-12', 'Cài đặt cá nhân'),
+      { path: 'settings', element: <SettingsPage /> },
     ]),
     portal(queryClient, 'PSYCHOLOGIST', [
       { index: true, element: <DashboardPage /> },
