@@ -23,6 +23,16 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-15: Đợt 2, M4 phần 1 (nhánh `feat/m4-wave2`)
+
+**Nền móng (G1):**
+
+- Migration `0005` tạo đủ 8 bảng M4 theo docs/08 mục 3.3, index đếm lượt chơi và quyền cho `ww_app`.
+- Module `games` (cùng tầng với `chat`, `assessment`), mã lỗi `ERR-GAME-001` đến `010`, FastAPI `1.8.0`.
+- `python -m app.cli seed` nạp 46 câu quẻ chép nguyên văn từ docs/09; chạy lại không đè câu Quản trị đã sửa. Test so từng câu với tài liệu.
+- Frontend: `lib/canvas.ts` (vẽ PNG, xuống dòng tiếng Việt) và `features/games/usePlay.ts`.
+- Audit action của đồng thuận ảnh, câu quẻ, khóa báo cáo được thêm cùng tính năng dùng tới, không khai trước.
+
 ### 2026-12-15: Đợt 1 về an toàn (nhánh `feat/safety-wave1`)
 
 **Bộ đánh giá AI (A1):**
