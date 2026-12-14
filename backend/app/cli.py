@@ -1,6 +1,7 @@
-"""Lệnh vận hành: python -m app.cli seed | create-admin | run-digest."""
+"""Lệnh vận hành: python -m app.cli bootstrap-db | seed | create-admin | run-digest."""
 
 import asyncio
+import os
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 
@@ -9,6 +10,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.container import Container, build_container
 from app.core.config import get_settings
+from app.core.db_roles import RolePasswords, bootstrap_roles
 from app.core.schemas import Email
 from app.modules.configuration.public import seed_defaults
 from app.modules.notifications.public import SmtpMailer, dispatch_outbox
@@ -27,6 +29,32 @@ def _run[T](job: Callable[[Container], Awaitable[T]]) -> T:
             await container.close()
 
     return asyncio.run(main())
+
+
+@cli.command("bootstrap-db")
+def bootstrap_db() -> None:
+    """Tạo ba role tách quyền trên PostgreSQL không có superuser (Render). Chạy lại được.
+
+    Đọc DATABASE_ADMIN_URL (chủ cơ sở dữ liệu) và WW_MIGRATOR_PASSWORD, WW_APP_PASSWORD,
+    WW_RETENTION_PASSWORD.
+    """
+    names = (
+        "DATABASE_ADMIN_URL",
+        "WW_MIGRATOR_PASSWORD",
+        "WW_APP_PASSWORD",
+        "WW_RETENTION_PASSWORD",
+    )
+    missing = [name for name in names if not os.environ.get(name)]
+    if missing:
+        typer.echo("Thiếu biến môi trường: " + ", ".join(missing), err=True)
+        raise typer.Exit(2)
+    passwords = RolePasswords(
+        migrator=os.environ["WW_MIGRATOR_PASSWORD"],
+        app=os.environ["WW_APP_PASSWORD"],
+        retention=os.environ["WW_RETENTION_PASSWORD"],
+    )
+    asyncio.run(bootstrap_roles(os.environ["DATABASE_ADMIN_URL"], passwords))
+    typer.echo("Đã tạo hoặc cập nhật ba role ww_migrator, ww_app, ww_retention.")
 
 
 @cli.command()
