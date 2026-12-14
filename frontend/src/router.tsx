@@ -11,6 +11,11 @@ import { homeRedirect, redirectIfSignedIn, requireRole } from '@/features/auth/s
 import { ChatPage } from '@/features/chat/ChatPage'
 import { ComingSoon } from '@/features/portals/ComingSoon'
 import { EmployeeHome } from '@/features/portals/EmployeeHome'
+import { CasePage } from '@/features/psychologist/CasePage'
+import { DashboardPage } from '@/features/psychologist/DashboardPage'
+import { ErasurePage } from '@/features/psychologist/ErasurePage'
+import { SosEscalationPage } from '@/features/psychologist/SosEscalationPage'
+import { SubmissionPage } from '@/features/psychologist/SubmissionPage'
 import { SupportPage } from '@/features/support/SupportPage'
 import { PortalLayout } from '@/layouts/PortalLayout'
 import { PublicLayout } from '@/layouts/PublicLayout'
@@ -69,10 +74,11 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       soon('settings', 'SCR-EMP-12', 'Cài đặt cá nhân'),
     ]),
     portal(queryClient, 'PSYCHOLOGIST', [
-      soon('', 'SCR-PSY-01', 'Bảng điều khiển'),
-      soon('cases/:caseId', 'SCR-PSY-02', 'Hồ sơ nhân viên'),
-      soon('cases/:caseId/submissions/:submissionId', 'SCR-PSY-03', 'Phiên chat và bài đánh giá'),
-      soon('erasure-requests', 'SCR-PSY-05', 'Yêu cầu xóa sớm'),
+      { index: true, element: <DashboardPage /> },
+      { path: 'sos-escalations/:id', element: <SosEscalationPage /> },
+      { path: 'cases/:caseId', element: <CasePage /> },
+      { path: 'cases/:caseId/submissions/:submissionId', element: <SubmissionPage /> },
+      { path: 'erasure-requests', element: <ErasurePage /> },
     ]),
     portal(queryClient, 'MANAGER', [
       { index: true, element: <Navigate to="dashboard" replace /> },

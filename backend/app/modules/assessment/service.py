@@ -182,7 +182,7 @@ class AssessmentService:
                 db,
                 recipient_id=employee.primary_psychologist_id,
                 neutral_title="Có bài tự đánh giá mới trong hồ sơ của bạn",
-                target_route=f"/psychologist/cases/{case_id}/assessments/{submission.id}",
+                target_route=f"/psychologist/cases/{case_id}/submissions/{submission.id}",
                 priority=NotificationPriority.NORMAL,
                 channel=NotificationChannel.EMAIL_DIGEST,
             )

@@ -381,7 +381,7 @@ class SosService:
                 db,
                 recipient_id=admin.id,
                 neutral_title="Có việc khẩn đang chờ người xử lý",
-                target_route="/admin/sos-escalations",
+                target_route="/admin/sos-monitor",
                 priority=NotificationPriority.ADMIN_NO_CONTENT,
             )
             await db.flush()

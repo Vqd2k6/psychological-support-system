@@ -174,6 +174,12 @@ Gợi ý thử (đăng nhập bằng tài khoản Nhân viên):
      Làm lại một bài thường tới hết và nộp.
   5. Mobile: DevTools, bật thanh thiết bị (Cmd+Shift+M). Sáng/tối: nút đổi giao diện ở đầu trang.
 
+Gợi ý thử phía Tâm lý viên (mở cửa sổ ẩn danh, đăng nhập $psy_email):
+  6. Nhân viên gửi "Mình muốn tự tử". Bên Tâm lý viên, chuông tăng số, toast đỏ và banner hiện ngay.
+     Bấm "Mở ngay" hoặc "Mở ca", rồi Tiếp nhận và Kết luận. Banner tắt.
+  7. Nhân viên gửi một phiên chat cho Tâm lý viên. Mở hồ sơ, đọc bài, đánh dấu đã đọc
+     (nhân viên không thu hồi được nữa). Chấm phiếu đánh giá, đặt lịch, lập kế hoạch, rồi lưu trữ.
+
 Ctrl+C để dừng Vite. Hệ thống Docker vẫn chạy:
   infra/test-local.sh down    tắt, giữ tài khoản
   infra/test-local.sh reset   tắt và xóa dữ liệu

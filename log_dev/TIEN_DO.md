@@ -15,11 +15,37 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
 | Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) xong, đã merge; chưa có code | PR #5 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
-| Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, chưa push | nhánh `feat/frontend-skeleton` |
-| Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, chưa push | nhánh `feat/employee-chat-assessment` (tách từ nhánh khung) |
-| Frontend: các màn hình nghiệp vụ còn lại | Chưa bắt đầu | trang tạm theo mã `SCR-*` |
+| Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
+| Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
+| Frontend: cổng Tâm lý viên (SCR-PSY-01 đến 05), ca SOS, chuông thông báo cho 4 cổng | Xong, chưa push | nhánh `feat/psychologist-portal` |
+| Frontend: các màn hình nghiệp vụ còn lại (Quản trị, Quản lý, tiến trình nhân viên) | Chưa bắt đầu | trang tạm theo mã `SCR-*` |
 
 ## Nhật ký
+
+### 2026-12-14: Cổng Tâm lý viên, ca SOS và chuông thông báo
+
+Nhánh `feat/psychologist-portal`, tách từ `main` sau PR #8. Sáu commit (kể cả commit tài liệu), chưa push.
+
+- **Sửa đường dẫn trong thông báo (backend):** `targetRoute` và link email trước đây trỏ tới đường dẫn API hoặc route không có. Giờ bài gửi (chat và tự đánh giá) trỏ tới `/psychologist/cases/:caseId/submissions/:id`, còn ca SOS gửi Quản trị trỏ tới `/admin/sos-monitor`. docs/07 ghi thêm route `/psychologist/sos-escalations/:id`. Dữ liệu cũ không sửa vì chưa có môi trường thật.
+- **Chuông thông báo (cả 4 cổng):**
+  - Số chưa đọc và thông báo mới đến qua `EventSource`. Luồng đứt thì kiểm phiên rồi nối lại, chờ từ 2 tới 30 giây.
+  - Bấm một mục: đánh dấu đã đọc rồi mở trang. Có nút đánh dấu đã đọc hết.
+  - Ca SOS hiện toast đỏ giữ tới khi đóng, nút "Mở ngay" đưa thẳng tới trang ca.
+- **SCR-PSY-01 Bảng điều khiển `/psychologist`:**
+  - Banner đỏ cho ca SOS chưa kết luận, có nhãn "Dự phòng". 4 thẻ tổng quan. Tab hồ sơ theo API. Danh sách ca SOS chia "Chưa kết luận" và "Đã kết luận".
+  - Trang ca `/psychologist/sos-escalations/:id`: liên hệ khẩn, toàn văn có tô tin dính từ khóa, tóm tắt AI kèm câu miễn trừ, mốc thời gian, tiếp nhận và kết luận. Vai dự phòng không có link sang hồ sơ (D44).
+- **SCR-PSY-02/03 Hồ sơ và đọc bài:** đầu hồ sơ, bài gửi, lời khuyên, lịch, kế hoạch, check-in, nhật ký, đợt trước. Hồ sơ chỉ đọc thì ẩn mọi form. Trang đọc bài hiện chat hoặc bài tự đánh giá (dùng `questions.ts`). Mở trang không tự đánh dấu đã đọc.
+- **SCR-PSY-04 Các form:** phiếu đánh giá, lời khuyên, lịch trao đổi (giờ Việt Nam, `+07:00`), kế hoạch, ghi chú riêng, lưu trữ 2 bước, mời làm bài tự đánh giá, cấp lại mã mời.
+- **SCR-PSY-05 Xóa sớm `/psychologist/erasure-requests`:** lọc theo trạng thái, xác nhận 2 bước. `ERR-ERA-003` kèm link về bảng điều khiển.
+- **Dùng chung:** `MessageBubble` tách từ trang chat, `TextareaField`, các hàm giờ Việt Nam trong `lib/format.ts`.
+- **Lệch so với docs/07:**
+  - Không có tab "Báo cáo & Phiên chat", vì API không có danh sách bài gửi riêng. Tab "Hồ sơ đang mở" xếp hồ sơ có bài chờ đọc và SOS lên trước, kèm nhãn "x bài chờ đọc" và "SOS".
+  - Ô tìm kiếm gửi khi bấm "Tìm" hoặc Enter, không tự tìm khi gõ.
+- **Kiểm tra:**
+  - Backend: pytest các file chat, tự đánh giá, SOS; ruff, mypy sạch.
+  - Frontend: lint, typecheck, 81 test Vitest, build đều đạt.
+  - Chạy bản build trong Chrome headless có CSP của Nginx, trên một bộ Compose riêng: luồng SOS từ chat, đọc bài, mọi form, lưu trữ. Không có vi phạm CSP hay lỗi JavaScript. Lần chạy tìm ra và đã sửa: focus sau "Mở ngay" bị kéo về chuông, toast SOS chưa có viền đỏ, hồ sơ đã lưu trữ vẫn hiện nhãn chờ đọc, nút "Hỗ trợ ngay" xuống dòng trên mobile.
+  - Chưa chạy lại `infra/test-local.sh` trọn bộ trên nhánh này. Chưa thử leo thang sang Tâm lý viên dự phòng trên máy thật (chỉ có test).
 
 ### 2026-12-14: Chat AI, khối SOS và bài tự đánh giá (cổng Nhân viên)
 

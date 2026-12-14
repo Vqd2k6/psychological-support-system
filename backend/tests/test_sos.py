@@ -288,7 +288,7 @@ async def test_each_level_has_its_own_clock(scene: Scene) -> None:
     )
     assert (note["priority"], note["target_route"]) == (
         "ADMIN_NO_CONTENT",
-        "/admin/sos-escalations",
+        "/admin/sos-monitor",
     )
     [(to, subject, text)] = [m for m in await scene.emails() if m[0] == scene.admin.email]  # type: ignore[attr-defined]
     assert str(escalation_id) not in text + subject

@@ -9,7 +9,7 @@ export function SupportButton({ className }: { className?: string }) {
     <Link
       to="/support"
       className={cn(
-        'inline-flex h-11 items-center gap-2 rounded-md bg-sos-bg px-4 text-sm font-semibold text-sos',
+        'inline-flex h-11 shrink-0 items-center gap-2 rounded-md bg-sos-bg px-3 text-sm font-semibold whitespace-nowrap text-sos sm:px-4',
         'border border-sos/40 hover:bg-sos-bg/80',
         className,
       )}

@@ -100,7 +100,7 @@ def _busy(session: ChatSession, now: datetime) -> bool:
 
 
 def _route(case_id: UUID, session_id: UUID) -> str:
-    return f"/psychologist/cases/{case_id}/chat-sessions/{session_id}"
+    return f"/psychologist/cases/{case_id}/submissions/{session_id}"
 
 
 async def _drain(queue: "asyncio.Queue[Event | None]") -> AsyncIterator[Event]:
