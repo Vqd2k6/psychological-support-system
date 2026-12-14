@@ -1,0 +1,140 @@
+# Máy demo trên Render
+
+Hướng dẫn dựng máy demo (staging) từ [render.yaml](../../render.yaml). Máy demo gửi thư thật qua Gmail và gọi Vertex AI thật, nhưng chưa xác nhận AI không lưu dữ liệu (`APP_ENV=staging`). Vì vậy:
+
+- Chỉ dùng thông tin giả. Mọi trang đều hiện dải băng nhắc điều này.
+- Tài khoản thử dùng email thật của người test. Danh sách này không đưa vào Git.
+
+## Thành phần và chi phí
+
+| Dịch vụ | Loại | Gói | Ước tính/tháng |
+|---|---|---|---|
+| `workwell-web` | Web service (Nginx và giao diện), địa chỉ public HTTPS | Starter | 7 USD |
+| `workwell-api` | Private service, chỉ nhận kết nối nội bộ | Starter | 7 USD |
+| `workwell-worker` | Background worker (Celery kèm beat), gửi thư | Starter | 7 USD |
+| `workwell-redis` | Key Value 25 MB | Free | 0 |
+| `workwell-db` | Postgres 16 | `basic-256mb` | khoảng 6 USD, cộng tiền lưu trữ |
+
+Tổng khoảng 27 USD/tháng. Xem lại [render.com/pricing](https://render.com/pricing) trước khi tạo. Từ tháng 8/2026, dashboard có thể hiện gói Starter dưới tên `0.5c-512mb`.
+
+Ba dịch vụ đầu không dùng được gói free, vì ba lý do:
+
+- Dịch vụ free không nhận kết nối từ mạng nội bộ.
+- Dịch vụ free tự ngủ sau 15 phút.
+- Dịch vụ free bị chặn gửi ra các cổng SMTP 25, 465 và 587.
+
+Postgres free thì bị xóa sau 30 ngày.
+
+Khi không demo, bấm **Suspend** ở ba dịch vụ để ngừng tính tiền chạy máy. Postgres vẫn tính tiền cho tới khi bị xóa.
+
+## Chuẩn bị (một lần)
+
+1. **Gmail App Password**
+   - Tài khoản Google phải bật xác minh 2 bước.
+   - Vào myaccount.google.com, mục "App passwords", tạo một mật khẩu tên WorkWell. Đây là `SMTP_PASSWORD`.
+   - Gmail gửi được khoảng 500 thư mỗi ngày.
+2. **Vertex AI**
+   - Trong Google Cloud project đã bật Vertex AI API, tạo service account chỉ có vai trò **Vertex AI User** (`roles/aiplatform.user`).
+   - Tạo khóa JSON và tải về máy.
+   - Không gửi file này qua chat hay đưa vào Git.
+3. **Khóa mã hóa dữ liệu:** chạy `echo "1:$(openssl rand -base64 32)"`. Kết quả là `APP_MASTER_KEYS`. Cất bản sao ở nơi an toàn: mất khóa là mất dữ liệu đã mã hóa.
+
+## Tạo máy demo
+
+1. Trên Render, vào **New > Blueprint**, chọn repo này và nhánh có `render.yaml`.
+2. Render hỏi các biến chưa có giá trị (`sync: false`):
+
+   | Biến | Giá trị |
+   |---|---|
+   | `PUBLIC_BASE_URL` | Tạm để `https://example.com`, sửa ở bước 4 |
+   | `APP_MASTER_KEYS` | Kết quả lệnh ở phần Chuẩn bị |
+   | `SMTP_USERNAME` | Địa chỉ Gmail |
+   | `SMTP_FROM` | `WorkWell Demo <địa chỉ Gmail>`. Gmail thay `From` khác bằng địa chỉ đăng nhập. |
+   | `SMTP_PASSWORD` | App Password |
+   | `GOOGLE_CLOUD_PROJECT` | Project id của Google Cloud |
+
+3. Vào **Env Groups > workwell-staging > Secret Files** và thêm file tên `gcp-vertex.json` với nội dung khóa JSON. Render đặt file ở `/etc/secrets/gcp-vertex.json`, đúng `GOOGLE_APPLICATION_CREDENTIALS`.
+4. Lần deploy đầu xong, mở `workwell-web` và chép địa chỉ `https://workwell-web-xxxx.onrender.com`. Đặt địa chỉ này vào `PUBLIC_BASE_URL` (env group), rồi deploy lại cả ba dịch vụ. Thư mời và kiểm tra Origin dùng địa chỉ này.
+
+`render.yaml` đặt `autoDeployTrigger: off`, nên đẩy code lên GitHub không tự triển khai. Muốn chạy bản mới thì bấm **Manual Deploy** ở cả ba dịch vụ, bắt đầu từ `workwell-api`. Mỗi lần deploy, `workwell-api` chạy `python -m app.cli prepare-db` trước. Lệnh này tạo role (chạy lại được), nâng cấp cơ sở dữ liệu và nạp cấu hình mặc định.
+
+## Quản trị đầu tiên và tài khoản thử
+
+1. **Tạo Quản trị:** mở **Shell** của `workwell-api` và chạy:
+
+   ```sh
+   python -m app.cli create-admin --email <Gmail của bạn> --full-name "Tên bạn"
+   ```
+
+   Lệnh in mã mời. Mở `<địa chỉ web>/activate`, nhập email, mã mời và đặt mật khẩu.
+2. **Tạo danh sách người test:** chép [demo-users.example.csv](demo-users.example.csv) thành một file có đuôi `.local.csv`, ví dụ `nguoi-test.local.csv`. Git bỏ qua đuôi này. Điền email thật của người test:
+   - mỗi nhân viên cần Tâm lý viên chính và phụ, là hai người khác nhau có trong file;
+   - Quản lý để trống phòng ban thì xem được toàn công ty.
+3. **Chạy script** từ máy của bạn (cần Python 3.9 trở lên):
+
+   ```sh
+   python3 infra/seed-demo.py --base-url https://workwell-web-xxxx.onrender.com \
+     --admin-email <Gmail của bạn> nguoi-test.local.csv
+   ```
+
+   Script hỏi mật khẩu Quản trị, tạo phòng ban còn thiếu và tạo tài khoản. Mỗi người nhận thư mời thật, mã có hạn 72 giờ. Chạy lại thì bỏ qua email đã có. Thêm `--resend` để gửi lại thư mời cho người chưa kích hoạt.
+4. **Gửi người test** [docs/HUONG_DAN_TEST_DEMO.md](../../docs/HUONG_DAN_TEST_DEMO.md).
+
+## Kiểm tra sau mỗi lần triển khai
+
+```sh
+infra/render/check-staging.sh https://workwell-web-xxxx.onrender.com <email một nhân viên đã kích hoạt>
+```
+
+Script kiểm các mục sau:
+
+- HTTPS và chuyển hướng từ HTTP;
+- các header bảo mật (CSP, HSTS, `X-Frame-Options`);
+- tài liệu API đã ẩn;
+- API và cơ sở dữ liệu trả lời;
+- đăng nhập nhân viên, chat một câu với Vertex thật, rồi xóa phiên chat và đăng xuất.
+
+Mật khẩu được hỏi khi chạy và không lưu lại.
+
+## Khi có lỗi
+
+- **`preDeployCommand` thất bại:** xem log deploy của `workwell-api`. `Cấu hình staging không an toàn: ...` liệt kê đúng biến cần sửa.
+- **Không có thư:** xem log `workwell-worker`.
+  - `email_retry` với `SMTPAuthenticationError` nghĩa là sai App Password hoặc sai `SMTP_USERNAME`.
+  - Thư vào mục Spam thì bảo người test đánh dấu "Không phải spam".
+- **Chat báo AI lỗi:** xem log `workwell-api`.
+  - Lỗi quyền đọc `/etc/secrets/gcp-vertex.json`: container chạy bằng user 10001. Báo lại để đổi cách nạp khóa.
+  - Lỗi `PERMISSION_DENIED`: service account thiếu vai trò Vertex AI User, hoặc project chưa bật Vertex AI API.
+  - Lỗi model không có ở vùng: đổi `GOOGLE_CLOUD_LOCATION` (mặc định `asia-southeast1`).
+- **Mọi người bị giới hạn đăng nhập cùng lúc:** Nginx lấy địa chỉ khách từ header `True-Client-IP` do lớp Cloudflare trước Render ghi ([infra/nginx/proxy/render.conf](../nginx/proxy/render.conf)). Render không ghi trong tài liệu chính thức là header này luôn có. Nếu thiếu, mọi người dùng chung địa chỉ của proxy. Khi đó, báo lại kèm thời điểm để kiểm.
+
+## Thử trên máy trước khi triển khai
+
+[sim.sh](sim.sh) dựng một bộ mô phỏng Render bằng Docker, project `wwrender`, không đụng tới stack `workwell`. Bộ mô phỏng gồm:
+
+- Postgres có chủ cơ sở dữ liệu không phải superuser;
+- URL cơ sở dữ liệu ghép từ `DB_*`;
+- `prepare-db`;
+- worker kèm beat;
+- Nginx ở chế độ `render` sau một proxy HTTPS;
+- SMTP bắt buộc STARTTLS và đăng nhập.
+
+AI là bản giả.
+
+```sh
+infra/render/sim.sh up                               # https://localhost:8082
+eval "$(infra/render/sim.sh env)" && infra/smoke-test.sh
+infra/render/sim.sh staging                          # cấu hình staging khởi động được
+infra/render/sim.sh down                             # xóa sạch
+```
+
+## Trước khi dùng thật (go-live)
+
+Máy demo chưa đủ cho dữ liệu thật. Cần thêm:
+
+- Văn bản miễn trừ ghi log của Google, rồi `APP_ENV=production` và `AI_ZERO_RETENTION_VERIFIED=true`.
+- Máy chủ thư của công ty (SPF/DKIM) thay cho Gmail cá nhân.
+- Tên miền riêng.
+- Sao lưu và thử khôi phục cơ sở dữ liệu.
+- Bỏ `DB_ADMIN_USER` và `DB_ADMIN_PASSWORD` khỏi `workwell-api` sau khi chạy `bootstrap-db` bằng tay.
+- Kiểm thử bảo mật và đánh giá DPIA.

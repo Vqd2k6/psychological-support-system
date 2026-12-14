@@ -25,3 +25,6 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# Danh sách người test cho infra/seed-demo.py: có email thật, không đưa vào Git.
+*.local.csv

@@ -1,0 +1,16 @@
+# Chỉ image web (frontend/Dockerfile) build từ gốc repo: nó cần cả giao diện và cấu hình Nginx.
+# Backend build từ thư mục backend/ với .dockerignore riêng.
+*
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/tsconfig.app.json
+!frontend/tsconfig.node.json
+!frontend/public
+!frontend/src
+!infra/nginx
+**/*.test.ts
+**/*.test.tsx
+frontend/src/test

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 
+import { DemoNotice } from '@/components/DemoNotice'
 import { SkipLink } from '@/components/SkipLink'
 import { SupportButton } from '@/components/SupportButton'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -81,6 +82,7 @@ export function PortalLayout({ role }: { role: Role }) {
   return (
     <div className={cn('flex min-h-dvh flex-col', employee && 'pb-16 md:pb-0')}>
       <SkipLink />
+      <DemoNotice />
       <header className="sticky top-0 z-30 border-b bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
           <div className="flex min-w-0 items-center gap-3">

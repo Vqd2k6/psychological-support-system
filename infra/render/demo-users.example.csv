@@ -1,0 +1,8 @@
+ho_ten,email,vai_tro,phong_ban,tlv_chinh,tlv_phu
+Trần Tâm An,tam.an@example.com,PSYCHOLOGIST,,,
+Lê Thu Hà,thu.ha@example.com,PSYCHOLOGIST,,,
+Phạm Quản Lý,quan.ly@example.com,MANAGER,,,
+Võ Trưởng Phòng,truong.phong@example.com,MANAGER,Phòng Kinh doanh,,
+Nguyễn Văn Một,van.mot@example.com,EMPLOYEE,Phòng Kinh doanh,tam.an@example.com,thu.ha@example.com
+Đỗ Thị Hai,thi.hai@example.com,EMPLOYEE,Phòng Kinh doanh,tam.an@example.com,thu.ha@example.com
+Bùi Minh Ba,minh.ba@example.com,EMPLOYEE,Phòng Kỹ thuật,thu.ha@example.com,tam.an@example.com

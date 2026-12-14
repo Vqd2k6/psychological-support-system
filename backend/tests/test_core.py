@@ -38,35 +38,52 @@ def test_production_accepts_safe_settings() -> None:
     assert Settings(**SAFE).cookie_secure
 
 
-@pytest.mark.parametrize(
-    "unsafe",
-    [
-        {"app_master_keys": f"1:{DEV_MASTER_KEY}"},
-        {"app_master_keys": f"{SAFE['app_master_keys']},2:{DEV_MASTER_KEY}"},
-        {"app_master_keys": "1:" + base64.b64encode(b"ngan").decode()},
-        {"app_master_keys": ""},
-        {"token_hash_secret": DEV_TOKEN_SECRET},
-        {"token_hash_secret": "ngan"},
-        {"public_base_url": "http://workwell.congty.vn"},
-        {"cookie_secure": False},
-        {"smtp_starttls": False},
-        {"database_url": "postgresql+asyncpg://ww_app:app-dev-password@db/workwell"},
-        {"stat_hmac_secret": DEV_STAT_SECRET},
-        {"stat_hmac_secret": "ngan"},
-        {"ai_backend": "gemini_api"},
-        {"ai_backend": "fake"},
-        {"gemini_api_key": "AIza-khong-duoc-co-mat"},
-        {"google_cloud_project": None},
-        {"google_cloud_location": None},
-        {"google_cloud_location": "global"},
-        {"google_cloud_location": " Global "},
-        {"ai_zero_retention_verified": False},
-    ],
-)
-def test_production_refuses_unsafe_settings(unsafe: dict[str, Any]) -> None:
+def test_staging_runs_real_ai_before_zero_retention_is_confirmed() -> None:
+    staging = Settings(**SAFE | {"app_env": "staging", "ai_zero_retention_verified": False})
+    assert staging.app_env.deployed
+    with pytest.raises(ValidationError, match="AI_ZERO_RETENTION_VERIFIED"):
+        Settings(**SAFE | {"ai_zero_retention_verified": False})
+
+
+UNSAFE_EVERYWHERE: list[dict[str, Any]] = [
+    {"app_master_keys": f"1:{DEV_MASTER_KEY}"},
+    {"app_master_keys": f"{SAFE['app_master_keys']},2:{DEV_MASTER_KEY}"},
+    {"app_master_keys": "1:" + base64.b64encode(b"ngan").decode()},
+    {"app_master_keys": ""},
+    {"token_hash_secret": DEV_TOKEN_SECRET},
+    {"token_hash_secret": "ngan"},
+    {"public_base_url": "http://workwell.congty.vn"},
+    {"cookie_secure": False},
+    {"smtp_starttls": False},
+    {"database_url": "postgresql+asyncpg://ww_app:app-dev-password@db/workwell"},
+    {"stat_hmac_secret": DEV_STAT_SECRET},
+    {"stat_hmac_secret": "ngan"},
+    {"ai_backend": "gemini_api"},
+    {"ai_backend": "fake"},
+    {"gemini_api_key": "AIza-khong-duoc-co-mat"},
+    {"google_cloud_project": None},
+    {"google_cloud_location": None},
+    {"google_cloud_location": "global"},
+    {"google_cloud_location": " Global "},
+]
+
+
+@pytest.mark.parametrize("env", ["production", "staging"])
+@pytest.mark.parametrize("unsafe", UNSAFE_EVERYWHERE)
+def test_deployed_servers_refuse_unsafe_settings(env: str, unsafe: dict[str, Any]) -> None:
     with pytest.raises(ValidationError) as caught:
-        Settings(**SAFE | unsafe)
+        Settings(**SAFE | {"app_env": env} | unsafe)
     assert DEV_MASTER_KEY not in str(caught.value)
+
+
+@pytest.mark.parametrize("env", ["production", "staging"])
+async def test_deployed_servers_hide_api_docs(env: str) -> None:
+    settings = Settings(**SAFE | {"app_env": env})
+    container = build_container(settings, pooled=False)
+    app = create_app(settings, container)
+    paths = {getattr(route, "path", "") for route in app.routes}
+    assert not {"/api/v1/docs", "/api/v1/openapi.json"} & paths
+    await container.close()
 
 
 def test_ciphertext_is_bound_to_its_row_and_survives_key_rotation() -> None:

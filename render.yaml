@@ -1,0 +1,145 @@
+# Máy demo (staging) trên Render. Hướng dẫn: infra/render/README.md
+# Chỉ dùng dữ liệu giả: AI thật chạy khi chưa xác nhận AI không lưu dữ liệu (APP_ENV=staging).
+
+services:
+  # Cửa vào duy nhất: Nginx kèm bản build giao diện, chuyển /api/v1 sang API qua mạng nội bộ.
+  - type: web
+    name: workwell-web
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: .
+    dockerfilePath: ./frontend/Dockerfile
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: NGINX_PROXY_MODE
+        value: render
+      - key: API_HOSTPORT
+        fromService: { type: pserv, name: workwell-api, property: hostport }
+      # Render đưa biến môi trường vào lúc build: bật dải băng "Bản thử nghiệm".
+      - key: VITE_DEMO_NOTICE
+        value: "1"
+
+  # API chỉ nhận kết nối từ mạng nội bộ của Render.
+  - type: pserv
+    name: workwell-api
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    autoDeployTrigger: "off"
+    # Trước mỗi lần chạy bản mới: tạo role (chạy lại được), nâng cấp CSDL, nạp cấu hình mặc định.
+    preDeployCommand: python -m app.cli prepare-db
+    # Lệnh chạy là CMD của backend/Dockerfile (uvicorn).
+    envVars:
+      - fromGroup: workwell-staging
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: workwell-redis, property: connectionString }
+      - key: DB_HOST
+        fromDatabase: { name: workwell-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: workwell-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: workwell-db, property: database }
+      # Chủ CSDL, chỉ để bootstrap-db tạo role. Production: chạy tay rồi xóa hai biến này.
+      - key: DB_ADMIN_USER
+        fromDatabase: { name: workwell-db, property: user }
+      - key: DB_ADMIN_PASSWORD
+        fromDatabase: { name: workwell-db, property: password }
+
+  # Celery worker kèm lịch (beat) trong cùng tiến trình: gửi thư, quét ca SOS, dọn dữ liệu.
+  # Chỉ được chạy đúng một instance, nếu không lịch sẽ chạy trùng.
+  - type: worker
+    name: workwell-worker
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    autoDeployTrigger: "off"
+    dockerCommand: >-
+      celery -A app.workers.celery_app:celery_app worker -B
+      --schedule /tmp/celerybeat-schedule --loglevel info --concurrency 2
+      --without-gossip --without-mingle
+    envVars:
+      - fromGroup: workwell-staging
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: workwell-redis, property: connectionString }
+      - key: DB_HOST
+        fromDatabase: { name: workwell-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: workwell-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: workwell-db, property: database }
+
+  # Phiên đăng nhập, giới hạn tần suất, hàng đợi Celery. Chỉ nhận kết nối nội bộ.
+  - type: keyvalue
+    name: workwell-redis
+    region: singapore
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
+databases:
+  - name: workwell-db
+    region: singapore
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+    databaseName: workwell
+    user: workwell_owner
+    # Chỉ nhận kết nối từ các dịch vụ của Render.
+    ipAllowList: []
+
+envVarGroups:
+  - name: workwell-staging
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: LOG_LEVEL
+        value: INFO
+      # Dán địa chỉ https://workwell-web-xxxx.onrender.com sau lần tạo đầu; thư mời dùng địa chỉ này.
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      # Dạng "1:<base64 32 byte>": echo "1:$(openssl rand -base64 32)"
+      - key: APP_MASTER_KEYS
+        sync: false
+      - key: TOKEN_HASH_SECRET
+        generateValue: true
+      - key: STAT_HMAC_SECRET
+        generateValue: true
+      - key: WW_MIGRATOR_PASSWORD
+        generateValue: true
+      - key: WW_APP_PASSWORD
+        generateValue: true
+      - key: WW_RETENTION_PASSWORD
+        generateValue: true
+      # Thư thật qua Gmail: SMTP_USERNAME và SMTP_FROM là địa chỉ Gmail, SMTP_PASSWORD là App Password.
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_STARTTLS
+        value: "true"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      # Vertex AI: khóa service account là Secret File gcp-vertex.json của nhóm biến này.
+      - key: AI_BACKEND
+        value: vertex
+      - key: GOOGLE_CLOUD_PROJECT
+        sync: false
+      - key: GOOGLE_CLOUD_LOCATION
+        value: asia-southeast1
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/gcp-vertex.json
+      - key: AI_ZERO_RETENTION_VERIFIED
+        value: "false"

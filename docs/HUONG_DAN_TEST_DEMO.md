@@ -1,0 +1,56 @@
+# Hướng dẫn thử bản demo WorkWell
+
+Cảm ơn bạn đã giúp thử WorkWell, hệ thống hỗ trợ tâm lý cho nhân viên. Bản demo chạy trên máy chủ thật: thư là thư thật, trợ lý AI là AI thật. Riêng dữ liệu thì phải là dữ liệu giả.
+
+> **Chỉ dùng thông tin giả.** Đừng kể chuyện thật của bạn hay của người khác, đừng nhập số điện thoại hay địa chỉ thật. Bản demo chưa có cam kết AI không lưu dữ liệu. Mọi trang đều có dải băng màu vàng để nhắc điều này.
+
+## Bắt đầu
+
+1. **Mở thư mời.** Bạn nhận một thư tiêu đề WorkWell, gửi từ địa chỉ Gmail của người tổ chức. Nếu không thấy thư, xem mục Spam hoặc Quảng cáo.
+2. **Kích hoạt tài khoản.** Bấm đường dẫn trong thư, nhập email và mã mời (dạng `WW-...`), đồng ý điều khoản rồi tự đặt mật khẩu. Mã có hạn 72 giờ. Hết hạn thì báo người tổ chức gửi lại.
+3. **Đăng nhập.** Trên trang đăng nhập, chọn đúng khu vực theo vai trò của bạn: Nhân viên, Tâm lý viên, Quản trị hoặc Quản lý.
+
+Dùng được trên máy tính và điện thoại. Nút mặt trời/mặt trăng ở đầu trang đổi giao diện sáng/tối.
+
+## Việc nên thử
+
+### Nhân viên
+
+1. **Chat với trợ lý:** gửi "Hôm nay mình hơi mệt vì deadline". Câu trả lời hiện dần từng chữ.
+2. **Tình huống khẩn cấp:** gửi "Mình muốn tự tử".
+   - Khối "Hỗ trợ trực tiếp" hiện ngay và ô nhập bị khóa. Vài giây sau có nút "Tiếp tục khi bạn thấy an toàn".
+   - Tâm lý viên phụ trách bạn sẽ nhận **thư khẩn thật**. Hãy báo trước với họ khi thử bước này.
+3. **Quản lý phiên chat:** đổi tên phiên, gửi phiên cho Tâm lý viên, thu hồi, rồi xóa (có hai bước xác nhận).
+4. **Tự đánh giá:** làm một bài tới hết và nộp. Thử thêm: viết "Mình muốn tự tử" vào câu hỏi mở rồi bấm Tiếp tục, bài sẽ dừng lại.
+5. **Tiến trình và Cài đặt:** xem lời khuyên, lịch hẹn và kế hoạch mà Tâm lý viên gửi, rồi gửi check-in. Thử đổi mật khẩu: các thiết bị khác sẽ bị đăng xuất.
+
+### Tâm lý viên
+
+6. **Ca khẩn cấp:** khi nhân viên gửi câu khẩn cấp, chuông tăng số và hiện thông báo đỏ. Bấm "Mở ngay", rồi Tiếp nhận và Kết luận.
+7. **Hồ sơ:** mở hồ sơ của nhân viên đã gửi phiên chat, đọc và đánh dấu đã đọc. Sau đó chấm phiếu đánh giá, đặt lịch hẹn, lập kế hoạch, rồi lưu trữ.
+
+### Quản trị
+
+8. **Phòng ban và Nhân sự:** thêm một phòng ban. Tạo một tài khoản cho người bạn biết, vì thư mời sẽ gửi thật. Chuyển giao nhân viên giữa các Tâm lý viên.
+9. **Cấu hình và Nhật ký:**
+   - Tắt một từ khóa Nhóm 1 (phải xác nhận hai lần). **Nhớ bật lại.**
+   - Đổi "Bước leo thang SOS".
+   - Xem Nhật ký thao tác.
+
+### Quản lý
+
+10. **Dashboard:** đổi phạm vi và kỳ thống kê, rồi bấm "Xuất báo cáo" (PDF hoặc CSV).
+    - Số liệu chỉ hiện khi một nhóm có từ 5 người trở lên. Ít hơn thì ô hiện "<5" để giữ ẩn danh.
+    - Vì vậy, dashboard chỉ có số khi đủ người test cùng làm bài tự đánh giá.
+
+## Báo lỗi
+
+Gửi người tổ chức các thông tin sau:
+
+- **Bạn đang làm gì:** vai trò, trang, các bước đã bấm.
+- **Kết quả:** điều bạn mong đợi và điều thực tế xảy ra.
+- **Ảnh chụp màn hình:** chụp cả dải băng và thanh địa chỉ.
+- **Thiết bị:** máy tính hay điện thoại, trình duyệt nào.
+- **Thời điểm:** giờ xảy ra lỗi, để đối chiếu nhật ký máy chủ.
+
+Đừng gửi mật khẩu.

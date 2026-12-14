@@ -12,9 +12,14 @@ def build_provider(settings: Settings) -> LLMProvider:
         fake = FakeProvider()
         fake.classify_delay = settings.fake_ai_delay
         return fake
-    if settings.ai_backend is AiBackend.GEMINI_API and settings.app_env is AppEnv.PRODUCTION:
-        # `Settings` đã chặn trường hợp này ở production; giữ ở đây như lớp phòng thủ thứ hai.
-        raise RuntimeError("Production bắt buộc dùng Vertex AI.")
+    if settings.ai_backend is AiBackend.GEMINI_API and settings.app_env.deployed:
+        # `Settings` đã chặn trường hợp này trên máy chủ thật; giữ ở đây như lớp phòng thủ thứ hai.
+        raise RuntimeError("Staging và production bắt buộc dùng Vertex AI.")
     if settings.ai_backend is AiBackend.GEMINI_API:
         log.warning("ai_backend_gemini_api", extra={"note": "chỉ dùng với dữ liệu giả"})
+    if settings.app_env is AppEnv.STAGING and not settings.ai_zero_retention_verified:
+        log.warning(
+            "staging_ai_zero_retention_unverified",
+            extra={"note": "AI thật chưa xác nhận không lưu dữ liệu, chỉ dùng dữ liệu giả"},
+        )
     return GeminiProvider(settings)

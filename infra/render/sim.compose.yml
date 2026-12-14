@@ -1,0 +1,95 @@
+# Mô phỏng Render trên máy (project wwrender), chạy bằng infra/render/sim.sh. Giống Render ở:
+# PostgreSQL không có superuser, URL CSDL ghép từ DB_*, prepare-db trước khi chạy, worker kèm beat,
+# Nginx ở chế độ render sau một proxy HTTPS (edge), SMTP bắt buộc STARTTLS và đăng nhập (như Gmail).
+# Khác Render: APP_ENV=development và AI giả, vì staging bắt buộc Vertex thật (sim.sh kiểm riêng
+# cấu hình staging khởi động được).
+name: wwrender
+
+x-backend: &backend
+  build: ../../backend
+  image: wwrender-backend
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  env_file: ["${SIM_DIR:?Chạy bằng infra/render/sim.sh}/app.env"]
+  volumes: ["${SIM_DIR}/certs/ca.crt:/certs/ca.crt:ro"]
+
+services:
+  # Proxy HTTPS của Render: TLS, ghi True-Client-IP (X-Sim-Client giả lập khách khác nhau),
+  # nối thêm X-Forwarded-For thay vì xóa.
+  edge:
+    image: nginx:stable-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849
+    ports: ["127.0.0.1:${SIM_PORT:-8082}:8443"]
+    volumes:
+      - ./sim-edge.conf:/etc/nginx/nginx.conf:ro
+      - ${SIM_DIR}/certs:/certs:ro
+    depends_on: [web]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: frontend/Dockerfile
+      args: { VITE_DEMO_NOTICE: "1" }
+    image: wwrender-web
+    environment:
+      NGINX_PROXY_MODE: render
+      API_HOSTPORT: api:8000
+    depends_on:
+      api: { condition: service_healthy }
+
+  # preDeployCommand của Render.
+  predeploy:
+    <<: *backend
+    command: [python, -m, app.cli, prepare-db]
+    restart: "no"
+    env_file: ["${SIM_DIR}/app.env", "${SIM_DIR}/admin.env"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    env_file: ["${SIM_DIR}/app.env", "${SIM_DIR}/admin.env"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      predeploy: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      mailpit: { condition: service_started }
+
+  worker:
+    <<: *backend
+    command: [celery, -A, "app.workers.celery_app:celery_app", worker, -B, --schedule, /tmp/celerybeat-schedule, --loglevel, info, --concurrency, "2", --without-gossip, --without-mingle]
+    depends_on:
+      predeploy: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  # Chủ CSDL là render_owner (CREATEROLE, không superuser), như user mặc định của Render.
+  postgres:
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    env_file: ["${SIM_DIR}/postgres.env"]
+    volumes: ["./sim-postgres.sh:/docker-entrypoint-initdb.d/sim-postgres.sh:ro"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "render_owner", "-d", "workwell"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    command: [redis-server, --maxmemory, 25mb, --maxmemory-policy, noeviction]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Đóng vai smtp.gmail.com:587.
+  mailpit:
+    image: axllent/mailpit@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
+    env_file: ["${SIM_DIR}/mailpit.env"]
+    ports: ["127.0.0.1:${SIM_MAILPIT_PORT:-8027}:8025"]
+    volumes: ["${SIM_DIR}/certs:/certs:ro"]

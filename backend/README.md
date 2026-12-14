@@ -69,7 +69,7 @@ Chọn nhà cung cấp bằng biến môi trường `AI_BACKEND` (docs/08 mục 
 |---|---|---|
 | `fake` | phát triển, test, CI | không cần gì; không gọi mạng |
 | `gemini_api` | thử với model thật, **chỉ dữ liệu giả** | `GEMINI_API_KEY` |
-| `vertex` | production (mặc định) | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` khác `global`, `AI_ZERO_RETENTION_VERIFIED=true` |
+| `vertex` | staging, production (mặc định) | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` khác `global`; production cần thêm `AI_ZERO_RETENTION_VERIFIED=true` |
 
 Chỉ `role` và `content` của tin nhắn được gửi sang nhà cung cấp, không có id, tên, email hay phòng ban. Khóa API đặt trong `infra/.env` (không đưa vào Git, không gửi qua chat).
 
@@ -83,9 +83,22 @@ Lệnh chạy tay: `docker compose exec api python -m app.cli run-digest` (thêm
 
 ## Khi triển khai thật
 
-Với `APP_ENV=production`, hệ thống không khởi động nếu còn khóa mẫu, mật khẩu DB mẫu, `http://`, cookie không `Secure` hoặc SMTP không mã hóa. Ngoài ra cần:
+Với `APP_ENV=production`, hệ thống không khởi động nếu còn khóa mẫu, mật khẩu DB mẫu, `http://`, cookie không `Secure` hoặc SMTP không mã hóa.
 
-- **TLS:** `infra/nginx/nginx.conf` chỉ nghe HTTP. Thêm chứng chỉ, HSTS và chuyển hướng cổng 80 (docs/08 mục 7).
+`APP_ENV=staging` dùng cho máy demo ([infra/render/README.md](../infra/render/README.md)). Staging kiểm tra giống production, chỉ khác một điều: chưa bắt buộc `AI_ZERO_RETENTION_VERIFIED`. Vì vậy staging gọi Vertex thật trước khi có văn bản miễn trừ ghi log. Khi khởi động, staging ghi cảnh báo `staging_ai_zero_retention_unverified`, và chỉ được dùng dữ liệu giả.
+
+Hai lệnh hỗ trợ khi dùng PostgreSQL dịch vụ không có superuser (như Render):
+
+- `python -m app.cli bootstrap-db` tạo ba role tách quyền và chạy lại được nhiều lần. Lệnh đọc `DATABASE_ADMIN_URL` (chủ cơ sở dữ liệu, có `CREATEROLE`) và `WW_*_PASSWORD`.
+- `python -m app.cli prepare-db` chạy lần lượt `bootstrap-db`, `alembic upgrade head` và `seed`. Đây là lệnh `preDeployCommand` của Render.
+
+Khi có `DB_HOST`, package `app` tự ghép các URL cơ sở dữ liệu còn thiếu từ `DB_HOST`, `DB_PORT`, `DB_NAME`, `WW_*_PASSWORD` (và `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD`) lúc được nạp ([app/deploy_env.py](app/deploy_env.py)). Nhờ vậy, lệnh chạy tay trong Render Shell cũng có địa chỉ cơ sở dữ liệu.
+
+Ở production, chạy `bootstrap-db` bằng tay rồi xóa `DATABASE_ADMIN_URL` khỏi máy chủ.
+
+Ngoài ra cần:
+
+- **TLS:** `infra/nginx/nginx.conf.template` chỉ nghe HTTP. Đứng sau proxy HTTPS (như Render) thì đặt `NGINX_PROXY_MODE=render`. Nếu không, phải tự thêm chứng chỉ và chuyển hướng cổng 80 (docs/08 mục 7). HSTS tự bật khi khách dùng HTTPS.
 - **Email:** bỏ dịch vụ `mailpit`, đặt `SMTP_*` về máy chủ thật.
 - **Khóa:** giữ `APP_MASTER_KEYS` và `TOKEN_HASH_SECRET` ngoài nơi chứa bản sao lưu DB. Mất `APP_MASTER_KEYS` là mất dữ liệu đã mã hóa.
 - **Nhiều máy chủ API:** Nginx phải là nơi duy nhất gọi được cổng 8000, vì địa chỉ IP của khách được lấy từ header do Nginx đặt.

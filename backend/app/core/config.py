@@ -1,4 +1,4 @@
-"""Cấu hình đọc từ biến môi trường. Ở production, cấu hình thiếu an toàn thì không khởi động."""
+"""Cấu hình đọc từ biến môi trường. Trên staging và production, cấu hình kém an toàn thì dừng."""
 
 import base64
 import binascii
@@ -20,7 +20,14 @@ DEV_DB_PASSWORD_MARK = "-dev-password"  # noqa: S105
 class AppEnv(StrEnum):
     DEVELOPMENT = "development"
     TEST = "test"
+    # Máy demo: kiểm tra như production, trừ xác nhận AI không lưu dữ liệu. Chỉ dùng dữ liệu giả.
+    STAGING = "staging"
     PRODUCTION = "production"
+
+    @property
+    def deployed(self) -> bool:
+        """Chạy trên máy chủ thật, có người dùng ngoài nhóm phát triển."""
+        return self in {AppEnv.STAGING, AppEnv.PRODUCTION}
 
 
 class AiBackend(StrEnum):
@@ -94,11 +101,11 @@ class Settings(BaseSettings):
             raise ValueError("TOKEN_HASH_SECRET phải dài ít nhất 32 ký tự")
         if len(self.stat_hmac_secret.get_secret_value()) < 32:
             raise ValueError("STAT_HMAC_SECRET phải dài ít nhất 32 ký tự")
-        if self.app_env is AppEnv.PRODUCTION:
-            self._validate_production()
+        if self.app_env.deployed:
+            self._validate_deployed()
         return self
 
-    def _validate_production(self) -> None:
+    def _validate_deployed(self) -> None:
         problems: list[str] = []
         if DEV_MASTER_KEY in self.app_master_keys.get_secret_value():
             problems.append("APP_MASTER_KEYS đang dùng khóa mẫu")
@@ -107,6 +114,8 @@ class Settings(BaseSettings):
         if self.stat_hmac_secret.get_secret_value() == DEV_STAT_SECRET:
             problems.append("STAT_HMAC_SECRET đang dùng giá trị mẫu")
         problems += self._ai_problems()
+        if self.app_env is AppEnv.PRODUCTION and not self.ai_zero_retention_verified:
+            problems.append("AI_ZERO_RETENTION_VERIFIED chưa được xác nhận")
         for name in ("database_url", "database_migrator_url", "database_retention_url"):
             url: SecretStr | None = getattr(self, name)
             if url is not None and DEV_DB_PASSWORD_MARK in url.get_secret_value():
@@ -118,7 +127,7 @@ class Settings(BaseSettings):
         if not self.smtp_starttls:
             problems.append("SMTP_STARTTLS phải bật")
         if problems:
-            raise ValueError("Cấu hình production không an toàn: " + "; ".join(problems))
+            raise ValueError(f"Cấu hình {self.app_env} không an toàn: " + "; ".join(problems))
 
     def _ai_problems(self) -> list[str]:
         """Dữ liệu tâm lý chỉ được gửi cho mô hình ở cấu hình đã cam kết không lưu (D30, D46)."""
@@ -134,8 +143,6 @@ class Settings(BaseSettings):
             problems.append("thiếu GOOGLE_CLOUD_LOCATION")
         elif location == "global":
             problems.append("GOOGLE_CLOUD_LOCATION không được là global (không bảo đảm nơi xử lý)")
-        if not self.ai_zero_retention_verified:
-            problems.append("AI_ZERO_RETENTION_VERIFIED chưa được xác nhận")
         return problems
 
     def master_keys(self) -> dict[int, bytes]:

@@ -16,7 +16,7 @@ curl --fail-with-body -sS -o /dev/null --retry 10 --retry-all-errors --retry-del
   "$api/public/sos-hotlines"
 
 echo "Giao diện: đường dẫn của SPA trả index.html, có CSP, file build cache lâu"
-web="http://localhost:${HTTP_PORT:-8080}"
+web="$base"
 page=$(curl --fail-with-body -sS -D "$work/page.headers" "$web/employee/chat")
 grep -q 'id="root"' <<<"$page" || { echo "Không thấy trang giao diện" >&2; exit 1; }
 grep -qi "^content-security-policy:.*script-src 'self'" "$work/page.headers" || {
