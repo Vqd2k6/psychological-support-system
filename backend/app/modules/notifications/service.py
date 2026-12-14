@@ -32,9 +32,12 @@ _COLUMN = "payload_encrypted"
 class EmailQueue:
     """Xếp email vào outbox trong transaction của người gọi."""
 
-    def __init__(self, cipher: Cipher, wake_worker: Callable[[], Awaitable[None]]) -> None:
+    def __init__(
+        self, cipher: Cipher, wake_worker: Callable[[], Awaitable[None]], clock: Clock
+    ) -> None:
         self._cipher = cipher
         self._wake_worker = wake_worker
+        self._clock = clock
 
     def enqueue(
         self,
@@ -60,6 +63,8 @@ class EmailQueue:
             priority=priority,
             payload_encrypted=payload,
             expires_at=expires_at,
+            # Đến hạn theo cùng đồng hồ mà bộ gửi dùng để so (test chỉnh được giờ).
+            next_attempt_at=self._clock.now(),
         )
         repository.add(db, email)
         # Báo worker gửi ngay; nếu lời báo bị mất thì tác vụ quét mỗi phút vẫn gửi.

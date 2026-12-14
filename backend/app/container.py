@@ -93,7 +93,7 @@ def build_container(
     limiter_redis = create_redis(settings, LIMITER_DB)
     cipher = Cipher(settings.master_keys())
     hasher = TokenHasher(settings.token_hash_secret.get_secret_value())
-    emails = EmailQueue(cipher, wake_worker)
+    emails = EmailQueue(cipher, wake_worker, clock)
     lockout = LoginLockout(session_redis)
     limiter = RateLimiter(limiter_redis)
     accounts = Accounts(

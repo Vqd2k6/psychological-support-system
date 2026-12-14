@@ -95,7 +95,7 @@ async def _enqueue(world: World, template: EmailTemplate, *, priority: int, to: 
         return None
 
     user = await world.psychologist()
-    queue = EmailQueue(world.container.cipher, no_wake)
+    queue = EmailQueue(world.container.cipher, no_wake, world.clock)
     async with world.container.session_factory() as db, unit_of_work(db):
         queue.enqueue(
             db,
