@@ -85,6 +85,7 @@ export function NotificationBell() {
           <Button
             variant="ghost"
             size="sm"
+            className="min-h-11"
             disabled={unread === 0 || markAll.isPending}
             onClick={() => markAll.mutate()}
           >

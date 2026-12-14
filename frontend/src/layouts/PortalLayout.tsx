@@ -89,7 +89,7 @@ export function PortalLayout({ role }: { role: Role }) {
               {ROLE_LABEL[role]} · {me.fullName}
             </span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <NotificationBell />
             <ThemeToggle />
             <SupportButton />

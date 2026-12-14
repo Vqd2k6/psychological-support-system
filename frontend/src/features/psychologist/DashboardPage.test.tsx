@@ -77,6 +77,27 @@ describe('Bảng điều khiển Tâm lý viên', () => {
     expect(within(link).getByText('SOS')).toBeInTheDocument()
   })
 
+  it('hồ sơ đã lưu trữ không còn nhãn chờ đọc hay nhãn kế hoạch', async () => {
+    mockApi(
+      routes({
+        'GET /psychologist/cases': () =>
+          page([
+            caseSummary({
+              status: 'ARCHIVED',
+              pendingSubmissions: 2,
+              plan: { reviewDate: '2026-12-20', reviewState: 'ON_TRACK', checkinCount: 0, lastCheckinAt: null },
+            }),
+          ]),
+      }),
+    )
+    renderRoute('/psychologist')
+
+    const link = await screen.findByRole('link', { name: /Lê Minh/ })
+    expect(within(link).queryByText(/bài chờ đọc/)).not.toBeInTheDocument()
+    expect(within(link).queryByText('Đang thực hiện')).not.toBeInTheDocument()
+    expect(within(link).queryByText(/Rà soát ngày/)).not.toBeInTheDocument()
+  })
+
   it('mỗi tab hồ sơ gọi đúng tham số, tìm kiếm gửi q', async () => {
     const { calls } = mockApi(routes())
     const { user } = renderRoute('/psychologist')

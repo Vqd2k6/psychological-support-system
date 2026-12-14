@@ -52,7 +52,20 @@ export function useNotificationStream(): void {
         id: notification.id,
         duration: Infinity,
         closeButton: true,
-        ...(route ? { action: { label: 'Mở ngay', onClick: () => void navigate(route) } } : {}),
+        classNames: { toast: '!border-2 !border-sos', title: '!font-semibold' },
+        ...(route
+          ? {
+              action: {
+                label: 'Mở ngay',
+                onClick: () => {
+                  // Sonner trả focus về chỗ cũ khi focus rời vùng toast; rời trước khi chuyển trang
+                  // để trang ca SOS giữ được focus ở tiêu đề.
+                  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+                  void navigate(route)
+                },
+              },
+            }
+          : {}),
       })
     }
 

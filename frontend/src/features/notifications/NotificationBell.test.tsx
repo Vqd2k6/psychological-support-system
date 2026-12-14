@@ -103,8 +103,20 @@ describe('Chuông thông báo', () => {
     )
     expect(error).toHaveBeenCalledWith(
       'Có ca khẩn cần bạn xử lý ngay',
-      expect.objectContaining({ duration: Infinity, action: expect.objectContaining({ label: 'Mở ngay' }) }),
+      expect.objectContaining({
+        duration: Infinity,
+        classNames: expect.objectContaining({ toast: expect.stringContaining('border-sos') }),
+        action: expect.objectContaining({ label: 'Mở ngay' }),
+      }),
     )
+
+    // Bấm "Mở ngay": bỏ focus khỏi toast trước khi chuyển trang để Sonner không kéo focus về chuông.
+    const action = error.mock.calls[0]?.[1]?.action
+    if (!action || typeof action !== 'object' || !('onClick' in action)) throw new Error('toast thiếu nút')
+    const bellButton = screen.getByRole('button', { name: /Thông báo/ })
+    bellButton.focus()
+    act(() => action.onClick({} as never))
+    expect(bellButton).not.toHaveFocus()
   })
 
   it('luồng bị đóng vì hết phiên thì báo hết phiên, không nối lại', async () => {

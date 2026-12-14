@@ -25,8 +25,12 @@ export function Badge({ className, children }: { className?: string; children: R
   )
 }
 
+const CLOSED: ReadonlySet<CaseSummary['status']> = new Set(['ARCHIVED', 'FROZEN_OFFBOARDED', 'PURGED'])
+
 function CaseCard({ item }: { item: CaseSummary }) {
   const name = item.employee?.fullName ?? 'Định danh đã được xóa'
+  // Hồ sơ đã đóng không còn việc phải làm: bỏ nhãn chờ đọc và nhãn kế hoạch.
+  const open = !CLOSED.has(item.status)
   return (
     <Link
       to={`/psychologist/cases/${item.id}`}
@@ -36,10 +40,10 @@ function CaseCard({ item }: { item: CaseSummary }) {
         <span className="font-semibold">{name}</span>
         <span className="flex flex-wrap gap-1">
           {item.hasOpenSos ? <Badge className="border-sos bg-sos-bg text-sos">SOS</Badge> : null}
-          {item.pendingSubmissions > 0 ? (
+          {open && item.pendingSubmissions > 0 ? (
             <Badge className="border-primary text-primary">{item.pendingSubmissions} bài chờ đọc</Badge>
           ) : null}
-          {item.plan ? (
+          {open && item.plan ? (
             <Badge className={REVIEW_TONE[item.plan.reviewState]}>{REVIEW_STATE_LABEL[item.plan.reviewState]}</Badge>
           ) : null}
         </span>
@@ -48,7 +52,7 @@ function CaseCard({ item }: { item: CaseSummary }) {
         {[item.employee?.departmentName, item.caseCode, CASE_STATUS_LABEL[item.status]].filter(Boolean).join(' · ')}
       </span>
       <span className="text-sm text-muted-foreground">
-        {item.plan ? `Rà soát ngày ${formatDate(item.plan.reviewDate)} · ` : ''}
+        {open && item.plan ? `Rà soát ngày ${formatDate(item.plan.reviewDate)} · ` : ''}
         Hoạt động gần nhất {formatDateTime(item.lastActivityAt)}
       </span>
     </Link>

@@ -499,7 +499,7 @@ export function NotesForm({ caseId, current }: { caseId: string; current: string
       }}
     >
       <TextareaField
-        label="Ghi chú chuyên môn"
+        label="Nội dung ghi chú"
         name="content"
         defaultValue={current ?? ''}
         maxLength={NOTES_MAX}
