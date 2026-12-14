@@ -42,6 +42,12 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - Trang `/employee/relax` (3 bài, 6 thẻ trò chơi, trò chưa làm ghi "Sắp có"), màn hình đếm 60 giây, `/employee/certificates` tải PNG 1000×660. Bỏ trang tạm `ComingSoon`.
 - Nút "Xóa chứng chỉ" xóa toàn bộ lịch sử, đúng theo hợp đồng `DELETE`.
 
+**Ba trò chạy trên trình duyệt (G3):**
+
+- Sinh tố cảm xúc, Bản đồ năng lượng, Khu vườn nhỏ. Không gửi nội dung nào lên server, chỉ ghi một lượt chơi mỗi ngày.
+- 5 nhân vật chibi vẽ bằng hình đơn giản (dùng chung cho SVG và ảnh PNG), thay bằng tranh của designer sau.
+- Câu gợi ý của Bản đồ năng lượng lấy 4 câu trong SRS; thẻ mẫu do tôi viết, đội nội dung nên rà.
+
 ### 2026-12-15: Đợt 1 về an toàn (nhánh `feat/safety-wave1`)
 
 **Bộ đánh giá AI (A1):**

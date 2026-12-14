@@ -27,6 +27,7 @@ export const GAMES: GameCard[] = [
     text: 'Gọi tên cảm xúc rồi xay tan căng thẳng.',
     icon: Citrus,
     tone: 'bg-peach text-peach-foreground',
+    to: '/employee/games/blend-your-mood',
   },
   {
     code: 'FORTUNE',
@@ -48,6 +49,7 @@ export const GAMES: GameCard[] = [
     text: 'Xem điều gì đang tiếp sức cho bạn.',
     icon: BatteryCharging,
     tone: 'bg-sky text-sky-foreground',
+    to: '/employee/games/energy-map',
   },
   {
     code: 'MINI_GARDEN',
@@ -55,5 +57,6 @@ export const GAMES: GameCard[] = [
     text: 'Tưới nước và nhìn một cái cây lớn lên.',
     icon: Sprout,
     tone: 'bg-secondary text-secondary-foreground',
+    to: '/employee/games/mini-garden',
   },
 ]

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { FormError } from '@/components/FormAlert'
@@ -10,45 +10,15 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/client'
 import { errorMessage, unwrap } from '@/lib/api/errors'
 import { useKeyFor } from '@/lib/forms'
+import { formatCountdown, useCountdown } from '@/lib/useCountdown'
 
 import { EXERCISES, type Exercise } from './activities'
 import { certificateKeys } from './queries'
 
 const SECONDS = 60
 
-function clock(seconds: number): string {
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
-}
-
-/** Đếm ngược theo mốc kết thúc, nên tab chạy nền bị chậm cũng không lệch giờ. */
-function useCountdown() {
-  const [endsAt, setEndsAt] = useState<number | null>(null)
-  const [left, setLeft] = useState(SECONDS)
-
-  useEffect(() => {
-    if (endsAt === null) return
-    const tick = () => setLeft(Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)))
-    const timer = setInterval(tick, 250)
-    return () => clearInterval(timer)
-  }, [endsAt])
-
-  return {
-    left,
-    running: endsAt !== null && left > 0,
-    done: left === 0,
-    start() {
-      setLeft(SECONDS)
-      setEndsAt(Date.now() + SECONDS * 1000)
-    },
-    stop() {
-      setEndsAt(null)
-      setLeft(SECONDS)
-    },
-  }
-}
-
 function Session({ exercise }: { exercise: Exercise }) {
-  const timer = useCountdown()
+  const timer = useCountdown(SECONDS)
   const [text, setText] = useState('')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -97,7 +67,7 @@ function Session({ exercise }: { exercise: Exercise }) {
 
       {/* Không đọc từng giây cho trình đọc màn hình; chỉ báo khi hết giờ. */}
       <p role="timer" aria-label="Thời gian còn lại" className="text-4xl font-bold tabular-nums">
-        {clock(timer.left)}
+        {formatCountdown(timer.left)}
       </p>
       <p role="status" className="min-h-6 text-sm text-muted-foreground">
         {timer.done ? 'Hết một phút. Bạn làm tốt lắm.' : ''}

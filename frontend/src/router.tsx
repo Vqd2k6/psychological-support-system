@@ -21,6 +21,9 @@ import { homeRedirect, redirectIfSignedIn, requireRole } from '@/features/auth/s
 import { ChatPage } from '@/features/chat/ChatPage'
 import { ManagerDashboardPage } from '@/features/manager/DashboardPage'
 import { EmployeeHome } from '@/features/portals/EmployeeHome'
+import { BlendPage } from '@/features/games/BlendPage'
+import { EnergyMapPage } from '@/features/games/EnergyMapPage'
+import { MiniGardenPage } from '@/features/games/MiniGardenPage'
 import { ProgressPage } from '@/features/progress/ProgressPage'
 import { CertificatesPage } from '@/features/relax/CertificatesPage'
 import { ExercisePage } from '@/features/relax/ExercisePage'
@@ -81,6 +84,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       { path: 'relax', element: <RelaxPage /> },
       { path: 'relax/:activity', element: <ExercisePage /> },
       { path: 'certificates', element: <CertificatesPage /> },
+      { path: 'games/blend-your-mood', element: <BlendPage /> },
+      { path: 'games/energy-map', element: <EnergyMapPage /> },
+      { path: 'games/mini-garden', element: <MiniGardenPage /> },
       { path: 'settings', element: <SettingsPage /> },
     ]),
     portal(queryClient, 'PSYCHOLOGIST', [
