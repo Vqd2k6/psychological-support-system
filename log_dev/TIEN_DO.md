@@ -18,7 +18,7 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
 | Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
 | Frontend: cổng Tâm lý viên (SCR-PSY-01 đến 05), ca SOS, chuông thông báo cho 4 cổng | Xong, đã merge | PR #9 |
-| Frontend: trang Quản trị, dashboard Quản lý, tiến trình và cài đặt nhân viên | Xong, chưa push | nhánh `feat/admin-manager-progress` |
+| Frontend: trang Quản trị, dashboard Quản lý, tiến trình và cài đặt nhân viên | Xong, đã merge | PR #10 |
 
 ## Nhật ký
 
@@ -26,7 +26,7 @@ Cập nhật lần cuối: 2026-12-14. Mỗi khi xong một giai đoạn, thêm 
 
 PR #9 (cổng Tâm lý viên) đã merge. Trước khi merge, CI báo lỗi ở bước Docker Compose: dữ liệu mẫu của test nằm trong `features/` và import `@/test/utils`, mà bản build Docker bỏ thư mục `src/test`. Đã chuyển dữ liệu mẫu vào `src/test/fixtures/`.
 
-Nhánh `feat/admin-manager-progress`, tách từ `main` sau PR #9. Tám commit (kể cả commit tài liệu), chưa push. Không đổi backend hay openapi.
+Nhánh `feat/admin-manager-progress`, tách từ `main` sau PR #9. Tám commit (kể cả commit tài liệu), đã merge qua PR #10 sau khi đủ 4 check CI. Không đổi backend hay openapi.
 
 - **Dùng chung:** `Pagination` (danh sách SOS của Tâm lý viên có thêm nút "Trang trước"), `ConfirmDialog` 1 hoặc 2 bước, `Panel`, `SelectField`, `lib/forms.ts`, `lib/download.ts` (tải tệp về, tên tệp từ header, CSV có BOM), các hàm tính kỳ thống kê trong `lib/format.ts`.
 - **SCR-EMP-04 Tiến trình `/employee/progress`:** bài đã gửi, lời khuyên (một chiều), lịch hẹn, kế hoạch, check-in. Các đợt khác mở bằng `?case=`, chỉ đọc. Chưa gửi gì thì có trạng thái trống dẫn sang Trò chuyện và Tự đánh giá.
@@ -59,7 +59,7 @@ Nhánh `feat/admin-manager-progress`, tách từ `main` sau PR #9. Tám commit (
 
 ### 2026-12-14: Cổng Tâm lý viên, ca SOS và chuông thông báo
 
-Nhánh `feat/psychologist-portal`, tách từ `main` sau PR #8. Sáu commit (kể cả commit tài liệu), chưa push.
+Nhánh `feat/psychologist-portal`, tách từ `main` sau PR #8. Bảy commit (kể cả commit tài liệu và bản sửa cho CI), đã merge qua PR #9.
 
 - **Sửa đường dẫn trong thông báo (backend):** `targetRoute` và link email trước đây trỏ tới đường dẫn API hoặc route không có. Giờ bài gửi (chat và tự đánh giá) trỏ tới `/psychologist/cases/:caseId/submissions/:id`, còn ca SOS gửi Quản trị trỏ tới `/admin/sos-monitor`. docs/07 ghi thêm route `/psychologist/sos-escalations/:id`. Dữ liệu cũ không sửa vì chưa có môi trường thật.
 - **Chuông thông báo (cả 4 cổng):**
