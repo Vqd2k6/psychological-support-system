@@ -47,6 +47,10 @@ def resolve(node: dict[str, Any], document: dict[str, Any] | None = None) -> dic
 MILESTONES = frozenset(
     {
         "getPublicSosHotlines",
+        "getRelaxCertificates",
+        "postRelaxCertificates",
+        "deleteRelaxCertificates",
+        "postGamesPlays",
         "login",
         "activateAccount",
         "requestPasswordReset",

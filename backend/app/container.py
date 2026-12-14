@@ -18,6 +18,7 @@ from app.modules.analytics.public import Analytics, AnonHasher, Dashboard
 from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
 from app.modules.care.public import CareService, Digest, ErasureService, Wiper
 from app.modules.chat.public import ChatService, ChatSubject
+from app.modules.games.public import GamesService
 from app.modules.identity.public import (
     Accounts,
     AuthService,
@@ -57,6 +58,7 @@ class Container:
     chat: ChatService
     assessment: AssessmentService
     care: CareService
+    games: GamesService
     digest: Digest
     wiper: Wiper
     erasure: ErasureService
@@ -195,6 +197,7 @@ def build_container(
         ),
         organization=OrganizationService(accounts),
         views=views,
+        games=GamesService(accounts=accounts, analytics=analytics, clock=clock),
         workforce=WorkforceService(accounts, views, clock, sos),
         handovers=HandoverService(accounts, sos),
         imports=ImportService(accounts, cipher, clock),

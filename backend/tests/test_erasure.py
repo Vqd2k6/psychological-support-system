@@ -101,6 +101,18 @@ async def test_purge_after_the_retention_period(scene: CareScene) -> None:
     assert await purge(world) == 0
 
 
+async def test_purge_also_removes_relax_certificates(scene: CareScene) -> None:
+    world = scene.world
+    created = await scene.worker.create("/relax/certificates", json={"activityType": "BREATH"})
+    assert created.status_code == 201, created.text
+    await deactivate(await admin_client(world), scene.employee)
+
+    world.clock.advance(days=400)
+    await purge(world)
+
+    assert await world.database.value("SELECT count(*) FROM relax_certificates") == 0
+
+
 async def test_purge_waits_for_open_sos_and_keeps_its_record(scene: CareScene) -> None:
     world = scene.world
     await scene.send_chat(SOS_TEXT)

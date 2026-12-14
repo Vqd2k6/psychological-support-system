@@ -33,6 +33,15 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - Frontend: `lib/canvas.ts` (vẽ PNG, xuống dòng tiếng Việt) và `features/games/usePlay.ts`.
 - Audit action của đồng thuận ảnh, câu quẻ, khóa báo cáo được thêm cùng tính năng dùng tới, không khai trước.
 
+**Thư giãn, chứng chỉ, lượt chơi (G2):**
+
+- `GET/POST/DELETE /relax/certificates` và `POST /games/plays`. Ngày tính theo giờ Việt Nam; gửi lại trong ngày trả `200` với chứng chỉ cũ.
+- `RELAX_DONE` và `GAME_PLAYED` đếm mỗi người, mỗi bài hoặc trò, mỗi ngày một lần, có khóa để hai request đồng thời không đếm đôi.
+- Xóa dữ liệu người nghỉ việc xóa luôn chứng chỉ.
+- `Idempotency.create` nhận thêm `status`, để một thao tác tạo trả được `200`.
+- Trang `/employee/relax` (3 bài, 6 thẻ trò chơi, trò chưa làm ghi "Sắp có"), màn hình đếm 60 giây, `/employee/certificates` tải PNG 1000×660. Bỏ trang tạm `ComingSoon`.
+- Nút "Xóa chứng chỉ" xóa toàn bộ lịch sử, đúng theo hợp đồng `DELETE`.
+
 ### 2026-12-15: Đợt 1 về an toàn (nhánh `feat/safety-wave1`)
 
 **Bộ đánh giá AI (A1):**

@@ -1,0 +1,59 @@
+import { Baby, BatteryCharging, Cat, Citrus, Flower2, Sprout, type LucideIcon } from 'lucide-react'
+
+import type { Game } from './usePlay'
+
+export type GameCard = {
+  code: Game
+  title: string
+  text: string
+  icon: LucideIcon
+  tone: string
+  /** Chưa có đường dẫn nghĩa là trò chơi chưa làm: thẻ hiện "Sắp có" và không bấm được. */
+  to?: string
+}
+
+/** Sáu trò chơi theo thứ tự ở docs/05 mục 3. */
+export const GAMES: GameCard[] = [
+  {
+    code: 'DEAR_LITTLE_ME',
+    title: 'Dear Little Me',
+    text: 'Gửi vài dòng cho em của ngày bé.',
+    icon: Baby,
+    tone: 'bg-sunny text-sunny-foreground',
+  },
+  {
+    code: 'BLEND_YOUR_MOOD',
+    title: 'Sinh tố cảm xúc',
+    text: 'Gọi tên cảm xúc rồi xay tan căng thẳng.',
+    icon: Citrus,
+    tone: 'bg-peach text-peach-foreground',
+  },
+  {
+    code: 'FORTUNE',
+    title: 'Gieo quẻ Thầy Mèo',
+    text: 'Lắc một quẻ vui cho hôm nay.',
+    icon: Cat,
+    tone: 'bg-lavender text-lavender-foreground',
+  },
+  {
+    code: 'SECRET_GARDEN',
+    title: 'Khu vườn bí mật',
+    text: 'Trồng một bông hoa lời nhắn ẩn danh.',
+    icon: Flower2,
+    tone: 'bg-sos-bg text-foreground',
+  },
+  {
+    code: 'ENERGY_MAP',
+    title: 'Bản đồ năng lượng',
+    text: 'Xem điều gì đang tiếp sức cho bạn.',
+    icon: BatteryCharging,
+    tone: 'bg-sky text-sky-foreground',
+  },
+  {
+    code: 'MINI_GARDEN',
+    title: 'Khu vườn nhỏ',
+    text: 'Tưới nước và nhìn một cái cây lớn lên.',
+    icon: Sprout,
+    tone: 'bg-secondary text-secondary-foreground',
+  },
+]

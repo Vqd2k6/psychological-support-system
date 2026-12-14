@@ -19,10 +19,12 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { homeRedirect, redirectIfSignedIn, requireRole } from '@/features/auth/session'
 import { ChatPage } from '@/features/chat/ChatPage'
-import { ComingSoon } from '@/features/portals/ComingSoon'
 import { ManagerDashboardPage } from '@/features/manager/DashboardPage'
 import { EmployeeHome } from '@/features/portals/EmployeeHome'
 import { ProgressPage } from '@/features/progress/ProgressPage'
+import { CertificatesPage } from '@/features/relax/CertificatesPage'
+import { ExercisePage } from '@/features/relax/ExercisePage'
+import { RelaxPage } from '@/features/relax/RelaxPage'
 import { CasePage } from '@/features/psychologist/CasePage'
 import { DashboardPage } from '@/features/psychologist/DashboardPage'
 import { ErasurePage } from '@/features/psychologist/ErasurePage'
@@ -33,12 +35,6 @@ import { SupportPage } from '@/features/support/SupportPage'
 import { PortalLayout } from '@/layouts/PortalLayout'
 import { PublicLayout } from '@/layouts/PublicLayout'
 import { ROLE_PREFIX, type Role } from '@/lib/roles'
-
-/** Một trang tạm: `path` tương đối trong cổng, mã màn hình và tiêu đề ở docs/07 mục 2. */
-function soon(path: string, code: string, title: string): RouteObject {
-  const element = <ComingSoon code={code} title={title} />
-  return path === '' ? { index: true, element } : { path, element }
-}
 
 function portal(queryClient: QueryClient, role: Role, children: RouteObject[]): RouteObject {
   return {
@@ -82,8 +78,9 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       { path: 'chat/:sessionId?', element: <ChatPage /> },
       { path: 'assessment', element: <AssessmentPage /> },
       { path: 'progress', element: <ProgressPage /> },
-      soon('relax', 'SCR-EMP-05', 'Thư giãn 1 phút'),
-      soon('certificates', 'SCR-EMP-05', 'Chứng chỉ thư giãn'),
+      { path: 'relax', element: <RelaxPage /> },
+      { path: 'relax/:activity', element: <ExercisePage /> },
+      { path: 'certificates', element: <CertificatesPage /> },
       { path: 'settings', element: <SettingsPage /> },
     ]),
     portal(queryClient, 'PSYCHOLOGIST', [

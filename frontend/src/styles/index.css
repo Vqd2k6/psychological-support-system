@@ -165,6 +165,21 @@
   --color-sky-foreground: var(--sky-foreground);
 }
 
+@theme {
+  /* Vòng tròn nhịp thở: chu kỳ 10 giây (FR-RLX-01). */
+  --animate-breathe: breathe 10s ease-in-out infinite;
+
+  @keyframes breathe {
+    0%,
+    100% {
+      transform: scale(0.6);
+    }
+    50% {
+      transform: scale(1);
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
