@@ -1,0 +1,27 @@
+#!/bin/sh
+# Trên Render, tên nội bộ của API là tên ngắn. `resolver` của Nginx không dùng dòng `search` trong
+# /etc/resolv.conf, nên đổi thành tên đầy đủ trước khi dựng cấu hình. Thiếu cổng thì dùng 8000.
+# File này được entrypoint của image nginx nạp bằng `.` khi đang `set -e`.
+expand_api_hostport() {
+    host="${API_HOSTPORT%:*}"
+    port="${API_HOSTPORT##*:}"
+    if [ "$host" = "$API_HOSTPORT" ]; then
+        port=8000
+    fi
+    case "$host" in
+        *.*) ;;
+        *)
+            for domain in $(sed -n 's/^search[[:space:]]*//p' /etc/resolv.conf); do
+                if getent hosts "$host.$domain" >/dev/null 2>&1; then
+                    host="$host.$domain"
+                    break
+                fi
+            done
+            ;;
+    esac
+    export API_HOSTPORT="$host:$port"
+    echo "API_HOSTPORT=$API_HOSTPORT"
+}
+if [ "$NGINX_PROXY_MODE" = render ]; then
+    expand_api_hostport
+fi

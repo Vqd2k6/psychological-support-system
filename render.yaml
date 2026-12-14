@@ -18,7 +18,7 @@ services:
       - key: NGINX_PROXY_MODE
         value: render
       - key: API_HOSTPORT
-        fromService: { type: pserv, name: workwell-api, property: hostport }
+        fromService: { type: pserv, name: workwell-api, property: host }
       # Render đưa biến môi trường vào lúc build: bật dải băng "Bản thử nghiệm".
       - key: VITE_DEMO_NOTICE
         value: "1"

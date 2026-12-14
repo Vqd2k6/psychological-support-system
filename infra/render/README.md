@@ -42,18 +42,18 @@ Khi không demo, bấm **Suspend** ở ba dịch vụ để ngừng tính tiền
 ## Tạo máy demo
 
 1. Trên Render, vào **New > Blueprint**, chọn repo này và nhánh có `render.yaml`.
-2. Render hỏi các biến chưa có giá trị (`sync: false`):
+2. Render **không hỏi** và không tạo các biến `sync: false` nằm trong env group, nên lần deploy đầu của `workwell-api` sẽ lỗi vì thiếu biến. Vào **Env Groups > workwell-staging** và tự thêm:
 
    | Biến | Giá trị |
    |---|---|
-   | `PUBLIC_BASE_URL` | Tạm để `https://example.com`, sửa ở bước 4 |
+   | `PUBLIC_BASE_URL` | Địa chỉ `https://...onrender.com` của `workwell-web` |
    | `APP_MASTER_KEYS` | Kết quả lệnh ở phần Chuẩn bị |
    | `SMTP_USERNAME` | Địa chỉ Gmail |
    | `SMTP_FROM` | `WorkWell Demo <địa chỉ Gmail>`. Gmail thay `From` khác bằng địa chỉ đăng nhập. |
    | `SMTP_PASSWORD` | App Password |
    | `GEMINI_API_KEY` | Key ở phần Chuẩn bị |
 
-3. Vào **Env Groups > workwell-staging** và kiểm tra: `AI_BACKEND` = `gemini_api`, `ALLOW_GEMINI_API_KEY` = `true`, `LLM_CHAT_MODEL` = `gemini-3.5-flash-lite`, `GEMINI_API_KEY` có giá trị. Blueprint đã tạo từ trước có thể không hỏi biến mới; khi đó thêm tay.
+3. Vào **Env Groups > workwell-staging** và kiểm tra: `AI_BACKEND` = `gemini_api`, `ALLOW_GEMINI_API_KEY` = `true`, `LLM_CHAT_MODEL` = `gemini-3.5-flash-lite`, `GEMINI_API_KEY` có giá trị. Thiếu biến nào thì thêm tay.
 4. Lần deploy đầu xong, mở `workwell-web` và chép địa chỉ `https://workwell-web-xxxx.onrender.com`. Đặt địa chỉ này vào `PUBLIC_BASE_URL` (env group), rồi deploy lại cả ba dịch vụ. Thư mời và kiểm tra Origin dùng địa chỉ này.
 
 `render.yaml` đặt `autoDeployTrigger: off`, nên đẩy code lên GitHub không tự triển khai. Muốn chạy bản mới thì bấm **Manual Deploy** ở cả ba dịch vụ, bắt đầu từ `workwell-api`. Mỗi lần deploy, `workwell-api` chạy `python -m app.cli prepare-db` trước. Lệnh này tạo role (chạy lại được), nâng cấp cơ sở dữ liệu và nạp cấu hình mặc định.
@@ -106,6 +106,7 @@ Mật khẩu được hỏi khi chạy và không lưu lại.
   - `429`: hết hạn mức của gói miễn phí. Đợi sang ngày hoặc phút sau, hoặc bật billing cho project của key.
   - `404`: sai tên model ở `LLM_CHAT_MODEL`, `LLM_SOS_MODEL` hoặc `LLM_SUMMARY_MODEL`.
   - `400` hoặc `403`: sai `GEMINI_API_KEY` hoặc key bị hạn chế.
+- **Trang báo "Đã có lỗi xảy ra" còn `/healthz` vẫn `ok`:** Nginx không nối được tới API. Trong Shell của `workwell-web`, chạy `wget -qO- "http://$API_HOSTPORT/healthz"`. API nghe cổng 8000; log khởi động của web in địa chỉ đang dùng ở dòng `API_HOSTPORT=...`.
 - **Mọi người bị giới hạn đăng nhập cùng lúc:** Nginx lấy địa chỉ khách từ header `True-Client-IP` do lớp Cloudflare trước Render ghi ([infra/nginx/proxy/render.conf](../nginx/proxy/render.conf)). Render không ghi trong tài liệu chính thức là header này luôn có. Nếu thiếu, mọi người dùng chung địa chỉ của proxy. Khi đó, báo lại kèm thời điểm để kiểm.
 
 ## Đổi sang Vertex sau này
