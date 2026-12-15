@@ -104,11 +104,13 @@ describe('Dashboard ẩn danh', () => {
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Phạm vi' }), `DEPARTMENT:${DEPT}`)
     const period = screen.getByRole('combobox', { name: 'Loại kỳ' })
-    expect(
-      within(period)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Tháng', 'Quý'])
+    await waitFor(() =>
+      expect(
+        within(period)
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual(['Tháng', 'Quý']),
+    )
     expect(period).toHaveValue('MONTH')
 
     await user.selectOptions(period, 'QUARTER')
