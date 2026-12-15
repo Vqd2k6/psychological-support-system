@@ -7,12 +7,14 @@ import { setUnauthorizedHandler } from '@/lib/api/client'
 import { loginPath } from '@/lib/next'
 import { createQueryClient } from '@/lib/query'
 import { isPortalPath } from '@/lib/roles'
+import { applyStoredMotion } from '@/lib/motion'
 import { applyStoredTheme } from '@/lib/theme'
 import { createRoutes } from '@/router'
 
 import './styles/index.css'
 
 applyStoredTheme()
+applyStoredMotion()
 
 const queryClient = createQueryClient()
 const router = createBrowserRouter(createRoutes(queryClient))

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 export type Theme = 'light' | 'dark'
 
-/** Lựa chọn sáng/tối là dữ liệu duy nhất giao diện lưu trong trình duyệt. */
+/** Lựa chọn sáng/tối và giảm chuyển động (src/lib/motion.ts) là hai dữ liệu duy nhất giao diện lưu trong trình duyệt. */
 const STORAGE_KEY = 'ww-theme'
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 

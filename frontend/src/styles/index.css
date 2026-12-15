@@ -1,12 +1,45 @@
 @import 'tailwindcss';
 
 /*
- * Màu lấy từ prototype (docs/hcmou/WorkWell-prototype-cap-nhat.html), NFR-UX-01.
- * Đổi so với prototype để đạt WCAG AA (NFR-UX-03):
- *   --muted-foreground sáng #66766A -> #5F6F63 (4.47 -> 4.96 trên nền);
- *   --input là viền ô nhập, cần >= 3:1 với nền (#7E8E82 sáng, #66786B tối).
+ * Giao diện Seahorses: màu sáng lấy từ bộ "paper-diorama" của prototype khách hàng (2026-12-16), NFR-UX-01.
+ * Prototype không có chế độ tối dùng được; bộ "biển đêm" bên dưới là thiết kế riêng cùng sắc độ.
+ * Mọi cặp chữ/nền đạt WCAG AA (NFR-UX-03): kiểm bằng scripts/contrast.mjs, chạy trong npm run lint.
  * Sáng/tối: mặc định theo hệ điều hành; chọn tay thì ghi data-theme lên <html> (src/lib/theme.ts).
+ * Giảm chuyển động: theo hệ điều hành, hoặc data-motion="reduce" trên <html> (src/lib/motion.ts).
  */
+
+/* Chữ tiêu đề, nút và điều hướng (giấy phép OFL: src/assets/fonts/Baloo2-OFL.txt). Font biến thiên 400–800,
+ * chia ba tập ký tự để trình duyệt chỉ tải phần cần. */
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('../assets/fonts/Baloo2-vietnamese.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309,
+    U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('../assets/fonts/Baloo2-latin-ext.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('../assets/fonts/Baloo2-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* Chữ viết tay của Dear Little Me (giấy phép OFL: src/assets/fonts/PatrickHand-OFL.txt). Chỉ giữ chữ Latin và
  * tiếng Việt. */
@@ -29,113 +62,146 @@
   }
 }
 
+/* motion-reduce: và motion-safe: của Tailwind tính cả công tắc giảm chuyển động trong Cài đặt (data-motion). */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-motion='reduce'], [data-motion='reduce'] *) {
+    @slot;
+  }
+}
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-motion='reduce']) *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --radius: 0.875rem;
+  /* Bo góc lệch kiểu giấy cắt tay và bóng giấy nhiều lớp (prototype Seahorses). */
+  --cut: 18px 25px 20px 17px / 20px 18px 24px 17px;
+  --paper-shadow: 0 2px #b9c9b8, 0 4px #dfe5d2, 0 10px 18px rgb(10 64 88 / 0.14);
 
-  --background: #f7f7f1;
-  --foreground: #44574b;
-  --card: #fffefa;
-  --card-foreground: #44574b;
-  --popover: #fffefa;
-  --popover-foreground: #44574b;
-  --primary: #4f7358;
-  --primary-foreground: #ffffff;
-  --secondary: #e8f0e7;
-  --secondary-foreground: #3e5c46;
-  --muted: #eff4e9;
-  --muted-foreground: #5f6f63;
-  --accent: #e8f0e7;
-  --accent-foreground: #3e5c46;
-  --destructive: #a23b5b;
-  --destructive-foreground: #ffffff;
-  --border: #e9e9df;
-  --input: #7e8e82;
-  --ring: #4f7358;
+  --background: #edf2ea;
+  --foreground: #253d44;
+  --card: #fff8e7;
+  --card-foreground: #253d44;
+  --popover: #fff8e7;
+  --popover-foreground: #253d44;
+  --primary: #175854;
+  --primary-foreground: #fff8e7;
+  --secondary: #dce9d2;
+  --secondary-foreground: #1d4a45;
+  --muted: #eef0e0;
+  --muted-foreground: #405b5f;
+  --accent: #d8e9eb;
+  --accent-foreground: #17485d;
+  --destructive: #812d41;
+  --destructive-foreground: #fff8e7;
+  --border: #c3d1c2;
+  --input: #6d8a86;
+  --ring: #175854;
 
-  /* Màu riêng của WorkWell */
-  --sos: #a23b5b;
-  --sos-bg: #fde6ee;
-  --peach: #f8eee7;
-  --peach-foreground: #7a5a47;
-  --lavender: #f1ecf6;
-  --lavender-foreground: #6b5a82;
-  --sunny: #f8f0d9;
-  --sunny-foreground: #75642f;
-  --sky: #edf3f5;
-  --sky-foreground: #4f6b7c;
-  /* Đường biểu đồ: xanh lá đậm hơn --primary để đủ độ bão hòa (kiểm bằng validate_palette của dataviz). */
-  --chart-line: #2f7d4a;
+  /* Màu riêng của Seahorses */
+  --heading: #023b55;
+  --header: #f7efd6;
+  --sos: #812d41;
+  --sos-bg: #f6e0d5;
+  --peach: #f4cbbb;
+  --peach-foreground: #6e3532;
+  --lavender: #e9e3f0;
+  --lavender-foreground: #55457a;
+  --sunny: #f7d996;
+  --sunny-foreground: #5a3a20;
+  --sky: #d8e9eb;
+  --sky-foreground: #17485d;
+  /* Đường biểu đồ: kiểm bằng validate_palette của dataviz trên nền --card. */
+  --chart-line: #1d7a5f;
+  /* Lớp phủ ảnh cảnh: trong suốt ở chế độ sáng. */
+  --scene-veil: rgb(13 31 38 / 0);
 
   color-scheme: light;
 }
 
-/* Bảng màu tối viết hai lần (chọn tay và theo hệ điều hành): CSS không gộp được hai điều kiện này. */
+/* Bảng màu "biển đêm" viết hai lần (chọn tay và theo hệ điều hành): CSS không gộp được hai điều kiện này.
+ * scripts/contrast.mjs kiểm hai khối luôn giống nhau. */
 [data-theme='dark'] {
-  --background: #141a16;
-  --foreground: #e6efe8;
-  --card: #1b231e;
-  --card-foreground: #e6efe8;
-  --popover: #1b231e;
-  --popover-foreground: #e6efe8;
-  --primary: #8dbf98;
-  --primary-foreground: #14201a;
-  --secondary: #26352b;
-  --secondary-foreground: #bfe0c6;
-  --muted: #223027;
-  --muted-foreground: #a9baae;
-  --accent: #26352b;
-  --accent-foreground: #bfe0c6;
-  --destructive: #f4a9c0;
-  --destructive-foreground: #14201a;
-  --border: #2d3a31;
-  --input: #66786b;
-  --ring: #8dbf98;
-  --sos: #f4a9c0;
-  --sos-bg: #432838;
-  --peach: #3a2e28;
-  --peach-foreground: #e8c9b6;
-  --lavender: #31293d;
-  --lavender-foreground: #d2c3e6;
-  --sunny: #3a3520;
-  --sunny-foreground: #e6d79a;
-  --sky: #22313a;
-  --sky-foreground: #b7d0de;
-  --chart-line: #3fb873;
+  --paper-shadow: 0 2px #081419, 0 10px 18px rgb(0 0 0 / 0.35);
+  --background: #0d1f26;
+  --foreground: #f3ead3;
+  --card: #14303a;
+  --card-foreground: #f3ead3;
+  --popover: #14303a;
+  --popover-foreground: #f3ead3;
+  --primary: #7cc7bd;
+  --primary-foreground: #0d1f26;
+  --secondary: #1d3f44;
+  --secondary-foreground: #cfe6d6;
+  --muted: #17343d;
+  --muted-foreground: #b4c8c4;
+  --accent: #1e4250;
+  --accent-foreground: #cde6ea;
+  --destructive: #f2a7b8;
+  --destructive-foreground: #0d1f26;
+  --border: #2a4a52;
+  --input: #7395a0;
+  --ring: #7cc7bd;
+  --heading: #bfe8e0;
+  --header: #102830;
+  --sos: #f2a7b8;
+  --sos-bg: #44222d;
+  --peach: #4a2e2a;
+  --peach-foreground: #f3c9b8;
+  --lavender: #352c48;
+  --lavender-foreground: #d9cdef;
+  --sunny: #433619;
+  --sunny-foreground: #f2d68f;
+  --sky: #173b48;
+  --sky-foreground: #bfe0ea;
+  --chart-line: #4fc79a;
+  --scene-veil: rgb(13 31 38 / 0.62);
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --background: #141a16;
-    --foreground: #e6efe8;
-    --card: #1b231e;
-    --card-foreground: #e6efe8;
-    --popover: #1b231e;
-    --popover-foreground: #e6efe8;
-    --primary: #8dbf98;
-    --primary-foreground: #14201a;
-    --secondary: #26352b;
-    --secondary-foreground: #bfe0c6;
-    --muted: #223027;
-    --muted-foreground: #a9baae;
-    --accent: #26352b;
-    --accent-foreground: #bfe0c6;
-    --destructive: #f4a9c0;
-    --destructive-foreground: #14201a;
-    --border: #2d3a31;
-    --input: #66786b;
-    --ring: #8dbf98;
-    --sos: #f4a9c0;
-    --sos-bg: #432838;
-    --peach: #3a2e28;
-    --peach-foreground: #e8c9b6;
-    --lavender: #31293d;
-    --lavender-foreground: #d2c3e6;
-    --sunny: #3a3520;
-    --sunny-foreground: #e6d79a;
-    --sky: #22313a;
-    --sky-foreground: #b7d0de;
-    --chart-line: #3fb873;
+    --paper-shadow: 0 2px #081419, 0 10px 18px rgb(0 0 0 / 0.35);
+    --background: #0d1f26;
+    --foreground: #f3ead3;
+    --card: #14303a;
+    --card-foreground: #f3ead3;
+    --popover: #14303a;
+    --popover-foreground: #f3ead3;
+    --primary: #7cc7bd;
+    --primary-foreground: #0d1f26;
+    --secondary: #1d3f44;
+    --secondary-foreground: #cfe6d6;
+    --muted: #17343d;
+    --muted-foreground: #b4c8c4;
+    --accent: #1e4250;
+    --accent-foreground: #cde6ea;
+    --destructive: #f2a7b8;
+    --destructive-foreground: #0d1f26;
+    --border: #2a4a52;
+    --input: #7395a0;
+    --ring: #7cc7bd;
+    --heading: #bfe8e0;
+    --header: #102830;
+    --sos: #f2a7b8;
+    --sos-bg: #44222d;
+    --peach: #4a2e2a;
+    --peach-foreground: #f3c9b8;
+    --lavender: #352c48;
+    --lavender-foreground: #d9cdef;
+    --sunny: #433619;
+    --sunny-foreground: #f2d68f;
+    --sky: #173b48;
+    --sky-foreground: #bfe0ea;
+    --chart-line: #4fc79a;
+    --scene-veil: rgb(13 31 38 / 0.62);
     color-scheme: dark;
   }
 }
@@ -143,6 +209,8 @@
 @theme inline {
   --font-sans: 'Nunito', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --font-hand: 'Patrick Hand', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-display: 'Baloo 2', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --shadow-paper: var(--paper-shadow);
 
   --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 2px);
@@ -168,6 +236,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-heading: var(--heading);
+  --color-header: var(--header);
   --color-sos: var(--sos);
   --color-sos-bg: var(--sos-bg);
   --color-peach: var(--peach);
@@ -241,6 +311,15 @@
     @apply bg-background text-foreground font-sans antialiased;
     line-height: 1.65;
   }
+  /* Tiêu đề dùng Baloo 2 như prototype; chữ thân bài giữ font hệ thống cho dễ đọc bài dài. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    color: var(--heading);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
   /* Vòng focus rõ ràng khi dùng bàn phím (NFR-UX-03). */
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -248,7 +327,7 @@
   }
 }
 
-/* Tôn trọng thiết lập giảm chuyển động (NFR-UX-03, docs/05). */
+/* Tôn trọng thiết lập giảm chuyển động (NFR-UX-03, docs/05): của hệ điều hành, hoặc công tắc trong Cài đặt. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -257,6 +336,41 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Giấy cắt: bo góc lệch và bóng nhiều lớp. */
+@utility rounded-paper {
+  border-radius: var(--cut);
+}
+@utility paper {
+  border-radius: var(--cut);
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  box-shadow: var(--paper-shadow);
+}
+
+/*
+ * Ảnh cảnh làm nền (components/Scene.tsx đặt --scene-sm và --scene-lg).
+ * Trình duyệt chỉ tải ảnh của cỡ màn hình đang dùng. Ở chế độ tối, ảnh được phủ một lớp xanh sẫm (--scene-veil);
+ * chữ luôn nằm trên thẻ giấy đặc, không nằm thẳng trên ảnh.
+ */
+@utility scene {
+  background-color: var(--secondary);
+  background-image: linear-gradient(var(--scene-veil), var(--scene-veil)), var(--scene-sm);
+  background-size: cover;
+  background-position: center;
+  @media (min-width: 48rem) {
+    background-image: linear-gradient(var(--scene-veil), var(--scene-veil)), var(--scene-lg, var(--scene-sm));
   }
 }
 

@@ -17,18 +17,18 @@ và chuyển sang WebP.
 
 ## Chỗ dùng
 
-| Tệp | Dùng ở |
-|---|---|
-| `scene-welcome-*` | Trang chủ Nhân viên, trang đăng nhập |
-| `scene-activation-*` | Kích hoạt, quên và đặt lại mật khẩu |
-| `scene-conversation-*` | Trò chuyện, Tự đánh giá |
-| `scene-conversation-soft-768` | Nền dịu cho thông báo và cài đặt của Nhân viên |
-| `scene-support-768` | Tiến trình |
-| `scene-games-768` | Trang Trò chơi |
-| `scene-breath-*` | Bài hít thở |
-| `art-shell-800` | Màn đã nộp bài tự đánh giá |
-| `cert-breath/water/move-1200` | Nền chứng chỉ Thư giãn |
-| `icons/*.webp` | Thanh điều hướng của Nhân viên, thẻ khu vực, thẻ trò chơi |
+| Tệp                           | Dùng ở                                                    |
+| ----------------------------- | --------------------------------------------------------- |
+| `scene-welcome-*`             | Trang chủ Nhân viên, trang đăng nhập                      |
+| `scene-activation-*`          | Kích hoạt, quên và đặt lại mật khẩu                       |
+| `scene-conversation-*`        | Trò chuyện, Tự đánh giá                                   |
+| `scene-conversation-soft-768` | Nền dịu cho thông báo và cài đặt của Nhân viên            |
+| `scene-support-768`           | Tiến trình                                                |
+| `scene-games-768`             | Trang Trò chơi                                            |
+| `scene-breath-*`              | Bài hít thở                                               |
+| `art-shell-800`               | Màn đã nộp bài tự đánh giá                                |
+| `cert-breath/water/move-1200` | Nền chứng chỉ Thư giãn                                    |
+| `icons/*.webp`                | Thanh điều hướng của Nhân viên, thẻ khu vực, thẻ trò chơi |
 
 **Chế độ tối:** ảnh cảnh được làm tối bằng CSS (lớp `.scene` trong `styles/index.css`), không có tệp riêng.
 
