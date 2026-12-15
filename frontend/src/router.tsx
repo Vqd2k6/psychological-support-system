@@ -1,46 +1,26 @@
 import type { QueryClient } from '@tanstack/react-query'
+import type { ComponentType } from 'react'
 import { Navigate, type RouteObject } from 'react-router'
 
 import { Loading, NotFound, RouteError } from '@/components/RouteStatus'
-import { AuditLogPage } from '@/features/admin/AuditLogPage'
-import { ConfigPage } from '@/features/admin/config/ConfigPage'
-import { DepartmentsPage } from '@/features/admin/DepartmentsPage'
-import { ErasureRequestsPage } from '@/features/admin/ErasureRequestsPage'
-import { AdminOverviewPage } from '@/features/admin/OverviewPage'
-import { SosMonitorPage } from '@/features/admin/SosMonitorPage'
-import { ImportPage } from '@/features/admin/users/ImportPage'
-import { NewUserPage } from '@/features/admin/users/NewUserPage'
-import { UserDetailPage } from '@/features/admin/users/UserDetailPage'
-import { UsersPage } from '@/features/admin/users/UsersPage'
-import { AssessmentPage } from '@/features/assessment/AssessmentPage'
 import { ActivatePage } from '@/features/auth/ActivatePage'
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { homeRedirect, redirectIfSignedIn, requireRole } from '@/features/auth/session'
-import { ChatPage } from '@/features/chat/ChatPage'
-import { ManagerDashboardPage } from '@/features/manager/DashboardPage'
-import { EmployeeHome } from '@/features/portals/EmployeeHome'
-import { BlendPage } from '@/features/games/BlendPage'
-import { EnergyMapPage } from '@/features/games/EnergyMapPage'
-import { FortunePage } from '@/features/games/FortunePage'
-import { DearLittleMePage } from '@/features/games/dear-little-me/DearLittleMePage'
-import { SecretGardenPage } from '@/features/games/garden/SecretGardenPage'
-import { MiniGardenPage } from '@/features/games/MiniGardenPage'
-import { ProgressPage } from '@/features/progress/ProgressPage'
-import { CertificatesPage } from '@/features/relax/CertificatesPage'
-import { ExercisePage } from '@/features/relax/ExercisePage'
-import { RelaxPage } from '@/features/relax/RelaxPage'
-import { CasePage } from '@/features/psychologist/CasePage'
-import { DashboardPage } from '@/features/psychologist/DashboardPage'
-import { ErasurePage } from '@/features/psychologist/ErasurePage'
-import { SosEscalationPage } from '@/features/psychologist/SosEscalationPage'
-import { SubmissionPage } from '@/features/psychologist/SubmissionPage'
-import { SettingsPage } from '@/features/settings/SettingsPage'
 import { SupportPage } from '@/features/support/SupportPage'
 import { PortalLayout } from '@/layouts/PortalLayout'
 import { PublicLayout } from '@/layouts/PublicLayout'
 import { ROLE_PREFIX, type Role } from '@/lib/roles'
+
+/**
+ * Trang trong cổng được tải khi cần: người dùng chỉ tải mã của cổng mình, và trang đăng nhập
+ * mở nhanh hơn. Trang công khai (đăng nhập, hỗ trợ khẩn cấp) vẫn nằm trong gói chính để mở
+ * được ngay cả khi mạng chập chờn.
+ */
+function page<M>(load: () => Promise<M>, pick: (module: M) => ComponentType) {
+  return { lazy: async () => ({ Component: pick(await load()) }) }
+}
 
 function portal(queryClient: QueryClient, role: Role, children: RouteObject[]): RouteObject {
   return {
@@ -79,44 +59,224 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       ],
     },
     portal(queryClient, 'EMPLOYEE', [
-      { index: true, element: <EmployeeHome /> },
+      {
+        index: true,
+        ...page(
+          () => import('@/features/portals/EmployeeHome'),
+          (m) => m.EmployeeHome,
+        ),
+      },
       // Tham số tùy chọn: phiên mới tạo nhận id mà trang không bị gắn lại (luồng trả lời không bị ngắt).
-      { path: 'chat/:sessionId?', element: <ChatPage /> },
-      { path: 'assessment', element: <AssessmentPage /> },
-      { path: 'progress', element: <ProgressPage /> },
-      { path: 'relax', element: <RelaxPage /> },
-      { path: 'relax/:activity', element: <ExercisePage /> },
-      { path: 'certificates', element: <CertificatesPage /> },
-      { path: 'games/blend-your-mood', element: <BlendPage /> },
-      { path: 'games/energy-map', element: <EnergyMapPage /> },
-      { path: 'games/fortune', element: <FortunePage /> },
-      { path: 'games/mini-garden', element: <MiniGardenPage /> },
-      { path: 'games/secret-garden', element: <SecretGardenPage /> },
-      { path: 'games/dear-little-me', element: <DearLittleMePage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      {
+        path: 'chat/:sessionId?',
+        ...page(
+          () => import('@/features/chat/ChatPage'),
+          (m) => m.ChatPage,
+        ),
+      },
+      {
+        path: 'assessment',
+        ...page(
+          () => import('@/features/assessment/AssessmentPage'),
+          (m) => m.AssessmentPage,
+        ),
+      },
+      {
+        path: 'progress',
+        ...page(
+          () => import('@/features/progress/ProgressPage'),
+          (m) => m.ProgressPage,
+        ),
+      },
+      {
+        path: 'relax',
+        ...page(
+          () => import('@/features/relax/RelaxPage'),
+          (m) => m.RelaxPage,
+        ),
+      },
+      {
+        path: 'relax/:activity',
+        ...page(
+          () => import('@/features/relax/ExercisePage'),
+          (m) => m.ExercisePage,
+        ),
+      },
+      {
+        path: 'certificates',
+        ...page(
+          () => import('@/features/relax/CertificatesPage'),
+          (m) => m.CertificatesPage,
+        ),
+      },
+      {
+        path: 'games/blend-your-mood',
+        ...page(
+          () => import('@/features/games/BlendPage'),
+          (m) => m.BlendPage,
+        ),
+      },
+      {
+        path: 'games/energy-map',
+        ...page(
+          () => import('@/features/games/EnergyMapPage'),
+          (m) => m.EnergyMapPage,
+        ),
+      },
+      {
+        path: 'games/fortune',
+        ...page(
+          () => import('@/features/games/FortunePage'),
+          (m) => m.FortunePage,
+        ),
+      },
+      {
+        path: 'games/mini-garden',
+        ...page(
+          () => import('@/features/games/MiniGardenPage'),
+          (m) => m.MiniGardenPage,
+        ),
+      },
+      {
+        path: 'games/secret-garden',
+        ...page(
+          () => import('@/features/games/garden/SecretGardenPage'),
+          (m) => m.SecretGardenPage,
+        ),
+      },
+      {
+        path: 'games/dear-little-me',
+        ...page(
+          () => import('@/features/games/dear-little-me/DearLittleMePage'),
+          (m) => m.DearLittleMePage,
+        ),
+      },
+      {
+        path: 'settings',
+        ...page(
+          () => import('@/features/settings/SettingsPage'),
+          (m) => m.SettingsPage,
+        ),
+      },
     ]),
     portal(queryClient, 'PSYCHOLOGIST', [
-      { index: true, element: <DashboardPage /> },
-      { path: 'sos-escalations/:id', element: <SosEscalationPage /> },
-      { path: 'cases/:caseId', element: <CasePage /> },
-      { path: 'cases/:caseId/submissions/:submissionId', element: <SubmissionPage /> },
-      { path: 'erasure-requests', element: <ErasurePage /> },
+      {
+        index: true,
+        ...page(
+          () => import('@/features/psychologist/DashboardPage'),
+          (m) => m.DashboardPage,
+        ),
+      },
+      {
+        path: 'sos-escalations/:id',
+        ...page(
+          () => import('@/features/psychologist/SosEscalationPage'),
+          (m) => m.SosEscalationPage,
+        ),
+      },
+      {
+        path: 'cases/:caseId',
+        ...page(
+          () => import('@/features/psychologist/CasePage'),
+          (m) => m.CasePage,
+        ),
+      },
+      {
+        path: 'cases/:caseId/submissions/:submissionId',
+        ...page(
+          () => import('@/features/psychologist/SubmissionPage'),
+          (m) => m.SubmissionPage,
+        ),
+      },
+      {
+        path: 'erasure-requests',
+        ...page(
+          () => import('@/features/psychologist/ErasurePage'),
+          (m) => m.ErasurePage,
+        ),
+      },
     ]),
     portal(queryClient, 'MANAGER', [
       { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <ManagerDashboardPage /> },
+      {
+        path: 'dashboard',
+        ...page(
+          () => import('@/features/manager/DashboardPage'),
+          (m) => m.ManagerDashboardPage,
+        ),
+      },
     ]),
     portal(queryClient, 'ADMIN', [
-      { index: true, element: <AdminOverviewPage /> },
-      { path: 'sos-monitor', element: <SosMonitorPage /> },
-      { path: 'users', element: <UsersPage /> },
-      { path: 'users/new', element: <NewUserPage /> },
-      { path: 'users/import', element: <ImportPage /> },
-      { path: 'users/:id', element: <UserDetailPage /> },
-      { path: 'departments', element: <DepartmentsPage /> },
-      { path: 'erasure-requests', element: <ErasureRequestsPage /> },
-      { path: 'config', element: <ConfigPage /> },
-      { path: 'audit-logs', element: <AuditLogPage /> },
+      {
+        index: true,
+        ...page(
+          () => import('@/features/admin/OverviewPage'),
+          (m) => m.AdminOverviewPage,
+        ),
+      },
+      {
+        path: 'sos-monitor',
+        ...page(
+          () => import('@/features/admin/SosMonitorPage'),
+          (m) => m.SosMonitorPage,
+        ),
+      },
+      {
+        path: 'users',
+        ...page(
+          () => import('@/features/admin/users/UsersPage'),
+          (m) => m.UsersPage,
+        ),
+      },
+      {
+        path: 'users/new',
+        ...page(
+          () => import('@/features/admin/users/NewUserPage'),
+          (m) => m.NewUserPage,
+        ),
+      },
+      {
+        path: 'users/import',
+        ...page(
+          () => import('@/features/admin/users/ImportPage'),
+          (m) => m.ImportPage,
+        ),
+      },
+      {
+        path: 'users/:id',
+        ...page(
+          () => import('@/features/admin/users/UserDetailPage'),
+          (m) => m.UserDetailPage,
+        ),
+      },
+      {
+        path: 'departments',
+        ...page(
+          () => import('@/features/admin/DepartmentsPage'),
+          (m) => m.DepartmentsPage,
+        ),
+      },
+      {
+        path: 'erasure-requests',
+        ...page(
+          () => import('@/features/admin/ErasureRequestsPage'),
+          (m) => m.ErasureRequestsPage,
+        ),
+      },
+      {
+        path: 'config',
+        ...page(
+          () => import('@/features/admin/config/ConfigPage'),
+          (m) => m.ConfigPage,
+        ),
+      },
+      {
+        path: 'audit-logs',
+        ...page(
+          () => import('@/features/admin/AuditLogPage'),
+          (m) => m.AuditLogPage,
+        ),
+      },
     ]),
   ]
 }

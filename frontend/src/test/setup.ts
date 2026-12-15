@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
 import { FakeEventSource } from './utils'
+
+// Trang trong cổng được tải khi cần (router.tsx): lần đầu mỗi tệp test phải biên dịch trang,
+// có thể quá 1 giây mặc định khi máy bận.
+configure({ asyncUtilTimeout: 3000 })
 
 // jsdom chưa có ResizeObserver; Radix (checkbox, radio) cần nó để đo kích thước.
 class NoopResizeObserver {

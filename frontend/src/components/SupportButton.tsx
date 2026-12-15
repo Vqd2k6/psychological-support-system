@@ -3,7 +3,11 @@ import { Link } from 'react-router'
 
 import { cn } from 'cn'
 
-/** Nút "Hỗ trợ ngay" ghim trên header của mọi trang (SCR-PUB-01, SCR-PUB-04). */
+/**
+ * Nút "Hỗ trợ ngay" ghim trên header của mọi trang (SCR-PUB-01, SCR-PUB-04).
+ * Màn hẹp hơn 360 px chỉ hiện "Hỗ trợ" để header không tràn; tên đọc cho trình đọc màn hình
+ * vẫn là "Hỗ trợ ngay".
+ */
 export function SupportButton({ className }: { className?: string }) {
   return (
     <Link
@@ -15,7 +19,10 @@ export function SupportButton({ className }: { className?: string }) {
       )}
     >
       <LifeBuoy className="size-4" aria-hidden />
-      Hỗ trợ ngay
+      <span>
+        {'Hỗ trợ '}
+        <span className="max-[360px]:sr-only">ngay</span>
+      </span>
     </Link>
   )
 }

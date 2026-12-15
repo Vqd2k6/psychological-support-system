@@ -29,6 +29,17 @@ export default defineConfig({
   build: {
     // Không phát hành source map: trang công khai, không cần lộ mã nguồn gốc.
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        // Thư viện ít đổi nằm ở gói riêng: lần cập nhật sau trình duyệt dùng lại bản đã lưu.
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
+            { name: 'vendor', test: /node_modules[\\/]/ },
+          ],
+        },
+      },
+    },
   },
   test: {
     environment: 'jsdom',

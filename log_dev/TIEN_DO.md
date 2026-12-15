@@ -13,7 +13,9 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
-| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò đã merge; Khu vườn bí mật (nhánh `feat/wave3-garden-privacy`) và Dear Little Me (nhánh `feat/wave4-dear-little-me`) xong, chưa merge | PR #5 (hợp đồng), #16 |
+| **Milestone 4:** thư giãn và 6 mini-game | Xong, đã merge (6/6 trò) | PR #5 (hợp đồng), #16, #17, #18 |
+| Đợt 3: Khu vườn bí mật, siết ẩn số liệu dashboard, tab "Báo cáo & Phiên chat", xu hướng 6 tháng | Xong, đã merge | PR #17 |
+| Đợt 4: Dear Little Me | Xong, đã merge; chưa thử với model ảnh thật | PR #18 |
 | Đợt 1 về an toàn: bộ đánh giá AI, báo AI gói miễn phí, thông báo chuyển giao | Xong, đã merge | PR #15 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
@@ -23,6 +25,20 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Xong, máy demo đang chạy | PR #11, #12, #13 |
 
 ## Nhật ký
+
+### 2026-12-16: Việc lẻ sau Đợt 4 (nhánh `chore/odd-jobs`)
+
+- **Bảng Tổng quan:** Milestone 4, Đợt 3 và Đợt 4 ghi đúng là đã merge (PR #17, #18).
+- **Tách bản build:**
+  - Trang trong cổng tải khi cần (`lazy` của React Router). Thư viện tách thành hai gói: `react` và `vendor`.
+  - Gói chính giảm từ 880 kB xuống 58 kB; không gói nào vượt cảnh báo 500 kB của Vite. Trang đăng nhập và Hỗ trợ khẩn cấp vẫn nằm trong gói chính.
+  - Tab mở từ trước lần cập nhật không tải được trang mới thì báo "WorkWell vừa được cập nhật" kèm nút tải lại, thay vì "hệ thống gián đoạn".
+  - Test chờ tối đa 3 giây, vì lần đầu mỗi tệp test phải biên dịch trang.
+- **Đầu trang trên màn hẹp:**
+  - Ở 360 px, chữ "WorkWell" đè lên chuông; ở 320 px, trang đăng nhập tràn ngang 5 px.
+  - Nay hai đầu trang dùng logo tròn "W"; từ 400 px mới hiện chữ. Dưới 640 px, nút đăng xuất là nút vuông 44 px. Dưới 360 px, nút SOS hiện "Hỗ trợ", tên cho trình đọc màn hình vẫn là "Hỗ trợ ngay".
+  - Đã đo trên Chrome ở 320, 360 (sáng, tối), 390 và 768 px, đủ 4 cổng: không chồng lấn, không tràn ngang.
+- **Kiểm tra:** lint, typecheck, build; 33 tệp, 174 test đạt.
 
 ### 2026-12-15: Đợt 4, Dear Little Me (nhánh `feat/wave4-dear-little-me`)
 

@@ -1,23 +1,10 @@
-import { Link, Outlet } from 'react-router'
+import { Outlet } from 'react-router'
 
+import { Brand } from '@/components/Brand'
 import { DemoNotice } from '@/components/DemoNotice'
 import { SkipLink } from '@/components/SkipLink'
 import { SupportButton } from '@/components/SupportButton'
 import { ThemeToggle } from '@/components/ThemeToggle'
-
-export function Brand() {
-  return (
-    <Link to="/" className="flex items-center gap-2 rounded-md text-lg font-bold text-primary">
-      <span
-        aria-hidden
-        className="grid size-8 place-content-center rounded-full bg-secondary text-secondary-foreground"
-      >
-        W
-      </span>
-      WorkWell
-    </Link>
-  )
-}
 
 /** Khung các trang không cần đăng nhập: đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp. */
 export function PublicLayout() {
