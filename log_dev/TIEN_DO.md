@@ -67,6 +67,14 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - Màu đường mới `--chart-line` (xanh lá `#2f7d4a` sáng, `#3fb873` tối): màu `--primary` quá nhạt so với ngưỡng độ bão hòa của bộ kiểm màu dataviz; màu mới đạt cả 5 kiểm ở hai chế độ.
 - Bỏ ý "không có trendline" trong ghi chú lệch ở docs/07 mục 2.4.
 
+**Chạy thật Đợt 3** (backend và worker trên máy, Postgres, Redis, Mailpit và Nginx có CSP trong container tạm, như Đợt 2):
+
+- `infra/smoke-test.sh` thêm: Tâm lý viên thấy phiên vừa đọc ở tab bài gửi (`status=READ`); dashboard Công ty kỳ Tùy chọn trả `sensitiveRestricted: true` và số nhạy cảm `null`; khu vườn trồng, hái, thả tim, đáp, người nhận báo cáo lời đáp thì lời đáp biến khỏi hộp thư, câu Nhóm 1 trả `422`. Cả kịch bản đạt.
+- Log của API và worker không chứa nội dung bài khu vườn hay câu SOS.
+- Chrome headless ở sáng, tối và mobile 360 px: khu vườn (trồng, hộp thoại Nhóm 1, lỗi thông tin liên hệ, hái, báo cáo, hộp thư 2 tab, lịch sử), tab bài gửi của Tâm lý viên, dashboard kỳ Tháng có xu hướng và kỳ Tuần bị giới hạn. Không lỗi JS, không vi phạm CSP, không tràn ngang.
+- Xem ảnh chụp thì thấy biểu đồ tỷ lệ ghi "ẩn" ở cả tháng chưa có phiếu, và chữ "ẩn" ở tháng đầu chạm nhãn trục "0%". Đã sửa (commit riêng).
+- Tháng 10 và 11 hiện "Ẩn bảo mật" dù chỉ tháng 12 có dữ liệu: đúng thiết kế, vì ô bị ẩn áp chung cho cả họ kỳ (quý 4 và ba tháng của nó), để không lấy quý trừ tháng ra được.
+
 ### 2026-12-15: Đợt 2, M4 phần 1 (nhánh `feat/m4-wave2`)
 
 **Nền móng (G1):**

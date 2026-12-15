@@ -109,6 +109,10 @@ call "$doctor" POST "/psychologist/cases/$case_id/submissions/$session/read" >/d
   echo "Thu hồi phiên đã đọc phải bị chặn" >&2
   exit 1
 }
+call "$doctor" GET '/psychologist/submissions?status=READ' | grep -q "\"id\": *\"$session\"" || {
+  echo "Tab Báo cáo & Phiên chat không có phiên vừa đọc" >&2
+  exit 1
+}
 
 echo "Đặt lịch, lập kế hoạch, check-in, đánh giá rồi lưu trữ"
 call "$doctor" PUT "/psychologist/cases/$case_id/appointment" \
@@ -155,6 +159,12 @@ for format in CSV PDF; do
   call "$work/manager" POST /manager/dashboard-exports \
     "{\"format\":\"$format\",\"periodType\":\"MONTH\",\"from\":\"$from\",\"to\":\"$to\",\"scopeType\":\"COMPANY\"}" >/dev/null
 done
+# Kỳ tùy chọn chồng lấn được, nên chỉ có số sử dụng (D49).
+custom=$(call "$work/manager" GET "/manager/dashboard/overview?periodType=CUSTOM&from=$from&to=$today&scopeType=COMPANY")
+grep -q '"sensitiveRestricted": *true' <<<"$custom" && grep -q '"submittedChatSessions": *null' <<<"$custom" || {
+  echo "Kỳ tùy chọn của Công ty vẫn trả số liệu hỗ trợ tâm lý" >&2
+  exit 1
+}
 
 echo "Thư giãn và trò chơi: chứng chỉ, lượt chơi, câu luận quẻ"
 call "$work/smoke-emp" POST /relax/certificates '{"activityType":"BREATH"}' | grep -q '"activityType": *"BREATH"' || {
@@ -164,6 +174,32 @@ call "$work/smoke-emp" POST /relax/certificates '{"activityType":"BREATH"}' | gr
 call "$work/smoke-emp" POST /games/plays '{"game":"FORTUNE"}' >/dev/null
 call "$work/smoke-emp" GET /games/fortune/quotes | grep -q '"groupNumber"' || {
   echo "Chưa nạp câu luận quẻ (python -m app.cli seed)" >&2
+  exit 1
+}
+
+echo "Khu vườn bí mật: trồng, hái, thả tim, đáp, báo cáo; câu Nhóm 1 bị chặn"
+garden=/games/secret-garden
+flower=$(id_of <<<"$(call "$work/smoke-emp" POST "$garden/flowers" '{"flowerType":"DAISY","content":"Chúc cả nhà một tuần nhẹ nhàng."}')")
+call "$worker" GET "$garden/flowers/random" | grep -q '"isSeed"' || {
+  echo "Không hái được hoa" >&2
+  exit 1
+}
+call "$worker" PUT "$garden/flowers/$flower/heart" | grep -q '"likedByMe": *true' || {
+  echo "Không thả tim được" >&2
+  exit 1
+}
+reply=$(id_of <<<"$(call "$worker" POST "$garden/flowers/$flower/replies" '{"content":"Cảm ơn bạn, chúc bạn cũng vậy."}')")
+call "$work/smoke-emp" GET "$garden/my-inbox" | grep -q "\"id\": *\"$reply\"" || {
+  echo "Hộp thư không có lời đáp" >&2
+  exit 1
+}
+call "$work/smoke-emp" POST "$garden/reports" "{\"targetType\":\"REPLY\",\"targetId\":\"$reply\",\"reason\":\"HARASSMENT\"}" >/dev/null
+if call "$work/smoke-emp" GET "$garden/my-inbox" | grep -q "\"id\": *\"$reply\""; then
+  echo "Lời đáp bị báo cáo vẫn hiện (D48)" >&2
+  exit 1
+fi
+[ "$(status "$worker" POST "$garden/flowers" '{"flowerType":"TULIP","content":"Mình muốn tự tử"}')" = 422 ] || {
+  echo "Câu Nhóm 1 phải bị chặn ở khu vườn" >&2
   exit 1
 }
 
