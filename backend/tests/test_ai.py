@@ -122,7 +122,7 @@ async def test_only_role_and_content_are_sent(settings: Settings) -> None:
     ]
     config = call["config"]
     assert config.thinking_config.thinking_level is types.ThinkingLevel.LOW
-    assert "Trợ lý AI WorkWell" in config.system_instruction
+    assert "Trợ lý AI Seahorses" in config.system_instruction
     assert "115" in config.system_instruction
 
 

@@ -21,7 +21,7 @@ export function downloadCertificate(certificate: Certificate): Promise<void> {
     context.textAlign = 'center'
     context.fillStyle = '#4f7358'
     context.font = `700 34px ${CANVAS_FONT}`
-    context.fillText('WorkWell', WIDTH / 2, 130)
+    context.fillText('Seahorses', WIDTH / 2, 130)
     context.fillStyle = '#44574b'
     context.font = `700 46px ${CANVAS_FONT}`
     context.fillText('Chứng chỉ hoàn thành hoạt động', WIDTH / 2, 230)

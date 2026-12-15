@@ -24,7 +24,7 @@ const NEW = 'new'
 
 /** FR-EMP-02: banner minh bạch vai trò AI. */
 const AI_NOTICE =
-  'Bạn đang trò chuyện với Trợ lý AI WorkWell — không phải nhà tham vấn chuyên môn và không đưa ra chẩn đoán y khoa.'
+  'Bạn đang trò chuyện với Trợ lý AI Seahorses — không phải nhà tham vấn chuyên môn và không đưa ra chẩn đoán y khoa.'
 
 /** SCR-EMP-02: chat tự vấn với AI, lịch sử phiên, gửi Tâm lý viên, khối SOS. */
 export function ChatPage() {

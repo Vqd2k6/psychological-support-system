@@ -7,7 +7,7 @@ import type { LiveChat } from './useChatStream'
 
 function Bubble({ mine, children }: { mine: boolean; children: ReactNode }) {
   return (
-    <MessageBubble mine={mine} author={mine ? 'Bạn' : 'Trợ lý WorkWell'}>
+    <MessageBubble mine={mine} author={mine ? 'Bạn' : 'Trợ lý Seahorses'}>
       {children}
     </MessageBubble>
   )

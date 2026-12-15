@@ -73,7 +73,7 @@ def _notice(hours: WorkingHours) -> str:
     shifts = " và ".join(f"{start}–{end}" for start, end in hours.shifts)
     return (
         f"Đội ngũ Tâm lý viên phản hồi trong giờ làm việc ({day_text}, {shifts}). "
-        "WorkWell không theo dõi 24/7. Nếu bạn hoặc người khác đang gặp nguy hiểm, "
+        "Seahorses không theo dõi 24/7. Nếu bạn hoặc người khác đang gặp nguy hiểm, "
         "hãy gọi ngay các số bên dưới."
     )
 

@@ -1,12 +1,12 @@
-# Hướng dẫn thử bản demo WorkWell
+# Hướng dẫn thử bản demo Seahorses
 
-Cảm ơn bạn đã giúp thử WorkWell, hệ thống hỗ trợ tâm lý cho nhân viên. Bản demo chạy trên máy chủ thật: thư là thư thật, trợ lý AI là AI thật. Riêng dữ liệu thì phải là dữ liệu giả.
+Cảm ơn bạn đã giúp thử Seahorses, hệ thống hỗ trợ tâm lý cho nhân viên. Bản demo chạy trên máy chủ thật: thư là thư thật, trợ lý AI là AI thật. Riêng dữ liệu thì phải là dữ liệu giả.
 
 > **Chỉ dùng thông tin giả.** Đừng kể chuyện thật của bạn hay của người khác, đừng nhập số điện thoại hay địa chỉ thật. Bản demo dùng AI gói miễn phí: Google được giữ lại nội dung chat để cải thiện sản phẩm, và người của Google có thể đọc. Mọi trang đều có dải băng màu vàng để nhắc điều này.
 
 ## Bắt đầu
 
-1. **Mở thư mời.** Bạn nhận một thư tiêu đề WorkWell, gửi từ địa chỉ Gmail của người tổ chức. Nếu không thấy thư, xem mục Spam hoặc Quảng cáo.
+1. **Mở thư mời.** Bạn nhận một thư tiêu đề Seahorses, gửi từ địa chỉ Gmail của người tổ chức. Nếu không thấy thư, xem mục Spam hoặc Quảng cáo.
 2. **Kích hoạt tài khoản.** Bấm đường dẫn trong thư, nhập email và mã mời (dạng `WW-...`), đồng ý điều khoản rồi tự đặt mật khẩu. Mã có hạn 72 giờ. Hết hạn thì báo người tổ chức gửi lại.
 3. **Đăng nhập.** Trên trang đăng nhập, chọn đúng khu vực theo vai trò của bạn: Nhân viên, Tâm lý viên, Quản trị hoặc Quản lý.
 

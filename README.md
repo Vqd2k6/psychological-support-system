@@ -1,4 +1,4 @@
-# WorkWell
+# Seahorses (tên mã WorkWell)
 
 Hệ thống web đánh giá và hỗ trợ chăm sóc sức khỏe tâm lý cho nhân viên doanh nghiệp.
 

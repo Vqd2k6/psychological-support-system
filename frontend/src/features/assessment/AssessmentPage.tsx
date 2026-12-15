@@ -443,7 +443,7 @@ export function AssessmentPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rời bài tự đánh giá?</DialogTitle>
-            <DialogDescription>Câu trả lời chưa nộp sẽ mất, vì WorkWell không lưu bài làm dở.</DialogDescription>
+            <DialogDescription>Câu trả lời chưa nộp sẽ mất, vì Seahorses không lưu bài làm dở.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => blocker.reset?.()}>
