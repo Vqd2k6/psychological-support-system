@@ -7,6 +7,7 @@ import type {
   SosDetail,
   SosSummary,
   SubmissionDetail,
+  SubmissionItem,
 } from '@/features/psychologist/queries'
 
 export const NOW = '2026-12-14T02:00:00Z'
@@ -56,6 +57,21 @@ export function dashboard(overrides: Partial<Dashboard> = {}): Dashboard {
     kpis: { pendingSubmissions: 3, pendingSos: 1, activePlans: 2, plansDue: 1, archivedCases: 4 },
     sosBanner: [],
     routedSos: [],
+    ...overrides,
+  }
+}
+
+export function submissionItem(overrides: Partial<SubmissionItem> = {}): SubmissionItem {
+  return {
+    id: SUB,
+    kind: 'CHAT',
+    title: 'Áp lực deadline',
+    submittedAt: NOW,
+    reviewedAt: null,
+    sos: null,
+    caseId: CASE,
+    caseCode: 'WW-CASE-2026-0001',
+    employee: { id: EMP, fullName: 'Lê Minh', departmentName: 'Phòng Thử' },
     ...overrides,
   }
 }

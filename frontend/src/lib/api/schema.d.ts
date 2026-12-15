@@ -484,6 +484,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/psychologist/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tab Báo cáo & Phiên chat — mọi bài gửi trong hồ sơ mình phụ trách chính
+         * @description Gộp phiên chat đã gửi (thường và SOS) và bài tự đánh giá của mọi hồ sơ đang mở, đã lưu trữ hoặc đóng băng mà người xem là Tâm lý viên chính. Bài đã thu hồi không có.
+         *     Thứ tự: có SOS và chưa đọc, rồi chờ đọc, rồi đã đọc; trong mỗi nhóm mới nhất trước (FR-PSY-01). Không trả nội dung bài: mở bài bằng `/psychologist/cases/{caseId}/submissions/{subId}`.
+         *     Tâm lý viên dự phòng nhận danh sách rỗng; ca được định tuyến xem qua `/psychologist/sos-escalations`.
+         */
+        get: operations["getPsychologistSubmissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/psychologist/cases/{caseId}": {
         parameters: {
             query?: never;
@@ -2021,6 +2043,18 @@ export interface components {
             /** Format: date-time */
             reviewedAt: string | null;
             sos: components["schemas"]["SubmissionSos"] | null;
+        };
+        /** @description Một dòng của tab Báo cáo & Phiên chat (FR-PSY-01): bài gửi kèm hồ sơ và nhân viên, không có nội dung bài */
+        PsychologistSubmissionItem: components["schemas"]["SubmissionSummary"] & {
+            caseId: components["schemas"]["Uuid"];
+            /** @example WW-CASE-2026-0001 */
+            caseCode: string;
+            /** @description null khi định danh đã bị xóa */
+            employee: components["schemas"]["CaseEmployee"] | null;
+        };
+        PsychologistSubmissionListResponse: {
+            data: components["schemas"]["PsychologistSubmissionItem"][];
+            meta: components["schemas"]["PageMeta"];
         };
         SubmissionDetail: components["schemas"]["SubmissionSummary"] & {
             /** @description Toàn bộ phiên chat theo thứ tự thời gian; rỗng với bài tự đánh giá */
@@ -4233,6 +4267,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getPsychologistSubmissions: {
+        parameters: {
+            query?: {
+                /** @description PENDING: chờ đọc; READ: đã đọc; bỏ trống: tất cả */
+                status?: "PENDING" | "READ";
+                page?: components["parameters"]["Page"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách bài gửi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PsychologistSubmissionListResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

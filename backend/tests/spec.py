@@ -130,6 +130,7 @@ MILESTONES = frozenset(
         # M3: cổng Tâm lý viên.
         "getPsychologistDashboard",
         "getPsychologistCases",
+        "getPsychologistSubmissions",
         "getPsychologistCasesByCaseId",
         "getPsychologistCasesByCaseIdSubmissionsBySubId",
         "postPsychologistCasesByCaseIdSubmissionsBySubIdRead",

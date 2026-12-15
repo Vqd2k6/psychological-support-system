@@ -69,6 +69,15 @@ class CaseQuery(PageQuery):
     q: SearchText = None
 
 
+class SubmissionStatus(StrEnum):
+    PENDING = "PENDING"
+    READ = "READ"
+
+
+class SubmissionQuery(PageQuery):
+    status: SubmissionStatus | SkipJsonSchema[None] = None
+
+
 class ErasureStatus(StrEnum):
     RECEIVED = "RECEIVED"
     IN_PROGRESS = "IN_PROGRESS"
@@ -171,6 +180,14 @@ class SubmissionSummary(ResponseModel):
     submitted_at: UtcDatetime
     reviewed_at: UtcDatetime | None
     sos: SubmissionSos | None
+
+
+class PsychologistSubmissionItem(SubmissionSummary):
+    """Một dòng của tab "Báo cáo & Phiên chat": không có nội dung bài."""
+
+    case_id: UUID
+    case_code: str
+    employee: CaseEmployee | None
 
 
 class SubmissionDetail(SubmissionSummary):

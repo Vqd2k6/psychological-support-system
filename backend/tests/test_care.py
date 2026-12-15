@@ -310,3 +310,63 @@ async def test_archived_case_is_read_only_for_the_employee(scene: CareScene) -> 
     assert [c["caseId"] for c in data["previous"]] == [case_id]
     old = await scene.worker.get("/employee/progress", params={"caseId": case_id})
     assert old.json()["data"]["current"]["readOnly"] is True
+
+
+SUBMISSIONS = "/psychologist/submissions"
+
+
+async def test_submissions_tab_order_and_filters(scene: CareScene) -> None:
+    """Tab Báo cáo & Phiên chat: có SOS chưa đọc, rồi chờ đọc, rồi đã đọc; mới nhất trước."""
+    case_id, read_id = await scene.submit_chat()
+    await scene.doctor.post(f"/psychologist/cases/{case_id}/submissions/{read_id}/read")
+    scene.world.clock.advance(minutes=5)
+    _, retracted_id = await scene.submit_chat()
+    assert (await scene.worker.post(f"/chat/sessions/{retracted_id}/retract")).status_code == 200
+    scene.world.clock.advance(minutes=5)
+    assessment_id = await scene.submit_assessment()
+    scene.world.clock.advance(minutes=5)
+    sos_id = str(await scene.send_chat(SOS_TEXT))
+    scene.world.clock.advance(minutes=5)
+    _, newest_id = await scene.submit_chat()
+
+    page = (await scene.doctor.get(SUBMISSIONS)).json()
+    ids = [item["id"] for item in page["data"]]
+    assert ids == [sos_id, newest_id, assessment_id, read_id]
+    assert page["meta"]["total"] == 4
+    first = page["data"][0]
+    assert (first["caseId"], first["kind"], first["reviewedAt"]) == (case_id, "CHAT", None)
+    assert first["employee"]["fullName"] == "Trần Thị Bình"
+    assert first["sos"]["state"] == "SENT_PRIMARY"
+    assert "messages" not in first
+
+    async def listed(**params: object) -> list[str]:
+        response = await scene.doctor.get(SUBMISSIONS, params=params)
+        assert response.status_code == 200, response.text
+        return [item["id"] for item in response.json()["data"]]
+
+    assert await listed(status="PENDING") == ids[:3]
+    assert await listed(status="READ") == [read_id]
+    assert await listed(page=2, limit=2) == ids[2:]
+    assert (await scene.doctor.get(SUBMISSIONS, params={"status": "DONE"})).status_code == 422
+
+    # Tâm lý viên dự phòng và người ngoài không thấy bài nào.
+    for user in (scene.backup, await scene.world.psychologist()):
+        other = await scene.world.login_as(user)
+        assert (await other.get(SUBMISSIONS)).json()["meta"]["total"] == 0
+
+
+async def test_submissions_tab_keeps_archived_cases(scene: CareScene) -> None:
+    case_id, session_id = await scene.submit_chat()
+    base = f"/psychologist/cases/{case_id}"
+    await scene.doctor.post(f"{base}/submissions/{session_id}/read")
+    await scene.evaluate(case_id)
+    assert (await scene.doctor.post(f"{base}/archive")).status_code == 200
+    scene.world.clock.advance(minutes=5)
+    assessment_id = await scene.submit_assessment()
+    new_case = await scene.case_id()
+
+    data = (await scene.doctor.get(SUBMISSIONS)).json()["data"]
+    assert [(item["id"], item["caseId"]) for item in data] == [
+        (assessment_id, new_case),
+        (session_id, case_id),
+    ]

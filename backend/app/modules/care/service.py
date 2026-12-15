@@ -51,10 +51,13 @@ from app.modules.care.schemas import (
     ProgressCase,
     ProgressSubmission,
     PsychologistDashboard,
+    PsychologistSubmissionItem,
     SubmissionDetail,
     SubmissionKind,
+    SubmissionQuery,
     SubmissionRead,
     SubmissionSos,
+    SubmissionStatus,
     SubmissionSummary,
 )
 from app.modules.cases.clinical import (
@@ -85,6 +88,8 @@ OPEN_STATUSES = (
     CaseStatus.PLAN_ACTIVE,
 )
 READ_ONLY = frozenset({CaseStatus.ARCHIVED, CaseStatus.FROZEN_OFFBOARDED, CaseStatus.PURGED})
+# Tab "Báo cáo & Phiên chat": mọi hồ sơ còn định danh mà mình phụ trách chính.
+_WITH_SUBMISSIONS = (*OPEN_STATUSES, CaseStatus.ARCHIVED, CaseStatus.FROZEN_OFFBOARDED)
 _TABS = {
     CaseTab.ACTIVE: OPEN_STATUSES,
     CaseTab.PLANS: (CaseStatus.PLAN_ACTIVE,),
@@ -213,6 +218,52 @@ class CareService:
                 )
             )
         return Page(items, len(cases))
+
+    async def list_submissions(
+        self, db: AsyncSession, psychologist_id: UUID, query: SubmissionQuery
+    ) -> Page[PsychologistSubmissionItem]:
+        """Bài gửi của mọi hồ sơ mình phụ trách chính (FR-PSY-01 tab 2), không có nội dung bài.
+
+        Thứ tự: có SOS và chưa đọc, rồi chờ đọc, rồi đã đọc; trong mỗi nhóm mới nhất trước. Tâm lý
+        viên dự phòng không phụ trách chính nên danh sách rỗng; ca được định tuyến xem ở mục Ca SOS.
+        """
+        owned = await cases_of_psychologist(db, psychologist_id, _WITH_SUBMISSIONS)
+        cases = {c.id: c for c in owned}
+        found = [s for items in (await self.shared_of(db, cases)).values() for s in items]
+        if query.status is not None:
+            read = query.status is SubmissionStatus.READ
+            found = [s for s in found if (s.reviewed_at is not None) == read]
+
+        def group(item: Shared) -> int:
+            if item.reviewed_at is not None:
+                return 2
+            return 0 if item.sos is not None else 1
+
+        found.sort(key=lambda s: (s.submitted_at, s.id), reverse=True)
+        found.sort(key=group)
+        start = (query.page - 1) * query.limit
+        shown = found[start : start + query.limit]
+        employees = await self._employees_of(db, [cases[s.case_id] for s in shown])
+        departments = await self._department_names(db, employees.values())
+        items = []
+        for item in shown:
+            case = cases[item.case_id]
+            employee = employees.get(case.employee_id) if case.employee_id else None
+            items.append(
+                PsychologistSubmissionItem(
+                    **item.summary().model_dump(),
+                    case_id=case.id,
+                    case_code=case.case_code,
+                    employee=CaseEmployee(
+                        id=employee.id,
+                        full_name=employee.full_name,
+                        department_name=departments.get(employee.department_id),
+                    )
+                    if employee
+                    else None,
+                )
+            )
+        return Page(items, len(found))
 
     async def detail(self, db: AsyncSession, psychologist_id: UUID, case_id: UUID) -> CaseDetail:
         case = await self._owned(db, psychologist_id, case_id)

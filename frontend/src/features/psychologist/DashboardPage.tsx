@@ -9,18 +9,29 @@ import { errorMessage } from '@/lib/api/errors'
 
 import { CaseList } from './CaseList'
 import { OUTCOME_LABEL, SOS_SOURCE_LABEL } from './labels'
-import { dashboardQuery, sosListQuery, type CaseTab, type Dashboard, type SosListStatus } from './queries'
+import {
+  dashboardQuery,
+  isSubmissionFilter,
+  sosListQuery,
+  type CaseTab,
+  type Dashboard,
+  type SosListStatus,
+} from './queries'
 import { RoleBadge, SosBanner, SosTimes } from './SosBanner'
+import { SubmissionList } from './SubmissionList'
 
-const CASE_TABS: { value: CaseTab; label: string }[] = [
+type PortalTab = CaseTab | 'SUBMISSIONS'
+
+const TABS: { value: PortalTab; label: string }[] = [
   { value: 'ACTIVE', label: 'Hồ sơ đang mở' },
+  { value: 'SUBMISSIONS', label: 'Báo cáo & Phiên chat' },
   { value: 'PLANS', label: 'Kế hoạch hỗ trợ' },
   { value: 'ARCHIVED', label: 'Đã lưu trữ' },
   { value: 'FROZEN', label: 'Đóng băng' },
 ]
 
-function isCaseTab(value: string | null): value is CaseTab {
-  return CASE_TABS.some((tab) => tab.value === value)
+function isPortalTab(value: string | null): value is PortalTab {
+  return TABS.some((tab) => tab.value === value)
 }
 
 function Kpis({ kpis }: { kpis: Dashboard['kpis'] }) {
@@ -104,15 +115,18 @@ export function DashboardPage() {
   const dashboard = useQuery(dashboardQuery)
   const [params, setParams] = useSearchParams()
   const raw = params.get('tab')
-  const tab: CaseTab = isCaseTab(raw) ? raw : 'ACTIVE'
+  const tab: PortalTab = isPortalTab(raw) ? raw : 'ACTIVE'
   const q = params.get('q') ?? ''
+  const rawStatus = params.get('status')
+  const status = isSubmissionFilter(rawStatus) ? rawStatus : 'ALL'
   const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1)
 
-  const update = (next: { tab?: CaseTab; q?: string; page?: number }) => {
-    const merged = { tab, q, page, ...next }
+  const update = (next: { tab?: PortalTab; q?: string; status?: typeof status; page?: number }) => {
+    const merged = { tab, q, status, page, ...next }
     const search = new URLSearchParams()
     if (merged.tab !== 'ACTIVE') search.set('tab', merged.tab)
     if (merged.q) search.set('q', merged.q)
+    if (merged.status !== 'ALL') search.set('status', merged.status)
     if (merged.page > 1) search.set('page', String(merged.page))
     setParams(search, { replace: true })
   }
@@ -134,17 +148,24 @@ export function DashboardPage() {
         <h2 id="cases-title" className="text-lg font-bold">
           Hồ sơ phụ trách
         </h2>
-        <Tabs value={tab} onValueChange={(value) => update({ tab: value as CaseTab, q: '', page: 1 })}>
+        <Tabs value={tab} onValueChange={(value) => update({ tab: value as PortalTab, q: '', status: 'ALL', page: 1 })}>
           <TabsList className="h-auto w-full flex-wrap justify-start">
-            {CASE_TABS.map((item) => (
+            {TABS.map((item) => (
               <TabsTrigger key={item.value} value={item.value}>
                 {item.label}
               </TabsTrigger>
             ))}
           </TabsList>
-          {CASE_TABS.map((item) => (
+          {TABS.map((item) => (
             <TabsContent key={item.value} value={item.value} className="pt-2">
-              {item.value === tab ? (
+              {item.value !== tab ? null : tab === 'SUBMISSIONS' ? (
+                <SubmissionList
+                  status={status}
+                  page={page}
+                  onStatus={(next) => update({ status: next, page: 1 })}
+                  onPage={(next) => update({ page: next })}
+                />
+              ) : (
                 <CaseList
                   tab={tab}
                   q={q}
@@ -152,7 +173,7 @@ export function DashboardPage() {
                   onSearch={(next) => update({ q: next, page: 1 })}
                   onPage={(next) => update({ page: next })}
                 />
-              ) : null}
+              )}
             </TabsContent>
           ))}
         </Tabs>

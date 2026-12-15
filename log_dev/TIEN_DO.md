@@ -53,6 +53,12 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - Hợp đồng thêm schema `SensitiveMaskedCount` và trường bắt buộc `sensitiveRestricted`. Sửa docs/01 (D49), docs/03 FR-MGR-01, docs/07, docs/08 mục 4.1.
 - **Giới hạn còn lại:** vẫn kiểm từng phép cộng một, không giải cả hệ. Nhân viên chuyển phòng giữa kỳ được tính ở cả hai phòng, nên phép kiểm coi tổng là phép cộng đúng dù thật ra hơi lệch.
 
+**Tab "Báo cáo & Phiên chat" của Tâm lý viên (C1, FR-PSY-01 tab 2):**
+
+- Endpoint mới `GET /psychologist/submissions` (`?status=PENDING|READ`, phân trang). Hợp đồng thêm `PsychologistSubmissionItem`: thông tin bài, mã hồ sơ, nhân viên; không có nội dung bài.
+- Lấy bài của mọi hồ sơ mình là Tâm lý viên chính: đang mở, đã lưu trữ, đóng băng. Thứ tự: có SOS và chưa đọc, rồi chờ đọc, rồi đã đọc; mới nhất trước. Bài đã thu hồi không có. Tâm lý viên dự phòng nhận danh sách rỗng.
+- Giao diện: tab nằm giữa "Hồ sơ đang mở" và "Kế hoạch hỗ trợ", có bộ lọc Tất cả / Chờ đọc / Đã đọc; bấm một dòng mở trang đọc bài.
+
 ### 2026-12-15: Đợt 2, M4 phần 1 (nhánh `feat/m4-wave2`)
 
 **Nền móng (G1):**

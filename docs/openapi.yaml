@@ -490,6 +490,24 @@ components:
         submittedAt: { type: string, format: date-time }
         reviewedAt: { type: [string, "null"], format: date-time }
         sos: { oneOf: [ { $ref: "#/components/schemas/SubmissionSos" }, { type: "null" } ] }
+    PsychologistSubmissionItem:
+      description: "Một dòng của tab Báo cáo & Phiên chat (FR-PSY-01): bài gửi kèm hồ sơ và nhân viên, không có nội dung bài"
+      allOf:
+        - { $ref: "#/components/schemas/SubmissionSummary" }
+        - type: object
+          required: [caseId, caseCode, employee]
+          properties:
+            caseId: { $ref: "#/components/schemas/Uuid" }
+            caseCode: { type: string, examples: ["WW-CASE-2026-0001"] }
+            employee:
+              description: "null khi định danh đã bị xóa"
+              oneOf: [ { $ref: "#/components/schemas/CaseEmployee" }, { type: "null" } ]
+    PsychologistSubmissionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PsychologistSubmissionItem" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     SubmissionDetail:
       allOf:
         - { $ref: "#/components/schemas/SubmissionSummary" }
@@ -2597,6 +2615,28 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CaseListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /psychologist/submissions:
+    get:
+      operationId: getPsychologistSubmissions
+      tags: [Psychologist]
+      summary: Tab Báo cáo & Phiên chat — mọi bài gửi trong hồ sơ mình phụ trách chính
+      description: |
+        Gộp phiên chat đã gửi (thường và SOS) và bài tự đánh giá của mọi hồ sơ đang mở, đã lưu trữ hoặc đóng băng mà người xem là Tâm lý viên chính. Bài đã thu hồi không có.
+        Thứ tự: có SOS và chưa đọc, rồi chờ đọc, rồi đã đọc; trong mỗi nhóm mới nhất trước (FR-PSY-01). Không trả nội dung bài: mở bài bằng `/psychologist/cases/{caseId}/submissions/{subId}`.
+        Tâm lý viên dự phòng nhận danh sách rỗng; ca được định tuyến xem qua `/psychologist/sos-escalations`.
+      parameters:
+        - { name: status, in: query, description: "PENDING: chờ đọc; READ: đã đọc; bỏ trống: tất cả", schema: { type: string, enum: [PENDING, READ] } }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Danh sách bài gửi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PsychologistSubmissionListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
