@@ -13,7 +13,8 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
-| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò xong ở nhánh `feat/m4-wave2`, chưa merge; còn Khu vườn bí mật và Dear Little Me | PR #5 (hợp đồng) |
+| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò đã merge; Khu vườn bí mật xong ở nhánh `feat/wave3-garden-privacy`, chưa merge; còn Dear Little Me | PR #5 (hợp đồng), #16 |
+| Đợt 1 về an toàn: bộ đánh giá AI, báo AI gói miễn phí, thông báo chuyển giao | Xong, đã merge | PR #15 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
 | Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
@@ -22,6 +23,25 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Xong, máy demo đang chạy | PR #11, #12, #13 |
 
 ## Nhật ký
+
+### 2026-12-15: Đợt 3 (nhánh `feat/wave3-garden-privacy`)
+
+**Khu vườn bí mật (G5):**
+
+- 10 endpoint `/games/secret-garden/*`, FastAPI và `openapi.yaml` lên `1.9.0`. Không có migration mới, bảng đã có từ `0005`.
+- Quyết định D48 (docs/01, docs/05): lời đáp bị tác giả bông hoa báo cáo một lần là `AUTO_HIDDEN`. Bông hoa vẫn ẩn khi đủ 3 người báo cáo.
+- Bộ lọc chạy trước mọi thứ: Nhóm 1 trả `ERR-GAME-007` (giao diện mở hộp thoại có số đường dây nóng), Nhóm 2–5 hoặc số điện thoại, email trả `ERR-GAME-006`. Bài bị chặn không để lại dòng nào, kể cả `idempotency_keys`, không mở ca SOS, không tốn lượt.
+- Hạn mức trồng hoa và lời đáp tính theo ngày giờ Việt Nam, có khóa theo người dùng để hai request cùng lúc không vượt hạn mức. Xóa hoa không trả lại lượt.
+- Hái hoa không ra hoa của mình, hoa mình đã báo cáo, hoa của người đã khóa tài khoản (qua `identity.public.active_user_ids`), hay hoa vừa xem. Vườn trống thì ra 1 trong 3 hoa mầm của docs/09; mọi thao tác ghi lên hoa mầm trả `404`.
+- Khóa báo cáo 7 ngày khi có ≥ 3 báo cáo nhắm cùng tác giả trong 24 giờ hoặc ≥ 5 báo cáo trong 1 giờ; báo cáo vừa gửi vẫn được tính. Các ngưỡng đọc từ cấu hình hệ thống.
+- Response không có khóa nào chứa `author`, `reporter` hay id người dùng; test quét đệ quy mọi endpoint.
+- Xóa dữ liệu người nghỉ việc xóa hoa, lời đáp, tim, báo cáo (cả báo cáo nhắm vào bài của họ), khóa báo cáo, và tính lại số tim của hoa người khác.
+- Frontend `/employee/games/secret-garden`: đồng cỏ emoji (tắt đung đưa khi giảm chuyển động), trồng hoa, hái hoa, hộp thư 2 tab, lịch sử có nút xóa, hộp thoại báo cáo 4 lý do.
+- **Lựa chọn của tôi, cần biết:**
+  - Thả tim, đáp hay báo cáo bài của chính mình trả `404` (như bài không tồn tại), để không xác nhận ai là tác giả.
+  - Lời đáp trên hoa tác giả đã xóa không còn hiện ở cả hai hộp thư.
+  - Nút trồng hoa chỉ ghi "Còn x lượt", không ghi "x/3", vì API không trả hạn mức.
+  - Báo cáo không gửi thông báo, không ghi audit (theo SRS: Quản trị không xem nội dung khu vườn).
 
 ### 2026-12-15: Đợt 2, M4 phần 1 (nhánh `feat/m4-wave2`)
 

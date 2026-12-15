@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: WorkWell Psychological Support System API
-  version: 1.8.0
+  version: 1.9.0
   description: |
     Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Vite/React SPA + FastAPI).
     Quy ước thiết kế (8 nguyên tắc, `D38`) xem docs/10 mục 3. Tóm tắt:
@@ -4528,8 +4528,9 @@ paths:
           CsrfHeader: []
       summary: "Báo cáo một bông hoa hoặc lời đáp"
       description: |
-        Mục bị báo cáo ẩn ngay với người báo cáo. Đủ số báo cáo cấu hình (mặc định 3 người khác nhau)
-        thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được.
+        Mục bị báo cáo ẩn ngay với người báo cáo. Bông hoa đủ số báo cáo cấu hình (mặc định 3 người
+        khác nhau) thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được,
+        và một báo cáo là lời đáp chuyển `AUTO_HIDDEN`; người gửi thấy nhãn bị ẩn trong hộp thư (D48).
         Vượt ngưỡng lạm dụng (D24) thì báo cáo đó vẫn được tính, từ lượt sau bị khóa.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"

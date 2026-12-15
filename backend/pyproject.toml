@@ -125,8 +125,9 @@ layers = [
     "(public)",
     "(handover) | (imports)",
     "(service)",
+    "(garden)",
     "(accounts) | (views)",
-    "(repository)",
+    "(repository) | (garden_repository)",
     "(models)",
 ]
 

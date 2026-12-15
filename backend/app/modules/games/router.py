@@ -13,10 +13,20 @@ from app.modules.games.schemas import (
     AdminFortuneQuote,
     Certificate,
     CreateFortuneQuote,
+    FlowerCreate,
     FortuneQuoteOut,
     FortuneQuoteQuery,
     GamePlayRequest,
+    GardenFlower,
+    GardenStats,
+    Heart,
+    InboxQuery,
+    InboxReply,
+    MyFlower,
     RelaxCertificateRequest,
+    ReplyCreate,
+    ReportCreate,
+    ReportReceipt,
     UpdateFortuneQuote,
 )
 from app.modules.games.service import GamesService
@@ -150,3 +160,159 @@ async def update_quote(
     actor: Admin, db: DbSession, games: Games, id: UUID, body: UpdateFortuneQuote
 ) -> Envelope[AdminFortuneQuote]:
     return Envelope(data=await games.update_quote(db, actor, id, body))
+
+
+# ---- Khu vườn bí mật (FR-GAME-04) ----
+
+GARDEN = "/games/secret-garden"
+
+
+@router.get(
+    f"{GARDEN}/stats",
+    tags=["Games"],
+    operation_id="getGamesSecretGardenStats",
+    responses=error_responses(401, 403),
+)
+async def garden_stats(actor: Employee, db: DbSession, games: Games) -> Envelope[GardenStats]:
+    return Envelope(data=await games.garden.stats(db, actor.user_id))
+
+
+@router.post(
+    f"{GARDEN}/flowers",
+    tags=["Games"],
+    operation_id="postGamesSecretGardenFlowers",
+    status_code=201,
+    response_model=Envelope[MyFlower],
+    responses=error_responses(400, 401, 403, 409, 422, 429),
+)
+async def plant_flower(
+    actor: Employee,
+    db: DbSession,
+    games: Games,
+    idempotency: IdempotencyHeader,
+    body: FlowerCreate,
+) -> Response:
+    return await idempotency.create(
+        db, actor, body, lambda: games.garden.plant(db, actor.user_id, body)
+    )
+
+
+@router.get(
+    f"{GARDEN}/flowers/random",
+    tags=["Games"],
+    operation_id="getGamesSecretGardenFlowersRandom",
+    responses=error_responses(401, 403, 422),
+)
+async def pick_flower(
+    actor: Employee,
+    db: DbSession,
+    games: Games,
+    after: Annotated[UUID | None, Query(description="Id bông vừa xem")] = None,
+) -> Envelope[GardenFlower]:
+    return Envelope(data=await games.garden.pick(db, actor.user_id, after))
+
+
+@router.get(
+    f"{GARDEN}/my-flowers",
+    tags=["Games"],
+    operation_id="getGamesSecretGardenMyFlowers",
+    responses=error_responses(401, 403, 422),
+)
+async def my_flowers(
+    actor: Employee, db: DbSession, games: Games, query: Annotated[PageQuery, Query()]
+) -> PageEnvelope[MyFlower]:
+    page = await games.garden.my_flowers(db, actor.user_id, query)
+    return page_envelope(page.items, page.total, query)
+
+
+@router.get(
+    f"{GARDEN}/my-inbox",
+    tags=["Games"],
+    operation_id="getGamesSecretGardenMyInbox",
+    responses=error_responses(401, 403, 422),
+)
+async def my_inbox(
+    actor: Employee, db: DbSession, games: Games, query: Annotated[InboxQuery, Query()]
+) -> PageEnvelope[InboxReply]:
+    page = await games.garden.inbox(db, actor.user_id, query)
+    return page_envelope(page.items, page.total, query)
+
+
+@router.delete(
+    f"{GARDEN}/flowers/{{id}}",
+    tags=["Games"],
+    operation_id="deleteGamesSecretGardenFlowersById",
+    status_code=204,
+    responses=error_responses(401, 403, 404, 422),
+)
+async def delete_flower(actor: Employee, db: DbSession, games: Games, id: UUID) -> None:
+    await games.garden.delete_flower(db, actor.user_id, id)
+
+
+@router.put(
+    f"{GARDEN}/flowers/{{id}}/heart",
+    tags=["Games"],
+    operation_id="putGamesSecretGardenFlowersByIdHeart",
+    responses=error_responses(401, 403, 404, 422),
+)
+async def add_heart(actor: Employee, db: DbSession, games: Games, id: UUID) -> Envelope[Heart]:
+    return Envelope(data=await games.garden.heart(db, actor.user_id, id, on=True))
+
+
+@router.delete(
+    f"{GARDEN}/flowers/{{id}}/heart",
+    tags=["Games"],
+    operation_id="deleteGamesSecretGardenFlowersByIdHeart",
+    responses=error_responses(401, 403, 404, 422),
+)
+async def remove_heart(actor: Employee, db: DbSession, games: Games, id: UUID) -> Envelope[Heart]:
+    return Envelope(data=await games.garden.heart(db, actor.user_id, id, on=False))
+
+
+@router.post(
+    f"{GARDEN}/flowers/{{id}}/replies",
+    tags=["Games"],
+    operation_id="postGamesSecretGardenFlowersByIdReplies",
+    status_code=201,
+    response_model=Envelope[InboxReply],
+    responses=error_responses(400, 401, 403, 404, 409, 422, 429),
+)
+async def reply_to_flower(
+    actor: Employee,
+    db: DbSession,
+    games: Games,
+    idempotency: IdempotencyHeader,
+    id: UUID,
+    body: ReplyCreate,
+) -> Response:
+    return await idempotency.create(
+        db, actor, body, lambda: games.garden.reply(db, actor.user_id, id, body)
+    )
+
+
+@router.post(
+    f"{GARDEN}/reports",
+    tags=["Games"],
+    operation_id="postGamesSecretGardenReports",
+    status_code=201,
+    response_model=Envelope[ReportReceipt],
+    responses={
+        200: {"model": Envelope[ReportReceipt], "description": "Đã báo cáo mục này trước đó"},
+        **error_responses(400, 401, 403, 404, 409, 422),
+    },
+)
+async def report(
+    actor: Employee,
+    db: DbSession,
+    games: Games,
+    idempotency: IdempotencyHeader,
+    body: ReportCreate,
+) -> Response:
+    created = False
+
+    async def action() -> ReportReceipt:
+        nonlocal created
+        receipt, created = await games.garden.report(db, actor.user_id, body)
+        return receipt
+
+    return await idempotency.create(db, actor, body, action, status=lambda: 201 if created else 200)

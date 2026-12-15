@@ -28,8 +28,12 @@ describe('Thư giãn và trò chơi', () => {
 
     expect(await screen.findByRole('link', { name: /Thở chậm/ })).toHaveAttribute('href', '/employee/relax/breath')
     expect(screen.getByRole('link', { name: /Chứng chỉ của mình/ })).toBeInTheDocument()
-    expect(screen.getByText('Khu vườn bí mật')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Khu vườn bí mật/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Khu vườn bí mật/ })).toHaveAttribute(
+      'href',
+      '/employee/games/secret-garden',
+    )
+    expect(screen.getByText('Dear Little Me')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Dear Little Me/ })).not.toBeInTheDocument()
   })
 
   it('chỉ cho xác nhận khi đếm về 0, rồi mở danh sách chứng chỉ', async () => {

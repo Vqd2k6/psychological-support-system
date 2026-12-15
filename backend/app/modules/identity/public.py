@@ -5,7 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.identity.accounts import Accounts
+from app.modules.identity.accounts import Accounts, active_user_ids
 from app.modules.identity.lockout import LoginLockout
 from app.modules.identity.passwords import Passwords
 from app.modules.identity.schemas import DepartmentRef, Invitation, PersonRef, UserProfile
@@ -42,5 +42,6 @@ __all__ = [
     "SessionStore",
     "UserProfile",
     "UserStatus",
+    "active_user_ids",
     "idle_seconds",
 ]

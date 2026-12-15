@@ -173,6 +173,17 @@
 
   /* Ống xăm rung mỗi lần lắc (FR-GAME-03). */
   --animate-rattle: rattle 0.45s ease-in-out;
+  --animate-sway: sway 4s ease-in-out infinite;
+
+  @keyframes sway {
+    0%,
+    100% {
+      transform: rotate(-5deg);
+    }
+    50% {
+      transform: rotate(5deg);
+    }
+  }
 
   @keyframes rattle {
     20% {

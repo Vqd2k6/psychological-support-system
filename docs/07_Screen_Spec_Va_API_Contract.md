@@ -236,7 +236,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
 | `DELETE` | `/api/v1/games/secret-garden/flowers/:id` | `EMPLOYEE` | Tác giả tự xóa hoa (`DELETED_BY_AUTHOR`, D21). Không phải của mình -> `404`. |
 | `PUT/DELETE` | `/api/v1/games/secret-garden/flowers/:id/heart` | `EMPLOYEE` | Thả tim / bỏ tim (tối đa 1 tim/người/hoa); gọi lại không đảo ngược kết quả. |
 | `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Lời đáp ẩn danh (`Idempotency-Key`; 1 lần/người/hoa, 10 lời/ngày, cùng bộ lọc; D21). |
-| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục, đủ 3 người thì `AUTO_HIDDEN`. |
+| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục; hoa đủ 3 người thì `AUTO_HIDDEN`, lời đáp ẩn ngay ở báo cáo đầu tiên của người nhận (D48). |
 | `POST` | `/api/v1/games/plays` | `EMPLOYEE` | Ghi một lượt chơi cho thống kê ẩn danh (mỗi trò mỗi ngày một lượt), trả `204`. |
 
 ---

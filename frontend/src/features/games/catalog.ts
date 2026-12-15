@@ -43,6 +43,7 @@ export const GAMES: GameCard[] = [
     text: 'Trồng một bông hoa lời nhắn ẩn danh.',
     icon: Flower2,
     tone: 'bg-sos-bg text-foreground',
+    to: '/employee/games/secret-garden',
   },
   {
     code: 'ENERGY_MAP',

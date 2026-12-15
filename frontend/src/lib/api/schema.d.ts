@@ -1687,8 +1687,9 @@ export interface paths {
         put?: never;
         /**
          * Báo cáo một bông hoa hoặc lời đáp
-         * @description Mục bị báo cáo ẩn ngay với người báo cáo. Đủ số báo cáo cấu hình (mặc định 3 người khác nhau)
-         *     thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được.
+         * @description Mục bị báo cáo ẩn ngay với người báo cáo. Bông hoa đủ số báo cáo cấu hình (mặc định 3 người
+         *     khác nhau) thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được,
+         *     và một báo cáo là lời đáp chuyển `AUTO_HIDDEN`; người gửi thấy nhãn bị ẩn trong hộp thư (D48).
          *     Vượt ngưỡng lạm dụng (D24) thì báo cáo đó vẫn được tính, từ lượt sau bị khóa.
          */
         post: operations["postGamesSecretGardenReports"];
