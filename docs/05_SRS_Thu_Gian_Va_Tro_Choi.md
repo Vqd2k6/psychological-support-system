@@ -168,9 +168,9 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 ### `FR-GAME-06`: Trò chơi 6 — "Khu vườn nhỏ (Mini Garden)"
 - **Mục đích:** Hoạt động vi tương tác (micro-break) đơn giản, mang lại cảm giác chăm sóc và nuôi dưỡng nhẹ nhàng.
 - **Cơ chế:**
-  - Hiển thị chậu cây đi qua **4 giai đoạn phát triển**:
-    1. 🌱 *Mầm cây đang chờ bạn*
-    2. 🌿 *Cây đã có thêm lá*
-    3. 🪴 *Cây đang lớn lên*
-    4. 🌼 *Cây đã nở hoa*
-  - Nhân viên bấm **"Tưới nước"** để chuyển sang giai đoạn tiếp theo; khi cây nở hoa, nút đổi thành **"Trồng một cây mới"** để bắt đầu chu kỳ mới, kèm nút quay lại góc thư giãn.
+  - Hiển thị một mầm san hô trong hũ thủy tinh (giao diện Seahorses, D50) đi qua **4 giai đoạn phát triển**:
+    1. *Mầm san hô đang chờ bạn*
+    2. *San hô đã nhú thêm nhánh*
+    3. *San hô đang lớn lên*
+    4. *San hô đã nở rực rỡ*
+  - Nhân viên bấm **"Thả bong bóng dinh dưỡng"** để chuyển sang giai đoạn tiếp theo; khi san hô nở, nút đổi thành **"Gieo một mầm mới"** để bắt đầu chu kỳ mới, kèm nút quay lại góc thư giãn.

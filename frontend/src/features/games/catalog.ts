@@ -66,7 +66,7 @@ export const GAMES: GameCard[] = [
   {
     code: 'MINI_GARDEN',
     title: 'Khu vườn nhỏ',
-    text: 'Tưới nước và nhìn một cái cây lớn lên.',
+    text: 'Thả bong bóng dinh dưỡng và nhìn mầm san hô lớn lên.',
     icon: Sprout,
     art: 'kelp',
     tone: 'bg-secondary text-secondary-foreground',

@@ -262,6 +262,19 @@
   --animate-sway: sway 4s ease-in-out infinite;
   /* Bong bóng trên Bản đồ năng lượng nổi lên xuống nhẹ (FR-GAME-05). */
   --animate-float: float 5s ease-in-out infinite;
+  /* Bong bóng dinh dưỡng nổi lên một lần trong hũ san hô (FR-GAME-06). */
+  --animate-rise: rise 1.6s ease-out;
+
+  @keyframes rise {
+    from {
+      opacity: 0.9;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-90px);
+    }
+  }
 
   @keyframes float {
     50% {
