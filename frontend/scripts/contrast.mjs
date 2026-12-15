@@ -66,6 +66,7 @@ const PAIRS = [
   ['ring', 'card', UI],
   ['ring', 'background', UI],
   ['chart-line', 'card', UI],
+  ['primary', 'muted', UI],
 ]
 
 const light = block(':root')
