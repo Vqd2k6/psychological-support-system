@@ -9,10 +9,15 @@ from app.core.db import unit_of_work
 from app.core.errors import AppError, Detail, ErrorCode
 from app.modules.audit.public import AuditAction, record
 from app.modules.cases import public as cases
-from app.modules.identity.public import Account, Accounts
+from app.modules.identity.public import Account, Accounts, UserStatus
+from app.modules.notifications.public import NotificationChannel, add_notification
 from app.modules.safety.public import SosService
 from app.modules.workforce.schemas import HandoverRequest, HandoverResult
 from app.modules.workforce.service import is_active_psychologist
+
+# Tiêu đề trung tính: không tên, không số lượng (FR-NOTIF-02).
+EMPLOYEE_NOTICE = "Thông tin người phụ trách đồng hành của bạn đã được cập nhật."
+PSYCHOLOGIST_NOTICE = "Bạn vừa được giao thêm người đồng hành. Vui lòng đăng nhập để xem."
 
 
 class HandoverService:
@@ -34,6 +39,7 @@ class HandoverService:
             await self._accounts.assign_psychologists(db, assignments)
             # Ca SOS đang chạy của những nhân viên này đi theo người mới (D45).
             await self._sos.reroute(db, [e.id for e in employees])
+            _notify(db, employees, assignments, body.to_psychologist_id)
 
             primary_ids = [e.id for e in employees if _moves(e, body)[0]]
             if body.assignment != "BACKUP":
@@ -88,6 +94,37 @@ class HandoverService:
                 details.append(Detail(message, field=field, code="NOT_ACTIVE"))
         if details:
             raise AppError(ErrorCode.AUTH_005, details)
+
+
+def _notify(
+    db: AsyncSession,
+    employees: list[Account],
+    assignments: dict[UUID, tuple[UUID, UUID]],
+    target: UUID,
+) -> None:
+    """Báo nhân viên đang làm, người nhận và người thay (nếu dùng tới), mỗi người một lần."""
+    for employee in employees:
+        if employee.status is UserStatus.ACTIVE:
+            add_notification(
+                db,
+                recipient_id=employee.id,
+                neutral_title=EMPLOYEE_NOTICE,
+                target_route="/employee/settings",
+                channel=NotificationChannel.EMAIL_DIGEST,
+            )
+    if not employees:
+        return
+    # Người chưa từng giữ vai nào với nhân viên là người thay; người nhận luôn được báo.
+    held = {e.id: {e.primary_psychologist_id, e.backup_psychologist_id} for e in employees}
+    newcomers = {p for key, pair in assignments.items() for p in pair if p not in held[key]}
+    for psychologist_id in newcomers | {target}:
+        add_notification(
+            db,
+            recipient_id=psychologist_id,
+            neutral_title=PSYCHOLOGIST_NOTICE,
+            target_route="/psychologist",
+            channel=NotificationChannel.EMAIL_DIGEST,
+        )
 
 
 def _moves(employee: Account, body: HandoverRequest) -> tuple[bool, bool]:

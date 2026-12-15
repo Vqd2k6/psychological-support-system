@@ -11,6 +11,9 @@ COPY frontend/src src
 # Có giá trị thì mọi trang hiện dải băng "Bản thử nghiệm" (máy demo).
 ARG VITE_DEMO_NOTICE=""
 ENV VITE_DEMO_NOTICE=$VITE_DEMO_NOTICE
+# Có giá trị thì báo AI đang chạy gói miễn phí (đi cùng ALLOW_GEMINI_API_KEY của backend).
+ARG VITE_FREE_AI_NOTICE=""
+ENV VITE_FREE_AI_NOTICE=$VITE_FREE_AI_NOTICE
 RUN npm run build
 
 FROM nginx:stable-alpine@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849

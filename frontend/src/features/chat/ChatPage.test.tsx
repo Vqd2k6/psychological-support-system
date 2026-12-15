@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { apiError, controlledSse, json, mockApi, profile, renderRoute, sse } from '@/test/utils'
 
@@ -63,6 +63,18 @@ function storedSession(stored: ChatMessage[], overrides: () => Partial<ChatSessi
 }
 
 describe('Trang chat', () => {
+  it.each([
+    ['1', true],
+    ['', false],
+  ])('cờ gói miễn phí "%s": hiện câu báo = %s', async (flag, shown) => {
+    vi.stubEnv('VITE_FREE_AI_NOTICE', flag)
+    mockApi(routes())
+    renderRoute('/employee/chat')
+    await screen.findByLabelText(INPUT)
+    expect(screen.queryByText(/gói miễn phí của Google/) !== null).toBe(shown)
+    vi.unstubAllEnvs()
+  })
+
   it('tin đầu tiên tạo phiên, đổi URL; chữ AI hiện dần và không bị hiện hai lần khi tải lại', async () => {
     const stored: ChatMessage[] = []
     const { calls } = mockApi(

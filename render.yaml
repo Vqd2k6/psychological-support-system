@@ -22,6 +22,9 @@ services:
       # Render đưa biến môi trường vào lúc build: bật dải băng "Bản thử nghiệm".
       - key: VITE_DEMO_NOTICE
         value: "1"
+      # Báo AI đang chạy gói miễn phí. Đổi sang Vertex thì xóa cùng ALLOW_GEMINI_API_KEY.
+      - key: VITE_FREE_AI_NOTICE
+        value: "1"
 
   # API chỉ nhận kết nối từ mạng nội bộ của Render.
   - type: pserv

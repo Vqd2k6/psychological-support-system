@@ -208,6 +208,10 @@ function AbsentToggle({ user }: { user: AdminUser }) {
           ? 'Đang vắng mặt: ca SOS mới chuyển thẳng sang Tâm lý viên còn lại.'
           : 'Đánh dấu khi người này nghỉ phép hoặc không liên lạc được, để ca SOS chuyển sang Tâm lý viên còn lại.'}
       </p>
+      <p className="text-sm text-muted-foreground">
+        Đánh dấu vắng mặt không cho Tâm lý viên khác xem hồ sơ. Muốn vậy, hãy mở “Nhân viên đang phụ trách” rồi chuyển
+        giao.
+      </p>
       {toggle.isError ? <FormError>{errorMessage(toggle.error)}</FormError> : null}
       <div className="flex flex-wrap gap-2">
         <Button

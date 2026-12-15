@@ -1,11 +1,21 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
 
 import { CONSENT_LABEL, CONSENT_VERSION } from './consent'
 
 describe('Trang kích hoạt', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('máy demo gói miễn phí: báo ngay cạnh điều khoản', async () => {
+    vi.stubEnv('VITE_FREE_AI_NOTICE', '1')
+    mockApi({})
+    renderRoute('/activate')
+    await screen.findByRole('button', { name: 'Tiếp tục' })
+    expect(screen.getByRole('note')).toHaveTextContent('gói miễn phí')
+  })
+
   it('khóa nút Tiếp tục tới khi tích đồng thuận, rồi gửi đúng phiên bản điều khoản', async () => {
     const { calls } = mockApi({ 'POST /auth/activate': () => json(200, { data: profile() }) })
     const { user, router } = renderRoute('/activate')

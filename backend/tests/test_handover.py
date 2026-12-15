@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from app.modules.ai.public import RiskClassification, RiskLevel
 from app.modules.identity.models import User
 from app.modules.safety.public import SosSource
+from app.modules.workforce.handover import EMPLOYEE_NOTICE, PSYCHOLOGIST_NOTICE
 from tests.support import Api, World, detail_codes, error_code
 
 
@@ -54,6 +55,50 @@ async def test_moves_both_roles_and_cases(world: World) -> None:
     assert {r["case_id"] for r in await world.audit("CASE_HANDED_OVER")} == {moved, orphan}
     # Không còn phần việc nào nên khóa được.
     assert (await admin.post(f"/admin/users/{a.id}/deactivate")).status_code == 200
+
+
+async def _notices(world: World) -> dict[UUID, list[tuple[str, str, str]]]:
+    rows = await world.database.run(
+        "SELECT recipient_id, neutral_title, target_route, channel FROM notifications"
+    )
+    found: dict[UUID, list[tuple[str, str, str]]] = {}
+    for row in rows:
+        entry = (row["neutral_title"], row["target_route"], row["channel"])
+        found.setdefault(row["recipient_id"], []).append(entry)
+    return found
+
+
+async def test_handover_tells_the_employees_and_the_receiver_once(world: World) -> None:
+    admin, [a, b, c, _] = await _setup(world)
+    one = await world.employee(primary=a, backup=b)
+    two = await world.employee(primary=a, backup=b)
+    left = await world.employee(primary=a, backup=b, status="DEACTIVATED")
+    assert (await admin.create("/admin/handovers", json=_body(a, c))).status_code == 201
+
+    notices = await _notices(world)
+    assert set(notices) == {one.id, two.id, c.id}  # người đã nghỉ và người cũ không được báo
+    for employee in (one, two):
+        assert notices[employee.id] == [(EMPLOYEE_NOTICE, "/employee/settings", "EMAIL_DIGEST")]
+    assert notices[c.id] == [(PSYCHOLOGIST_NOTICE, "/psychologist", "EMAIL_DIGEST")]
+    names = [person.full_name for person in (a, b, c, one, two, left)]
+    titles = {title for items in notices.values() for title, _, _ in items}
+    assert not any(name in title for name in names for title in titles)
+
+
+async def test_handover_tells_the_fallback_who_takes_the_other_role(world: World) -> None:
+    admin, [a, b, c, _] = await _setup(world)
+    employee = await world.employee(primary=a, backup=b)
+    body = _body(a, b, "PRIMARY", fallbackPsychologistId=str(c.id))
+    assert (await admin.create("/admin/handovers", json=body)).status_code == 201
+    # b lên làm chính (nâng quyền), c vào làm dự phòng.
+    assert set(await _notices(world)) == {employee.id, b.id, c.id}
+
+
+async def test_refused_handover_sends_nothing(world: World) -> None:
+    admin, [a, b, _, _] = await _setup(world)
+    await world.employee(primary=a, backup=b)
+    assert (await admin.create("/admin/handovers", json=_body(a, b))).status_code == 409
+    assert await _notices(world) == {}
 
 
 async def test_partial_handover_keeps_the_rest(world: World) -> None:

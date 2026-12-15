@@ -4,6 +4,7 @@ import { ClipboardList, History, RotateCcw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { DemoAiNotice } from '@/components/DemoNotice'
 import { FormError } from '@/components/FormAlert'
 import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
@@ -174,6 +175,7 @@ export function ChatPage() {
           </div>
 
           <p className="border-b px-4 py-2 text-sm text-sky-foreground">{AI_NOTICE}</p>
+          <DemoAiNotice />
 
           {missing ? (
             <div className="grid gap-3 p-4">
