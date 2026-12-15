@@ -46,6 +46,14 @@ class NewAccount:
 
 
 @dataclass(frozen=True, slots=True)
+class ImageConsent:
+    """Đồng thuận gửi ảnh khuôn mặt tới nhà cung cấp AI (Dear Little Me)."""
+
+    given_at: datetime
+    version: str
+
+
+@dataclass(frozen=True, slots=True)
 class AccountFilter:
     sort: str
     search: str | None = None

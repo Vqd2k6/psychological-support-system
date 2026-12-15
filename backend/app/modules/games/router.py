@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -9,10 +9,15 @@ from app.core.errors import error_responses
 from app.core.idempotency import IdempotencyHeader
 from app.core.pagination import PageQuery, page_envelope
 from app.core.schemas import Envelope, PageEnvelope
+from app.modules.games.dear_little_me import DearLittleMe, read_upload
 from app.modules.games.schemas import (
     AdminFortuneQuote,
     Certificate,
     CreateFortuneQuote,
+    DearLittleMeConsent,
+    DearLittleMeConsentRequest,
+    DearLittleMeQuota,
+    DearLittleMeResult,
     FlowerCreate,
     FortuneQuoteOut,
     FortuneQuoteQuery,
@@ -42,6 +47,14 @@ def _games(request: Request) -> GamesService:
 
 
 Games = Annotated[GamesService, Depends(_games)]
+
+
+def _dear_little_me(request: Request) -> DearLittleMe:
+    service: GamesService = request.app.state.games
+    return service.dear_little_me
+
+
+Dlm = Annotated[DearLittleMe, Depends(_dear_little_me)]
 
 
 @router.get(
@@ -316,3 +329,109 @@ async def report(
         return receipt
 
     return await idempotency.create(db, actor, body, action, status=lambda: 201 if created else 200)
+
+
+# ---- Dear Little Me ----
+
+DLM = "/games/dear-little-me"
+# Thân request được đọc thẳng (xem `read_upload`), nên khai báo tay cho OpenAPI.
+_UPLOAD: dict[str, Any] = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["image"],
+                    "properties": {"image": {"type": "string", "format": "binary"}},
+                }
+            }
+        },
+    }
+}
+
+
+@router.put(
+    f"{DLM}/consent",
+    tags=["Games"],
+    operation_id="putGamesDearLittleMeConsent",
+    responses=error_responses(400, 401, 403, 409, 422),
+)
+async def give_image_consent(
+    actor: Employee, db: DbSession, dlm: Dlm, body: DearLittleMeConsentRequest
+) -> Envelope[DearLittleMeConsent]:
+    return Envelope(data=await dlm.give_consent(db, actor.user_id, body.version))
+
+
+@router.delete(
+    f"{DLM}/consent",
+    tags=["Games"],
+    operation_id="deleteGamesDearLittleMeConsent",
+    status_code=204,
+    responses=error_responses(401, 403),
+)
+async def withdraw_image_consent(actor: Employee, db: DbSession, dlm: Dlm) -> None:
+    await dlm.withdraw_consent(db, actor.user_id)
+
+
+@router.get(
+    f"{DLM}/quota",
+    tags=["Games"],
+    operation_id="getGamesDearLittleMeQuota",
+    responses=error_responses(401, 403),
+)
+async def image_quota(actor: Employee, db: DbSession, dlm: Dlm) -> Envelope[DearLittleMeQuota]:
+    return Envelope(data=await dlm.quota(db, actor.user_id))
+
+
+@router.post(
+    f"{DLM}/images",
+    tags=["Games"],
+    operation_id="postGamesDearLittleMeImages",
+    status_code=201,
+    response_model=Envelope[DearLittleMeResult],
+    responses=error_responses(400, 401, 403, 409, 413, 422, 429, 503),
+    openapi_extra=_UPLOAD,
+)
+async def generate_image(
+    actor: Employee,
+    db: DbSession,
+    dlm: Dlm,
+    idempotency: IdempotencyHeader,
+    request: Request,
+) -> Response:
+    image = read_upload(await request.body(), request.headers.get("content-type"))
+    return await dlm.generate(db, actor, idempotency, image, request.is_disconnected)
+
+
+@router.get(
+    f"{DLM}/images/{{id}}",
+    tags=["Games"],
+    operation_id="getGamesDearLittleMeImagesById",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}},
+        **error_responses(401, 403, 404, 422),
+    },
+)
+async def download_image(
+    actor: Employee,
+    dlm: Dlm,
+    id: UUID,
+    exp: Annotated[int, Query()],
+    sig: Annotated[str, Query(max_length=128)],
+) -> Response:
+    image = await dlm.image(actor.user_id, id, exp, sig)
+    # `Cache-Control: no-store` do middleware gắn cho mọi phản hồi API.
+    return Response(image, media_type="image/png")
+
+
+@router.delete(
+    f"{DLM}/images/{{id}}",
+    tags=["Games"],
+    operation_id="deleteGamesDearLittleMeImagesById",
+    status_code=204,
+    responses=error_responses(401, 403, 422),
+)
+async def discard_image(actor: Employee, dlm: Dlm, id: UUID) -> None:
+    await dlm.discard(actor.user_id, id)

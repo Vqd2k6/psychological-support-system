@@ -15,7 +15,7 @@ from testcontainers.core.container import DockerContainer
 from app.container import Container, build_container
 from app.core.config import DEV_MASTER_KEY, AiBackend, AppEnv, Settings
 from app.main import create_app
-from app.modules.ai.public import FakeProvider
+from app.modules.ai.public import FakeImageProvider, FakeProvider
 from app.modules.configuration.public import seed_defaults
 from tests.support import ORIGIN, Database, FakeClock, World
 
@@ -114,6 +114,8 @@ async def world(
     clock.reset()
     if isinstance(container.ai, FakeProvider):
         container.ai.reset()
+    if isinstance(container.image_ai, FakeImageProvider):
+        container.image_ai.reset()
     await database.truncate()
     await container.session_redis.flushall()
     async with container.session_factory() as db:

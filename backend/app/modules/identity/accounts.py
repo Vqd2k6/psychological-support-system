@@ -20,6 +20,7 @@ from app.modules.identity.models import InviteCode, User
 from app.modules.identity.types import (
     Account,
     AccountFilter,
+    ImageConsent,
     IssuedInvitation,
     NewAccount,
     UserStatus,
@@ -46,6 +47,8 @@ _EDITABLE = frozenset(
         "primary_psychologist_id",
         "backup_psychologist_id",
         "is_absent",
+        "ai_image_consent_at",
+        "ai_image_consent_version",
     }
 )
 
@@ -93,6 +96,12 @@ class Accounts:
     ) -> Account | None:
         user = await repository.get(db, user_id, lock=lock)
         return to_account(user) if user else None
+
+    async def image_consent(self, db: AsyncSession, user_id: UUID) -> ImageConsent | None:
+        user = await repository.get(db, user_id)
+        if user is None or user.ai_image_consent_at is None or not user.ai_image_consent_version:
+            return None
+        return ImageConsent(user.ai_image_consent_at, user.ai_image_consent_version)
 
     async def find_many(
         self, db: AsyncSession, ids: Collection[UUID], *, lock: repository.Lock = None

@@ -72,3 +72,11 @@ Trả về JSON gồm:
 - "timeline": 3 đến 5 gạch đầu dòng ngắn, tiếng Việt, mô tả diễn biến theo lời kể của nhân viên
 - "safetyFlag": true nếu nhân viên có nhắc tới tự hại, tự tử, làm hại người khác hoặc đang bị đe dọa
 """
+
+# Lời dặn cho model ảnh. Không chứa thông tin gì về người dùng; ảnh là phần duy nhất của họ.
+CHILDHOOD_IMAGE_PROMPT = """\
+Redraw the person in this photo as they might have looked as a happy child of about six years \
+old. Keep their recognisable features: face shape, eyes, skin tone and hair colour. Style: a warm, \
+softly faded family photo from an old album, natural light, simple background. One child only, \
+head and shoulders, facing the camera. No text, no borders, no other people.
+"""

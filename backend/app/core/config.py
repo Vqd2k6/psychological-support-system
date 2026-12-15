@@ -14,6 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEV_MASTER_KEY = base64.b64encode(b"workwell-dev-master-key-32bytes!").decode()
 DEV_TOKEN_SECRET = "workwell-dev-token-hash-secret-do-not-use-in-production"  # noqa: S105
 DEV_STAT_SECRET = "workwell-dev-stat-hmac-secret-do-not-use-in-production"  # noqa: S105
+DEV_DLM_SECRET = "workwell-dev-dear-little-me-url-secret-not-for-production"  # noqa: S105
 DEV_DB_PASSWORD_MARK = "-dev-password"  # noqa: S105
 
 
@@ -76,6 +77,12 @@ class Settings(BaseSettings):
     llm_chat_model: str = "gemini-3.8-flash"
     llm_sos_model: str = "gemini-3.8-flash"
     llm_summary_model: str = "gemini-3.5-flash-lite"
+    # Model tạo ảnh của Dear Little Me. Để trống thì tắt tạo ảnh AI, chỉ còn tự tải 2 ảnh.
+    llm_image_model: str = ""
+    # Khóa ký URL tải ảnh kết quả (D29).
+    dlm_url_secret: SecretStr = SecretStr(DEV_DLM_SECRET)
+    # Không lưu thêm ảnh khi bộ nhớ Redis (dùng chung với phiên đăng nhập) sẽ vượt mức này.
+    dlm_redis_budget_mb: int = Field(default=8, ge=1)
     # Chỉ với `fake`: số giây AI giả chờ trước khi phân loại, để thử hỏng giữa lúc xác nhận SOS.
     fake_ai_delay: float = Field(default=0.0, ge=0)
     # Khóa băm giả danh cho thống kê ẩn danh (docs/08 mục 2.3).
@@ -103,6 +110,8 @@ class Settings(BaseSettings):
             raise ValueError("TOKEN_HASH_SECRET phải dài ít nhất 32 ký tự")
         if len(self.stat_hmac_secret.get_secret_value()) < 32:
             raise ValueError("STAT_HMAC_SECRET phải dài ít nhất 32 ký tự")
+        if len(self.dlm_url_secret.get_secret_value()) < 32:
+            raise ValueError("DLM_URL_SECRET phải dài ít nhất 32 ký tự")
         if self.app_env.deployed:
             self._validate_deployed()
         return self
@@ -115,6 +124,8 @@ class Settings(BaseSettings):
             problems.append("TOKEN_HASH_SECRET đang dùng giá trị mẫu")
         if self.stat_hmac_secret.get_secret_value() == DEV_STAT_SECRET:
             problems.append("STAT_HMAC_SECRET đang dùng giá trị mẫu")
+        if self.llm_image_model and self.dlm_url_secret.get_secret_value() == DEV_DLM_SECRET:
+            problems.append("DLM_URL_SECRET đang dùng giá trị mẫu")
         problems += self._ai_problems()
         production = self.app_env is AppEnv.PRODUCTION
         if production and not self.ai_zero_retention_verified and not self._trial_api_key():

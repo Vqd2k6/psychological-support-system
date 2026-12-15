@@ -178,3 +178,32 @@ class ReportReceipt(_Anonymous):
     target_type: ReportTarget
     target_id: UUID
     reported_at: UtcDatetime
+
+
+# ---- Dear Little Me ----
+
+
+class DearLittleMeConsentRequest(RequestModel):
+    version: Annotated[str, Field(min_length=1, max_length=32)]
+
+
+class DearLittleMeConsent(ResponseModel):
+    consented_at: UtcDatetime
+    version: str
+
+
+class DearLittleMeQuota(ResponseModel):
+    used: Count
+    limit: Count
+    remaining: Count
+    resets_at: UtcDatetime
+    consent_required: bool
+    consent_version: str
+    ai_enabled: bool
+
+
+class DearLittleMeResult(ResponseModel):
+    image_id: UUID
+    image_url: str
+    expires_at: UtcDatetime
+    remaining_quota: Count

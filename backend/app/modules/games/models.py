@@ -98,3 +98,15 @@ class ReportRestriction(Base):
     blocked_until: Mapped[datetime]
     reason_code: Mapped[str] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AiGenerationQuota(Base):
+    """Số lượt tạo ảnh AI của Dear Little Me mỗi người mỗi ngày (giờ Việt Nam)."""
+
+    __tablename__ = "ai_generation_quotas"
+    __table_args__ = (UniqueConstraint("user_id", "quota_date"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    quota_date: Mapped[date]
+    used_count: Mapped[int] = mapped_column(server_default="0", default=0)

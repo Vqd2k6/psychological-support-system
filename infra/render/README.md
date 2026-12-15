@@ -106,8 +106,27 @@ Mật khẩu được hỏi khi chạy và không lưu lại.
   - `429`: hết hạn mức của gói miễn phí. Đợi sang ngày hoặc phút sau, hoặc bật billing cho project của key.
   - `404`: sai tên model ở `LLM_CHAT_MODEL`, `LLM_SOS_MODEL` hoặc `LLM_SUMMARY_MODEL`.
   - `400` hoặc `403`: sai `GEMINI_API_KEY` hoặc key bị hạn chế.
+- **Dear Little Me báo "Dịch vụ tạo ảnh tạm thời bận":** xem log `workwell-api`.
+  - `dlm_generate_failed` với `error_type` `BudgetExceeded`: Redis đã gần đầy (xem mục bên dưới).
+  - `ai_call_failed`: như chat ở trên; `404` là sai tên model ở `LLM_IMAGE_MODEL`.
+  - Thử model ảnh: `python -m app.cli check-ai --image <tệp ảnh>` (tốn thêm một lượt). Chỉ dùng ảnh khuôn mặt tổng hợp.
 - **Trang báo "Đã có lỗi xảy ra" còn `/healthz` vẫn `ok`:** Nginx không nối được tới API. Trong Shell của `workwell-web`, chạy `wget -qO- "http://$API_HOSTPORT/healthz"`. API nghe cổng 8000; log khởi động của web in địa chỉ đang dùng ở dòng `API_HOSTPORT=...`.
 - **Mọi người bị giới hạn đăng nhập cùng lúc:** Nginx lấy địa chỉ khách từ header `True-Client-IP` do lớp Cloudflare trước Render ghi ([infra/nginx/proxy/render.conf](../nginx/proxy/render.conf)). Render không ghi trong tài liệu chính thức là header này luôn có. Nếu thiếu, mọi người dùng chung địa chỉ của proxy. Khi đó, báo lại kèm thời điểm để kiểm.
+
+## Dear Little Me (tạo ảnh lúc nhỏ)
+
+Giai đoạn thử dùng cùng khóa API của chat. Ảnh khuôn mặt đi tới gói miễn phí của Google, Google có thể lưu và xem. **Người test chỉ dùng ảnh khuôn mặt tổng hợp, không dùng ảnh thật**; giao diện cũng ghi rõ điều này khi `VITE_FREE_AI_NOTICE=1`.
+
+Bật tính năng trong env group `workwell-staging`:
+
+1. Đặt `LLM_IMAGE_MODEL` là tên một model Gemini tạo được ảnh. Để trống thì giao diện chỉ còn chế độ tự tải 2 ảnh.
+2. Kiểm `DLM_URL_SECRET` đã có giá trị dài ít nhất 32 ký tự (blueprint tự tạo; nếu không thấy, đặt bằng `openssl rand -hex 32`). Thiếu thì API không khởi động khi đã có `LLM_IMAGE_MODEL`.
+3. Deploy lại `workwell-api`, rồi trong Shell chạy `python -m app.cli check-ai --image <ảnh tổng hợp>`. Ảnh kết quả được lưu cạnh tệp gốc.
+
+**Redis:** ảnh kết quả (đã mã hóa, khoảng 1 đến 2 MB mỗi ảnh) nằm trong Redis tối đa 15 phút, hoặc tới khi người dùng tải bưu thiếp. Redis gói miễn phí chỉ có 25 MB, dùng chung với phiên đăng nhập và hàng đợi gửi thư, chính sách `noeviction`: Redis đầy thì **đăng nhập hỏng**. Vì vậy API không lưu thêm ảnh khi tổng bộ nhớ Redis sẽ vượt `DLM_REDIS_BUDGET_MB` (mặc định 8); người dùng nhận "Dịch vụ tạo ảnh tạm thời bận" và không mất lượt.
+
+- Nhiều người thử cùng lúc thì nên nâng `workwell-redis` lên gói trả phí (từ 256 MB) rồi tăng `DLM_REDIS_BUDGET_MB`.
+- Có thể rút thời gian giữ ảnh: Quản trị đặt `dear_little_me_image_ttl_seconds` là 300 ở trang Cấu hình.
 
 ## Đổi sang Vertex sau này
 
@@ -116,7 +135,7 @@ Code không đổi, chỉ đổi biến trong env group `workwell-staging` (và 
 1. Trong Google Cloud project đã bật billing và Vertex AI (Agent Platform) API, tạo service account chỉ có vai trò **Vertex AI User** (`roles/aiplatform.user`, giao diện mới ghi "Agent Platform User") và tải khóa JSON.
 2. Thêm Secret File `gcp-vertex.json` với nội dung khóa đó.
 3. Đặt `AI_BACKEND=vertex`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION=asia-southeast1`, `GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/gcp-vertex.json`.
-4. Xóa `ALLOW_GEMINI_API_KEY`, `GEMINI_API_KEY`, `LLM_CHAT_MODEL`. Còn `GEMINI_API_KEY` thì ứng dụng không khởi động. Xóa cả `VITE_FREE_AI_NOTICE` ở `workwell-web` rồi deploy lại web, để hết câu báo gói miễn phí.
+4. Xóa `ALLOW_GEMINI_API_KEY`, `GEMINI_API_KEY`, `LLM_CHAT_MODEL`; xem lại `LLM_IMAGE_MODEL` có trên Vertex ở vùng đã chọn. Còn `GEMINI_API_KEY` thì ứng dụng không khởi động. Xóa cả `VITE_FREE_AI_NOTICE` ở `workwell-web` rồi deploy lại web, để hết câu báo gói miễn phí.
 5. Deploy lại, rồi chạy `python -m app.cli check-ai`. Container chạy bằng user 10001: nếu không đọc được Secret File thì báo lại.
 
 ## Thử trên máy trước khi triển khai

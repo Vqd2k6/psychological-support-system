@@ -8,24 +8,27 @@ import os
 import subprocess
 import sys
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Annotated
 
 import typer
 from pydantic import TypeAdapter, ValidationError
 
 from app.container import Container, build_container
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.db_roles import RolePasswords, bootstrap_roles
+from app.core.errors import AppError
 from app.core.logging import configure_logging
 from app.core.schemas import Email
 from app.modules.ai.public import (
     AiError,
     AnonymizedMessage,
     LLMProvider,
+    build_image_provider,
     build_provider,
 )
 from app.modules.configuration.public import seed_defaults
-from app.modules.games.public import seed_fortune_quotes
+from app.modules.games.public import image_type, seed_fortune_quotes, shrink
 from app.modules.notifications.public import SmtpMailer, dispatch_outbox
 from app.modules.safety.public import seed_keywords
 from app.modules.workforce.public import AdminExistsError, bootstrap_admin
@@ -95,6 +98,25 @@ def seed() -> None:
     typer.echo("Đã nạp dữ liệu khởi tạo.")
 
 
+async def probe_image(settings: Settings, data: bytes) -> tuple[str | None, bytes | None]:
+    """Gửi ảnh cho model ảnh một lần. Trả (tên lỗi, ảnh kết quả); tên lỗi `None` là đạt."""
+    provider = build_image_provider(settings)
+    if provider is None:
+        return "TatTinhNang (chưa đặt LLM_IMAGE_MODEL)", None
+    try:
+        mime = image_type(data)
+    except AppError:
+        return "SaiLoaiAnh (chỉ nhận PNG, JPEG, WebP tối đa 10 MB)", None
+    try:
+        result = await provider.generate_childhood(data, mime)
+    except AiError as exc:
+        return type(exc).__name__, None
+    try:
+        return None, shrink(result)
+    except OSError:
+        return "AnhKetQuaHong", None
+
+
 async def probe_ai(ai: LLMProvider) -> dict[str, str | None]:
     """Gọi mỗi việc AI một lần bằng câu giả. Giá trị là tên lỗi, `None` là đạt."""
     history = [AnonymizedMessage("user", "Tuần này mình nhiều việc nên hơi mệt.")]
@@ -120,15 +142,33 @@ async def probe_ai(ai: LLMProvider) -> dict[str, str | None]:
 
 
 @cli.command("check-ai")
-def check_ai() -> None:
-    """Thử khóa và model AI đang cấu hình: tốn ba lượt gọi, không in khóa."""
+def check_ai(
+    image: Annotated[
+        Path | None,
+        typer.Option(
+            help="Thử thêm model ảnh (LLM_IMAGE_MODEL) bằng tệp ảnh này. Chỉ dùng ảnh khuôn mặt "
+            "tổng hợp, không dùng ảnh người thật.",
+            exists=True,
+            dir_okay=False,
+        ),
+    ] = None,
+) -> None:
+    """Thử khóa và model AI đang cấu hình: tốn ba lượt gọi (bốn với --image), không in khóa."""
     settings = get_settings()
     configure_logging(settings.log_level)
     typer.echo(
         f"AI_BACKEND={settings.ai_backend} chat={settings.llm_chat_model} "
-        f"sos={settings.llm_sos_model} tom-tat={settings.llm_summary_model}"
+        f"sos={settings.llm_sos_model} tom-tat={settings.llm_summary_model} "
+        f"anh={settings.llm_image_model or '(tắt)'}"
     )
     results = asyncio.run(probe_ai(build_provider(settings)))
+    if image is not None:
+        error, picture = asyncio.run(probe_image(settings, image.read_bytes()))
+        results["tao-anh"] = error
+        if picture is not None:
+            output = image.with_name(f"{image.stem}-luc-nho.png")
+            output.write_bytes(picture)
+            typer.echo(f"Đã lưu ảnh kết quả: {output}")
     for name, error in results.items():
         typer.echo(f"{name}: {'đạt' if error is None else 'LỖI ' + error}")
     if any(results.values()):

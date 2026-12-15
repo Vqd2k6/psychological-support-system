@@ -14,6 +14,7 @@ from app.modules.identity.sessions import SessionStore, idle_seconds
 from app.modules.identity.types import (
     Account,
     AccountFilter,
+    ImageConsent,
     IssuedInvitation,
     NewAccount,
     UserStatus,
@@ -32,6 +33,7 @@ __all__ = [
     "Accounts",
     "AuthService",
     "DepartmentRef",
+    "ImageConsent",
     "Invitation",
     "IssuedInvitation",
     "LoginLockout",
