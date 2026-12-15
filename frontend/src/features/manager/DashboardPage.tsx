@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import { FormField, SelectField } from '@/components/FormField'
 import { PageTitle } from '@/components/PageTitle'
 import { Panel } from '@/components/Panel'
+import { Button } from '@/components/ui/button'
 import { ISSUE_LABEL, PROGRESS_LABEL, SEVERITY_LABEL } from '@/features/psychologist/labels'
 import { errorMessage } from '@/lib/api/errors'
 import { addDays, formatDate, monthRange, quarterRange, vnToday, weekRange } from '@/lib/format'
@@ -11,8 +12,25 @@ import { addDays, formatDate, monthRange, quarterRange, vnToday, weekRange } fro
 import { BarList } from './charts'
 import { ExportDialog } from './ExportDialog'
 import { formatChange, formatCount, formatPercent } from './numbers'
-import { PERIOD_LABEL, parseScope, periodsFor, rangeFor, readFilters, scopeValue, writeFilters } from './filters'
-import { overviewQuery, scopesQuery, type Filters, type MaskedCount, type Overview, type ScopeOptions } from './queries'
+import {
+  PERIOD_LABEL,
+  RESTRICTED_NOTICE,
+  parseScope,
+  periodsFor,
+  rangeFor,
+  readFilters,
+  scopeValue,
+  writeFilters,
+} from './filters'
+import {
+  overviewQuery,
+  scopesQuery,
+  type Filters,
+  type Overview,
+  type ScopeOptions,
+  type SensitiveMaskedCount,
+} from './queries'
+import { TrendPanel } from './TrendCharts'
 
 function label<T extends string>(labels: Record<T, string>) {
   return (code: string) => (code in labels ? labels[code as T] : code)
@@ -123,7 +141,7 @@ function FilterBar({
   )
 }
 
-function Kpi({ title, value, notes }: { title: string; value: MaskedCount; notes: (string | null)[] }) {
+function Kpi({ title, value, notes }: { title: string; value: SensitiveMaskedCount; notes: (string | null)[] }) {
   return (
     <li className="grid content-start gap-1 rounded-xl border bg-card p-4">
       <span className="text-sm text-muted-foreground">{title}</span>
@@ -156,35 +174,55 @@ function Kpis({ overview }: { overview: Overview }) {
         value={summary.totalAiSessions}
         notes={[formatChange(comparison?.totalAiSessionsChangePercent)]}
       />
-      <Kpi
-        title="Lượt chủ động gửi Tâm lý viên"
-        value={summary.submittedChatSessions}
-        notes={[`${formatCount(summary.uniqueSubmitters)} người gửi`, submitRate ? `Tỉ lệ gửi ${submitRate}` : null]}
-      />
-      <Kpi title="Ca SOS được xác nhận" value={summary.confirmedSosSessions} notes={[]} />
-      <Kpi title="Bài tự đánh giá" value={summary.structuredAssessments} notes={[]} />
-      <Kpi title="Kế hoạch hỗ trợ đang chạy" value={summary.activePlans} notes={[]} />
+      {overview.sensitiveRestricted ? null : (
+        <>
+          <Kpi
+            title="Lượt chủ động gửi Tâm lý viên"
+            value={summary.submittedChatSessions}
+            notes={[
+              `${formatCount(summary.uniqueSubmitters)} người gửi`,
+              submitRate ? `Tỉ lệ gửi ${submitRate}` : null,
+            ]}
+          />
+          <Kpi title="Ca SOS được xác nhận" value={summary.confirmedSosSessions} notes={[]} />
+          <Kpi title="Bài tự đánh giá" value={summary.structuredAssessments} notes={[]} />
+          <Kpi title="Kế hoạch hỗ trợ đang chạy" value={summary.activePlans} notes={[]} />
+        </>
+      )}
     </ul>
   )
 }
 
-function Overview({ overview }: { overview: Overview }) {
+function Overview({ overview, filters, onMonth }: { overview: Overview; filters: Filters; onMonth: () => void }) {
   return (
     <>
       <Kpis overview={overview} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Nhóm vấn đề">
-          <BarList cells={overview.issueCategoryDistribution} label={label(ISSUE_LABEL)} sorted />
+      {overview.sensitiveRestricted ? (
+        <Panel title="Số liệu hỗ trợ tâm lý">
+          <p>{RESTRICTED_NOTICE}</p>
+          <p className="text-sm text-muted-foreground">
+            Kỳ tuần và khoảng ngày tùy chọn chồng lên nhau, nên lấy hai kỳ trừ nhau có thể chỉ ra một người.
+          </p>
+          <Button variant="outline" className="justify-self-start" onClick={onMonth}>
+            Xem theo tháng
+          </Button>
         </Panel>
-        <div className="grid content-start gap-4">
-          <Panel title="Mức độ hỗ trợ (phiếu mới nhất mỗi hồ sơ)">
-            <BarList cells={overview.severityDistributionLatestPerCase} label={label(SEVERITY_LABEL)} />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel title="Nhóm vấn đề">
+            <BarList cells={overview.issueCategoryDistribution} label={label(ISSUE_LABEL)} sorted />
           </Panel>
-          <Panel title="Tiến triển (phiếu mới nhất mỗi hồ sơ)">
-            <BarList cells={overview.progressDistributionLatestPerCase} label={label(PROGRESS_LABEL)} />
-          </Panel>
+          <div className="grid content-start gap-4">
+            <Panel title="Mức độ hỗ trợ (phiếu mới nhất mỗi hồ sơ)">
+              <BarList cells={overview.severityDistributionLatestPerCase} label={label(SEVERITY_LABEL)} />
+            </Panel>
+            <Panel title="Tiến triển (phiếu mới nhất mỗi hồ sơ)">
+              <BarList cells={overview.progressDistributionLatestPerCase} label={label(PROGRESS_LABEL)} />
+            </Panel>
+          </div>
         </div>
-      </div>
+      )}
+      <TrendPanel filters={filters} />
       <Panel title="Thư giãn & Trò chơi">
         <dl className="grid grid-cols-2 gap-3">
           <div>
@@ -245,7 +283,13 @@ export function ManagerDashboardPage() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PageTitle>Dashboard ẩn danh</PageTitle>
-        {overview.data ? <ExportDialog filters={filters} summary={summary} /> : null}
+        {overview.data ? (
+          <ExportDialog
+            filters={filters}
+            summary={summary}
+            restricted={overview.data.sensitiveRestricted ? RESTRICTED_NOTICE : null}
+          />
+        ) : null}
       </div>
       <FilterBar
         options={scopes.data}
@@ -261,7 +305,15 @@ export function ManagerDashboardPage() {
           <p className="text-muted-foreground" aria-live="polite">
             {summary}
           </p>
-          <Overview overview={overview.data} />
+          <Overview
+            overview={overview.data}
+            filters={filters}
+            onMonth={() =>
+              setParams(writeFilters({ ...filters, periodType: 'MONTH', ...rangeFor('MONTH', filters.from) }), {
+                replace: true,
+              })
+            }
+          />
         </>
       ) : (
         <p role="status" className="text-muted-foreground">

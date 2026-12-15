@@ -37,7 +37,9 @@ from app.modules.care.schemas import (
     ProgressQuery,
     PsychologistDashboard,
     PsychologistErasureRequest,
+    PsychologistSubmissionItem,
     SubmissionDetail,
+    SubmissionQuery,
     SubmissionRead,
 )
 from app.modules.care.service import CareService
@@ -84,6 +86,18 @@ async def list_cases(
     actor: Psychologist, db: DbSession, care: Care, query: Annotated[CaseQuery, Query()]
 ) -> PageEnvelope[CaseSummary]:
     page = await care.list_cases(db, actor.user_id, query)
+    return page_envelope(page.items, page.total, query)
+
+
+@router.get(
+    "/submissions",
+    operation_id="getPsychologistSubmissions",
+    responses=error_responses(401, 403, 422),
+)
+async def list_submissions(
+    actor: Psychologist, db: DbSession, care: Care, query: Annotated[SubmissionQuery, Query()]
+) -> PageEnvelope[PsychologistSubmissionItem]:
+    page = await care.list_submissions(db, actor.user_id, query)
     return page_envelope(page.items, page.total, query)
 
 

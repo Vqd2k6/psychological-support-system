@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import Role
@@ -24,6 +25,12 @@ from app.modules.identity.types import (
     UserStatus,
 )
 from app.modules.notifications.public import EmailQueue, EmailTemplate
+
+
+def active_user_ids() -> Select[tuple[UUID]]:
+    """Truy vấn con: id tài khoản đang hoạt động, để module khác lọc mà không đọc bảng `users`."""
+    return select(User.id).where(User.status == UserStatus.ACTIVE)
+
 
 INVITE_TTL = timedelta(hours=72)
 INVITE_PURPOSE = "invite"

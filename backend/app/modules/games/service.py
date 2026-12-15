@@ -12,6 +12,7 @@ from app.core.pagination import Page, PageQuery
 from app.modules.analytics.public import Analytics, StatEventType
 from app.modules.audit.public import AuditAction, record
 from app.modules.games import repository
+from app.modules.games.garden import Garden, wipe_garden
 from app.modules.games.models import FortuneQuote
 from app.modules.games.quotes import DEFAULT_QUOTES
 from app.modules.games.schemas import (
@@ -34,6 +35,7 @@ class GamesService:
         self._accounts = accounts
         self._analytics = analytics
         self._clock = clock
+        self.garden = Garden(clock)
 
     def _today(self) -> date:
         return self._clock.now().astimezone(_TIMEZONE).date()
@@ -150,6 +152,7 @@ class GamesService:
 async def wipe_user(db: AsyncSession, user_id: UUID) -> None:
     """Xóa dữ liệu thư giãn và trò chơi của người đã nghỉ việc (D13, D25)."""
     await repository.delete_certificates(db, user_id)
+    await wipe_garden(db, user_id)
 
 
 async def seed_fortune_quotes(db: AsyncSession) -> None:

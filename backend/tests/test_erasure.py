@@ -101,16 +101,31 @@ async def test_purge_after_the_retention_period(scene: CareScene) -> None:
     assert await purge(world) == 0
 
 
-async def test_purge_also_removes_relax_certificates(scene: CareScene) -> None:
+async def test_purge_also_removes_relax_and_garden_data(scene: CareScene) -> None:
     world = scene.world
     created = await scene.worker.create("/relax/certificates", json={"activityType": "BREATH"})
     assert created.status_code == 201, created.text
+    other = await world.employee()
+    colleague = await world.login_as(other)
+    flower = await colleague.create(
+        "/games/secret-garden/flowers", json={"flowerType": "DAISY", "content": "Chào cả nhà."}
+    )
+    flower_id = flower.json()["data"]["id"]
+    planted = await scene.worker.create(
+        "/games/secret-garden/flowers", json={"flowerType": "TULIP", "content": "Mình ổn."}
+    )
+    assert planted.status_code == 201, planted.text
+    await scene.worker.put(f"/games/secret-garden/flowers/{flower_id}/heart")
     await deactivate(await admin_client(world), scene.employee)
 
     world.clock.advance(days=400)
     await purge(world)
 
     assert await world.database.value("SELECT count(*) FROM relax_certificates") == 0
+    rows = await world.database.run("SELECT author_id, heart_count FROM secret_garden_flowers")
+    # Chỉ còn hoa của đồng nghiệp, và tim của người đã xóa không còn được đếm.
+    assert [(r["author_id"], r["heart_count"]) for r in rows] == [(other.id, 0)]
+    assert await world.database.value("SELECT count(*) FROM secret_garden_hearts") == 0
 
 
 async def test_purge_waits_for_open_sos_and_keeps_its_record(scene: CareScene) -> None:

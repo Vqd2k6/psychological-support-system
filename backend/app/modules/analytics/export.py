@@ -12,7 +12,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from app.modules.analytics.schemas import DashboardCell, DashboardOverview
+from app.modules.analytics.schemas import SENSITIVE_SUMMARY, DashboardCell, DashboardOverview
 
 # Font có dấu tiếng Việt (giấy phép trong thư mục fonts/).
 _FONT = "DejaVuSans"
@@ -51,6 +51,11 @@ _CODE_LABELS = {
     "NEEDS_FOLLOWUP": "Cần theo dõi thêm",
 }
 
+RESTRICTED_NOTICE = (
+    "Số liệu về hỗ trợ tâm lý chỉ xem theo Tháng hoặc Quý để bảo vệ riêng tư, "
+    "nên tệp này không có các số đó."
+)
+
 Row = tuple[str, str, str]
 
 
@@ -62,7 +67,9 @@ def rows_of(data: DashboardOverview) -> list[Row]:
     """(nhóm, chỉ số, giá trị) — một nguồn cho cả CSV và PDF."""
     rows: list[Row] = [("Tổng quan", "Nhân viên đang làm việc", _text(data.scope.active_employees))]
     rows += [
-        ("Tổng quan", label, _text(getattr(data.summary, name))) for name, label in _SUMMARY_LABELS
+        ("Tổng quan", label, _text(getattr(data.summary, name)))
+        for name, label in _SUMMARY_LABELS
+        if not (data.sensitive_restricted and name in SENSITIVE_SUMMARY)
     ]
     series: tuple[tuple[str, list[DashboardCell]], ...] = (
         ("Nhóm vấn đề", data.issue_category_distribution),
@@ -83,11 +90,14 @@ def rows_of(data: DashboardOverview) -> list[Row]:
 
 def _header(data: DashboardOverview) -> list[str]:
     period = data.period
-    return [
+    lines = [
         f"Phạm vi: {data.scope.name}",
         f"Kỳ: {period.from_:%d/%m/%Y} - {period.to:%d/%m/%Y}",
         f"Ô dưới {data.k_threshold} người được ẩn để bảo vệ quyền riêng tư.",
     ]
+    if data.sensitive_restricted:
+        lines.append(RESTRICTED_NOTICE)
+    return lines
 
 
 def _safe(cell: str) -> str:

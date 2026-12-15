@@ -3,7 +3,7 @@ viên."""
 
 from datetime import date
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Final, Literal
 from uuid import UUID
 
 from pydantic import Field
@@ -17,6 +17,15 @@ from app.modules.organization.public import ScopeType
 
 MaskedCount = Annotated[int, Field(ge=0)] | Literal["<5", "Ẩn bảo mật"]
 Percent = Annotated[float, Field(ge=0, le=100)] | None
+# Số liệu về hỗ trợ tâm lý: phạm vi Công ty, kỳ Tuần và Tùy chọn trả null (NFR-SEC-04).
+SENSITIVE_SUMMARY: Final = (
+    "submitted_chat_sessions",
+    "confirmed_sos_sessions",
+    "structured_assessments",
+    "unique_submitters",
+    "submission_rate_percent",
+    "active_plans",
+)
 
 
 class ExportFormat(StrEnum):
@@ -80,12 +89,12 @@ class DashboardSummary(ResponseModel):
     unique_ai_employees: MaskedCount
     ai_adoption_rate_percent: Percent
     total_ai_sessions: MaskedCount
-    submitted_chat_sessions: MaskedCount
-    confirmed_sos_sessions: MaskedCount
-    structured_assessments: MaskedCount
-    unique_submitters: MaskedCount
+    submitted_chat_sessions: MaskedCount | None
+    confirmed_sos_sessions: MaskedCount | None
+    structured_assessments: MaskedCount | None
+    unique_submitters: MaskedCount | None
     submission_rate_percent: Annotated[float, Field(ge=0)] | None
-    active_plans: MaskedCount
+    active_plans: MaskedCount | None
 
 
 class Wellness(ResponseModel):
@@ -104,6 +113,7 @@ class DashboardOverview(ResponseModel):
     scope: ScopeInfo
     period: PeriodInfo
     k_threshold: Annotated[int, Field(ge=5)]
+    sensitive_restricted: bool
     summary: DashboardSummary
     issue_category_distribution: list[DashboardCell]
     severity_distribution_latest_per_case: list[DashboardCell]

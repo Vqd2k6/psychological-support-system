@@ -12,6 +12,8 @@ import {
   SOS,
   sosDetail,
   sosSummary,
+  SUB,
+  submissionItem,
 } from '@/test/fixtures/psychologist'
 
 function routes(extra: Parameters<typeof mockApi>[0] = {}): Parameters<typeof mockApi>[0] {
@@ -105,6 +107,46 @@ describe('Bảng điều khiển Tâm lý viên', () => {
     expect(within(link).queryByText(/bài chờ đọc/)).not.toBeInTheDocument()
     expect(within(link).queryByText('Đang thực hiện')).not.toBeInTheDocument()
     expect(within(link).queryByText(/Rà soát ngày/)).not.toBeInTheDocument()
+  })
+
+  it('tab Báo cáo & Phiên chat: nhãn SOS, chưa đọc, lọc theo trạng thái và mở đúng bài', async () => {
+    const { calls } = mockApi(
+      routes({
+        'GET /psychologist/submissions': () =>
+          page([
+            submissionItem({ sos: { escalationId: SOS, state: 'SENT_PRIMARY', outcome: null } }),
+            submissionItem({
+              id: '00000000-0000-4000-8000-00000000d002',
+              kind: 'ASSESSMENT',
+              title: null,
+              reviewedAt: '2026-12-14T03:00:00Z',
+              employee: null,
+            }),
+          ]),
+      }),
+    )
+    const { user } = renderRoute('/psychologist')
+    await screen.findByRole('link', { name: /Lê Minh/ })
+
+    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent)
+    expect(tabs.slice(0, 3)).toEqual(['Hồ sơ đang mở', 'Báo cáo & Phiên chat', 'Kế hoạch hỗ trợ'])
+    await user.click(screen.getByRole('tab', { name: 'Báo cáo & Phiên chat' }))
+
+    const sos = await screen.findByRole('link', { name: /Phiên chat: Áp lực deadline/ })
+    expect(sos).toHaveAttribute('href', `/psychologist/cases/${CASE}/submissions/${SUB}`)
+    expect(within(sos).getByText('SOS')).toBeInTheDocument()
+    expect(within(sos).getByText('Chưa đọc')).toBeInTheDocument()
+    const read = screen.getByRole('link', { name: /Bài tự đánh giá/ })
+    expect(within(read).getByText('Định danh đã được xóa')).toBeInTheDocument()
+    expect(within(read).getByText('Đã đọc')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Chờ đọc' }))
+    await waitFor(() =>
+      expect(calls.some((call) => new URL(call.url).searchParams.get('status') === 'PENDING')).toBe(true),
+    )
+    expect(screen.getByRole('button', { name: 'Chờ đọc' })).toHaveAttribute('aria-pressed', 'true')
+    const first = calls.find((call) => call.url.includes('/psychologist/submissions'))
+    expect(new URL(first?.url ?? '').searchParams.has('status')).toBe(false)
   })
 
   it('mỗi tab hồ sơ gọi đúng tham số, tìm kiếm gửi q', async () => {

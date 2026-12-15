@@ -484,6 +484,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/psychologist/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tab Báo cáo & Phiên chat — mọi bài gửi trong hồ sơ mình phụ trách chính
+         * @description Gộp phiên chat đã gửi (thường và SOS) và bài tự đánh giá của mọi hồ sơ đang mở, đã lưu trữ hoặc đóng băng mà người xem là Tâm lý viên chính. Bài đã thu hồi không có.
+         *     Thứ tự: có SOS và chưa đọc, rồi chờ đọc, rồi đã đọc; trong mỗi nhóm mới nhất trước (FR-PSY-01). Không trả nội dung bài: mở bài bằng `/psychologist/cases/{caseId}/submissions/{subId}`.
+         *     Tâm lý viên dự phòng nhận danh sách rỗng; ca được định tuyến xem qua `/psychologist/sos-escalations`.
+         */
+        get: operations["getPsychologistSubmissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/psychologist/cases/{caseId}": {
         parameters: {
             query?: never;
@@ -850,6 +872,7 @@ export interface paths {
          * @description Phạm vi phải nằm trong `manager_scopes` của người xem; COMPANY chỉ khi được gán COMPANY (D34). Phạm vi ngoài quyền và phạm vi không tồn tại trả cùng một 403.
          *     Không có tham số hay chiều phân tích theo Tâm lý viên. Mỗi truy vấn ghi Audit Log để phát hiện quét liên tục.
          *     Đường xu hướng: client gọi lại endpoint này cho từng kỳ lịch; quyết định ẩn ô được lưu theo khóa (phạm vi, kỳ, mã) nên kết quả nhất quán giữa kỳ quý và các tháng của nó (docs/08 mục 4.1).
+         *     Phạm vi COMPANY với kỳ WEEK hoặc CUSTOM chỉ trả số sử dụng (`sensitiveRestricted = true`), vì các kỳ này chồng lấn nhau và trừ hai kỳ có thể lộ một người.
          */
         get: operations["getManagerDashboardOverview"];
         put?: never;
@@ -1687,8 +1710,9 @@ export interface paths {
         put?: never;
         /**
          * Báo cáo một bông hoa hoặc lời đáp
-         * @description Mục bị báo cáo ẩn ngay với người báo cáo. Đủ số báo cáo cấu hình (mặc định 3 người khác nhau)
-         *     thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được.
+         * @description Mục bị báo cáo ẩn ngay với người báo cáo. Bông hoa đủ số báo cáo cấu hình (mặc định 3 người
+         *     khác nhau) thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được,
+         *     và một báo cáo là lời đáp chuyển `AUTO_HIDDEN`; người gửi thấy nhãn bị ẩn trong hộp thư (D48).
          *     Vượt ngưỡng lạm dụng (D24) thì báo cáo đó vẫn được tính, từ lượt sau bị khóa.
          */
         post: operations["postGamesSecretGardenReports"];
@@ -2019,6 +2043,18 @@ export interface components {
             /** Format: date-time */
             reviewedAt: string | null;
             sos: components["schemas"]["SubmissionSos"] | null;
+        };
+        /** @description Một dòng của tab Báo cáo & Phiên chat (FR-PSY-01): bài gửi kèm hồ sơ và nhân viên, không có nội dung bài */
+        PsychologistSubmissionItem: components["schemas"]["SubmissionSummary"] & {
+            caseId: components["schemas"]["Uuid"];
+            /** @example WW-CASE-2026-0001 */
+            caseCode: string;
+            /** @description null khi định danh đã bị xóa */
+            employee: components["schemas"]["CaseEmployee"] | null;
+        };
+        PsychologistSubmissionListResponse: {
+            data: components["schemas"]["PsychologistSubmissionItem"][];
+            meta: components["schemas"]["PageMeta"];
         };
         SubmissionDetail: components["schemas"]["SubmissionSummary"] & {
             /** @description Toàn bộ phiên chat theo thứ tự thời gian; rỗng với bài tự đánh giá */
@@ -2478,6 +2514,8 @@ export interface components {
         };
         /** @description Số nguyên; hoặc `<5` (ô dưới ngưỡng k), hoặc `Ẩn bảo mật` (ẩn bù: giá trị thật có thể từ k trở lên) */
         MaskedCount: number | ("<5" | "Ẩn bảo mật");
+        /** @description Như MaskedCount; null khi sensitiveRestricted = true (phạm vi COMPANY, kỳ WEEK hoặc CUSTOM) */
+        SensitiveMaskedCount: number | ("<5" | "Ẩn bảo mật") | null;
         DashboardCell: {
             /** @description Mã nhóm vấn đề, mức độ hoặc trạng thái tiến triển */
             code: string;
@@ -2493,19 +2531,19 @@ export interface components {
         DashboardPeriodType: "WEEK" | "MONTH" | "QUARTER" | "CUSTOM";
         /** @enum {string} */
         DashboardScopeType: "COMPANY" | "GROUP" | "DEPARTMENT";
-        /** @description Mọi số đếm áp ngưỡng k; tỷ lệ là null khi tử số hoặc mẫu số bị ẩn */
+        /** @description Mọi số đếm áp ngưỡng k; tỷ lệ là null khi tử số hoặc mẫu số bị ẩn. Khi sensitiveRestricted = true, các số về hỗ trợ tâm lý (phiên gửi, ca SOS, tự đánh giá, người gửi, tỷ lệ chuyển gửi, kế hoạch) là null */
         DashboardSummary: {
             uniqueAiEmployees: components["schemas"]["MaskedCount"];
             aiAdoptionRatePercent: number | null;
             totalAiSessions: components["schemas"]["MaskedCount"];
-            submittedChatSessions: components["schemas"]["MaskedCount"];
-            confirmedSosSessions: components["schemas"]["MaskedCount"];
-            structuredAssessments: components["schemas"]["MaskedCount"];
-            uniqueSubmitters: components["schemas"]["MaskedCount"];
+            submittedChatSessions: components["schemas"]["SensitiveMaskedCount"];
+            confirmedSosSessions: components["schemas"]["SensitiveMaskedCount"];
+            structuredAssessments: components["schemas"]["SensitiveMaskedCount"];
+            uniqueSubmitters: components["schemas"]["SensitiveMaskedCount"];
             /** @description (Phiên gửi chủ động + Ca SOS xác nhận) / Tổng phiên chat AI (D20) */
             submissionRatePercent: number | null;
             /** @description Số kế hoạch được lập lần đầu trong kỳ */
-            activePlans: components["schemas"]["MaskedCount"];
+            activePlans: components["schemas"]["SensitiveMaskedCount"];
         };
         DashboardOverview: {
             scope: {
@@ -2523,12 +2561,14 @@ export interface components {
                 to: string;
             };
             kThreshold: number;
+            /** @description true ở phạm vi COMPANY với kỳ WEEK hoặc CUSTOM: các kỳ này chồng lấn nhau được, nên chỉ trả số sử dụng; số liệu về hỗ trợ tâm lý là null và ba dãy phân bổ rỗng. Xem theo MONTH hoặc QUARTER để có đủ (NFR-SEC-04) */
+            sensitiveRestricted: boolean;
             summary: components["schemas"]["DashboardSummary"];
-            /** @description 9 nhóm vấn đề, đếm theo hồ sơ có gắn nhãn trong kỳ (theo phiếu mới nhất trong kỳ của mỗi hồ sơ) */
+            /** @description 9 nhóm vấn đề, đếm theo hồ sơ có gắn nhãn trong kỳ (theo phiếu mới nhất trong kỳ của mỗi hồ sơ); rỗng khi sensitiveRestricted */
             issueCategoryDistribution: components["schemas"]["DashboardCell"][];
-            /** @description 5 mức độ, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20) */
+            /** @description 5 mức độ, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20); rỗng khi sensitiveRestricted */
             severityDistributionLatestPerCase: components["schemas"]["DashboardCell"][];
-            /** @description 5 trạng thái tiến triển, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20) */
+            /** @description 5 trạng thái tiến triển, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20); rỗng khi sensitiveRestricted */
             progressDistributionLatestPerCase: components["schemas"]["DashboardCell"][];
             /** @description Thẻ phụ, tách hẳn khỏi chỉ số tâm lý */
             wellness: {
@@ -4227,6 +4267,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getPsychologistSubmissions: {
+        parameters: {
+            query?: {
+                /** @description PENDING: chờ đọc; READ: đã đọc; bỏ trống: tất cả */
+                status?: "PENDING" | "READ";
+                page?: components["parameters"]["Page"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách bài gửi */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PsychologistSubmissionListResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

@@ -3,8 +3,9 @@ import type { MaskedCount } from './queries'
 const number = new Intl.NumberFormat('vi-VN')
 const percent = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 
-/** Số đã che (`"<5"`, `"Ẩn bảo mật"`) giữ nguyên chữ; số thật định dạng kiểu Việt Nam. */
-export function formatCount(value: MaskedCount): string {
+/** Số đã che (`"<5"`, `"Ẩn bảo mật"`) giữ nguyên chữ; số thật định dạng kiểu Việt Nam; không có số thì "—". */
+export function formatCount(value: MaskedCount | null): string {
+  if (value === null) return '—'
   return typeof value === 'number' ? number.format(value) : value
 }
 

@@ -84,10 +84,10 @@ flowchart TD
 
 | Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
 |---|---|---|---|
-| `SCR-MGR-01` | `/manager/dashboard` | Bộ lọc **Phạm vi** (theo `MANAGER_SCOPE` được gán: Toàn công ty / Khối / Phòng ban) & bộ lọc **Kỳ** (Toàn công ty: *Tuần/Tháng/Quý/Tùy chọn*; Phòng ban/Khối: **chỉ *Tháng/Quý***); KPI Cards (*Unique Employees*, *% Độ phủ*, *Total AI Sessions*, *Lượt gửi TLV chủ động*, *Ca SOS xác nhận*, *Bài Tự đánh giá*); Biểu đồ Top 9 Nhóm vấn đề, Donut 5 Mức độ hỗ trợ (Phiếu mới nhất/hồ sơ), Trendline Tiến triển, Thẻ phụ Thư giãn/Game. | Ô có $< k$ nhân viên hiển thị **`<5`** kèm tooltip giải thích *k-anonymity* và **ẩn bù** ô liền kề; tuyệt đối **không** có bộ lọc/biểu đồ theo Tâm lý viên, **không** có danh sách nhân viên, **không** có văn bản tự do. |
+| `SCR-MGR-01` | `/manager/dashboard` | Bộ lọc **Phạm vi** (theo `MANAGER_SCOPE` được gán: Toàn công ty / Khối / Phòng ban) & bộ lọc **Kỳ** (Toàn công ty: *Tuần/Tháng/Quý/Tùy chọn*, riêng *Tuần/Tùy chọn* chỉ hiện số sử dụng, `D49`; Phòng ban/Khối: **chỉ *Tháng/Quý***); KPI Cards (*Unique Employees*, *% Độ phủ*, *Total AI Sessions*, *Lượt gửi TLV chủ động*, *Ca SOS xác nhận*, *Bài Tự đánh giá*); Biểu đồ Top 9 Nhóm vấn đề, Donut 5 Mức độ hỗ trợ (Phiếu mới nhất/hồ sơ), Trendline Tiến triển, Thẻ phụ Thư giãn/Game. | Ô có $< k$ nhân viên hiển thị **`<5`** kèm tooltip giải thích *k-anonymity* và **ẩn bù** ô liền kề; tuyệt đối **không** có bộ lọc/biểu đồ theo Tâm lý viên, **không** có danh sách nhân viên, **không** có văn bản tự do. |
 | `SCR-MGR-02` | *(Modal từ `SCR-MGR-01`)* | Chọn định dạng **PDF** hoặc **CSV**, xem trước phạm vi kỳ/phòng ban và tải tệp báo cáo ẩn danh. | Áp dụng chính xác cùng quy tắc *k-anonymity* từng ô & ghi Audit Log mỗi lần xuất. |
 
-Giao diện hiện tại khác bảng trên ở ba điểm. Thứ nhất, không có trendline Tiến triển: phạm vi Toàn công ty hiện % thay đổi so với kỳ trước (trường `comparison`). Thứ hai, mức độ và tiến triển vẽ bằng thanh ngang thay cho donut, để ô `<5` hiện bằng chữ mà không cần vẽ phần nào. Thứ ba, cách đọc `<5` và `Ẩn bảo mật` là chú thích hiện sẵn dưới dashboard, không phải tooltip (tooltip chỉ hiện khi rê chuột, trên điện thoại không xem được).
+Giao diện hiện tại khác bảng trên ở hai điểm. Thứ nhất, mức độ và tiến triển vẽ bằng thanh ngang thay cho donut, để ô `<5` hiện bằng chữ mà không cần vẽ phần nào. Thứ hai, cách đọc `<5` và `Ẩn bảo mật` là chú thích hiện sẵn dưới dashboard, không phải tooltip (tooltip chỉ hiện khi rê chuột, trên điện thoại không xem được). Khối **Xu hướng 6 tháng** vẽ hai đường riêng (nhân viên dùng trợ lý AI; tỷ lệ hồ sơ *Đang cải thiện* hoặc *Đã ổn định* trên cả dãy tiến triển) cho 6 tháng gần nhất của phạm vi đang chọn, kèm bảng số. Mỗi tháng là một lần gọi `overview` kỳ `MONTH`, nên ghi 6 dòng `DASHBOARD_VIEWED`; tháng có số bị che làm đứt đường. Ngoài ra, phạm vi Toàn công ty với kỳ Tuần hoặc Tùy chọn thay khối số liệu hỗ trợ tâm lý bằng câu *"Số liệu về hỗ trợ tâm lý chỉ xem theo Tháng hoặc Quý để bảo vệ riêng tư"* và nút *"Xem theo tháng"* (`D49`).
 
 ### 2.5. Nhóm Cổng Quản trị (`SCR-ADM`)
 
@@ -161,6 +161,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
 |---|---|---|---|
 | `GET` | `/api/v1/psychologist/dashboard` | `PSYCHOLOGIST` | `{ kpis{pendingSubmissions, pendingSos, activePlans, plansDue, archivedCases}, sosBanner[], routedSos[] }`: 4 thẻ KPI (chỉ NV mình là TLV chính), banner SOS chưa kết luận và **"Ca SOS được định tuyến"** (vai TLV dự phòng). Danh sách hồ sơ theo tab lấy qua `/psychologist/cases`. |
 | `GET` | `/api/v1/psychologist/cases` | `PSYCHOLOGIST` | Lọc `?tab=ACTIVE\|PLANS\|ARCHIVED\|FROZEN` & tìm `q` (tên/email). Mỗi dòng: mã hồ sơ, trạng thái, nhân viên, số bài chờ đọc, có ca SOS mở, kế hoạch (`reviewDate`, nhãn `OVERDUE`/`DUE_TODAY`/`ON_TRACK` theo giờ VN, số check-in). |
+| `GET` | `/api/v1/psychologist/submissions` | `PSYCHOLOGIST` | Tab **Báo cáo & Phiên chat** của `SCR-PSY-01`: mọi phiên chat đã gửi (thường và SOS) và bài tự đánh giá trong hồ sơ mình là TLV chính (đang mở, đã lưu trữ, đóng băng). Lọc `?status=PENDING\|READ`, phân trang. Sắp **SOS chưa đọc -> Chờ đọc mới nhất -> Đã đọc**. Mỗi dòng: loại bài, tiêu đề, thời điểm gửi và đọc, ca SOS, mã hồ sơ, nhân viên; không có nội dung bài. TLV dự phòng nhận danh sách rỗng. |
 | `GET` | `/api/v1/psychologist/cases/:caseId` | `PSYCHOLOGIST` | Chi tiết hồ sơ độc lập kèm **SĐT/Email liên hệ khẩn**, danh sách tóm tắt các phiên chat/bài đánh giá đợt này, lời khuyên, phiếu đánh giá, lịch hẹn, kế hoạch, check-in, ghi chú chuyên môn, Nhật ký hồ sơ (audit CLINICAL, không nội dung) và danh sách **Tiền sử hồ sơ đợt cũ** (mở bằng chính endpoint này, `readOnly`). *(403 nếu không phải TLV chính, giống hệt khi hồ sơ không tồn tại — TLV dự phòng dùng endpoint SOS riêng bên dưới).* |
 | `GET` | `/api/v1/psychologist/sos-escalations` | `PSYCHOLOGIST` | Danh sách ca SOS của mình (kéo từ M3 lên M2): TLV chính từ lúc ca được gửi; TLV dự phòng chỉ từ lúc leo thang tới mình cho tới khi ca có kết luận. Lọc `?status=OPEN\|ACKNOWLEDGED`. |
 | `GET` | `/api/v1/psychologist/sos-escalations/:id` | `PSYCHOLOGIST` | Xem **duy nhất ca SOS được định tuyến** (tin nhắn hoặc câu mở, tóm tắt, mốc thời gian) + SĐT/Email liên hệ khẩn của NV đó. Chỉ xem thì **không** dừng đồng hồ. Người không được định tuyến (kể cả ca không tồn tại) nhận cùng một `403`. |
@@ -183,7 +184,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
 | Method | Endpoint | Roles | Mô tả & Ràng buộc Tường lửa |
 |---|---|---|---|
 | `GET` | `/api/v1/manager/scopes` | `MANAGER` | `{ company, groups[], departments[] }`: các lựa chọn phạm vi theo `MANAGER_SCOPE` của người xem (phòng ban gồm cả phòng thuộc Khối được gán). |
-| `GET` | `/api/v1/manager/dashboard/overview` | `MANAGER` | Query: `periodType` (`WEEK\|MONTH\|QUARTER\|CUSTOM`), `from`, `to`, `scopeType` (`COMPANY\|GROUP\|DEPARTMENT`), `scopeId`. **Kiểm tra cứng:** chặn `WEEK`/`CUSTOM` khi lọc `GROUP`/`DEPARTMENT`; không nhận tham số `psychologistId`; áp dụng **k-anonymity từng ô ($\ge k$) + ẩn bù**; lấy **Phiếu đánh giá mới nhất/hồ sơ**; loại `FALSE_POSITIVE` khỏi SOS; **Zero Free-text & Zero PII**. Phản hồi gồm `summary`, `issueCategoryDistribution`, `severityDistributionLatestPerCase`, `progressDistributionLatestPerCase`, `wellness`, `comparison` (chỉ phạm vi `COMPANY`). Đường xu hướng: gọi lại cho từng kỳ lịch. `activePlans` là số kế hoạch **được lập lần đầu trong kỳ** (thống kê ẩn danh chỉ có sự kiện phát sinh, không biết kế hoạch còn đang chạy). Số đếm bị che theo số nhân viên duy nhất đứng sau nó, nên tổng số phiên từ 5 trở lên vẫn hiện `<5` khi chỉ dưới 5 người tạo ra. |
+| `GET` | `/api/v1/manager/dashboard/overview` | `MANAGER` | Query: `periodType` (`WEEK\|MONTH\|QUARTER\|CUSTOM`), `from`, `to`, `scopeType` (`COMPANY\|GROUP\|DEPARTMENT`), `scopeId`. **Kiểm tra cứng:** chặn `WEEK`/`CUSTOM` khi lọc `GROUP`/`DEPARTMENT`; không nhận tham số `psychologistId`; áp dụng **k-anonymity từng ô ($\ge k$) + ẩn bù**; lấy **Phiếu đánh giá mới nhất/hồ sơ**; loại `FALSE_POSITIVE` khỏi SOS; **Zero Free-text & Zero PII**. Phản hồi gồm `summary`, `issueCategoryDistribution`, `severityDistributionLatestPerCase`, `progressDistributionLatestPerCase`, `wellness`, `comparison` (chỉ phạm vi `COMPANY`). Đường xu hướng: gọi lại cho từng kỳ lịch. `activePlans` là số kế hoạch **được lập lần đầu trong kỳ** (thống kê ẩn danh chỉ có sự kiện phát sinh, không biết kế hoạch còn đang chạy). Số đếm bị che theo số nhân viên duy nhất đứng sau nó, nên tổng số phiên từ 5 trở lên vẫn hiện `<5` khi chỉ dưới 5 người tạo ra. Phạm vi `COMPANY` với kỳ `WEEK`/`CUSTOM`: `sensitiveRestricted = true`, các số `submittedChatSessions`, `confirmedSosSessions`, `structuredAssessments`, `uniqueSubmitters`, `submissionRatePercent`, `activePlans` là `null` và ba dãy phân bổ rỗng (`D49`). |
 | `POST` | `/api/v1/manager/dashboard-exports` | `MANAGER` | Body: `{ format: "PDF" \| "CSV", ...filters }`. Trả tệp ngay (`text/csv` hoặc `application/pdf`) đã ẩn danh hóa & ẩn bù giống hệt màn hình; lỗi lọc như overview; ghi Audit Log. |
 
 #### E. Cổng Quản trị (`ADM`)
@@ -236,7 +237,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
 | `DELETE` | `/api/v1/games/secret-garden/flowers/:id` | `EMPLOYEE` | Tác giả tự xóa hoa (`DELETED_BY_AUTHOR`, D21). Không phải của mình -> `404`. |
 | `PUT/DELETE` | `/api/v1/games/secret-garden/flowers/:id/heart` | `EMPLOYEE` | Thả tim / bỏ tim (tối đa 1 tim/người/hoa); gọi lại không đảo ngược kết quả. |
 | `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Lời đáp ẩn danh (`Idempotency-Key`; 1 lần/người/hoa, 10 lời/ngày, cùng bộ lọc; D21). |
-| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục, đủ 3 người thì `AUTO_HIDDEN`. |
+| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục; hoa đủ 3 người thì `AUTO_HIDDEN`, lời đáp ẩn ngay ở báo cáo đầu tiên của người nhận (D48). |
 | `POST` | `/api/v1/games/plays` | `EMPLOYEE` | Ghi một lượt chơi cho thống kê ẩn danh (mỗi trò mỗi ngày một lượt), trả `204`. |
 
 ---
@@ -250,6 +251,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
     "scope": { "type": "GROUP", "id": "6f1c2a7e-3b9d-4e15-9a1c-2d7f0b8e4c11", "name": "Khối Công nghệ", "activeEmployees": 64 },
     "period": { "type": "MONTH", "from": "2026-11-01", "to": "2026-11-30" },
     "kThreshold": 5,
+    "sensitiveRestricted": false,
     "summary": {
       "uniqueAiEmployees": 26,
       "aiAdoptionRatePercent": 40.6,
@@ -280,7 +282,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
   }
 }
 ```
-Ô dưới ngưỡng k hiện `"<5"`; ô ẩn bù hiện `"Ẩn bảo mật"` vì giá trị thật có thể từ k trở lên. Tỷ lệ là `null` khi tử số hoặc mẫu số bị ẩn. `comparison` chỉ có ở phạm vi `COMPANY`.
+Ô dưới ngưỡng k hiện `"<5"`; ô ẩn bù hiện `"Ẩn bảo mật"` vì giá trị thật có thể từ k trở lên. Tỷ lệ là `null` khi tử số hoặc mẫu số bị ẩn. `comparison` chỉ có ở phạm vi `COMPANY`. `sensitiveRestricted` là `true` chỉ ở phạm vi `COMPANY` với kỳ `WEEK` hoặc `CUSTOM` (`D49`).
 
 
 #### 2. Sự kiện SSE của `POST /api/v1/chat/sessions/:id/messages`

@@ -41,14 +41,14 @@ Mỗi việc được tính theo cỡ: S = 1 điểm, M = 2, L = 3. Hiện xong 
 ### Sau demo: Milestone 4 (thư giãn và 6 trò chơi)
 
 ```
-M4          ███████████░░░░░░░░░   54%
+M4          ███████████████░░░░░   77%
 ```
 
 - [x] Hợp đồng API (S)
 - [x] Nền móng, 3 bài thư giãn, chứng chỉ, lượt chơi (M)
 - [x] Sinh tố cảm xúc, Bản đồ năng lượng, Khu vườn nhỏ (M)
 - [x] Gieo quẻ Thầy Mèo và ngân hàng câu luận quẻ (M)
-- [ ] Khu vườn bí mật và kiểm duyệt (L)
+- [x] Khu vườn bí mật và kiểm duyệt (L)
 - [ ] Dear Little Me, chờ Vertex và đánh giá tác động dữ liệu (L)
 
 ## Tài liệu và chạy thử

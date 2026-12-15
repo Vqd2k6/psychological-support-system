@@ -3,13 +3,15 @@ from enum import StrEnum
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from app.core.pagination import PageQuery
 from app.core.schemas import CleanText, PatchModel, RequestModel, ResponseModel, UtcDatetime
 
 GroupNumber = Annotated[int, Field(ge=1, le=4)]
 QuoteText = Annotated[CleanText, Field(min_length=1, max_length=300)]
+GardenText = Annotated[CleanText, Field(min_length=1, max_length=280)]
+Count = Annotated[int, Field(ge=0)]
 
 
 class RelaxActivity(StrEnum):
@@ -68,3 +70,111 @@ class UpdateFortuneQuote(PatchModel):
 class FortuneQuoteQuery(PageQuery):
     group_number: GroupNumber | None = None
     is_active: bool | None = None
+
+
+# ---- Khu vườn bí mật ----
+
+
+class FlowerType(StrEnum):
+    DAISY = "DAISY"
+    TULIP = "TULIP"
+    SUNFLOWER = "SUNFLOWER"
+    LAVENDER = "LAVENDER"
+    CHERRY = "CHERRY"
+
+
+class GardenPostStatus(StrEnum):
+    """Trạng thái người dùng thấy được. Hoa tự xóa (`DELETED_BY_AUTHOR`) không bao giờ được trả."""
+
+    VISIBLE = "VISIBLE"
+    AUTO_HIDDEN = "AUTO_HIDDEN"
+
+
+class ReportTarget(StrEnum):
+    FLOWER = "FLOWER"
+    REPLY = "REPLY"
+
+
+class ReportReason(StrEnum):
+    NEGATIVE = "NEGATIVE"
+    HARASSMENT = "HARASSMENT"
+    SPAM = "SPAM"
+    INAPPROPRIATE = "INAPPROPRIATE"
+
+
+class InboxBox(StrEnum):
+    RECEIVED = "RECEIVED"
+    SENT = "SENT"
+
+
+class FlowerCreate(RequestModel):
+    flower_type: FlowerType
+    content: GardenText
+
+
+class ReplyCreate(RequestModel):
+    content: GardenText
+
+
+class ReportCreate(RequestModel):
+    target_type: ReportTarget
+    target_id: UUID
+    reason: ReportReason
+
+
+class InboxQuery(PageQuery):
+    box: InboxBox = InboxBox.RECEIVED
+
+
+class _Anonymous(ResponseModel):
+    """Không trường nào cho biết tác giả hay người báo cáo (NFR-SEC-09): trường lạ là lỗi."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GardenStats(ResponseModel):
+    blooming_count: Count
+    flowers_left_today: Count
+    replies_left_today: Count
+    can_report: bool
+
+
+class MyFlower(_Anonymous):
+    id: UUID
+    flower_type: FlowerType
+    content: str
+    heart_count: Count
+    reply_count: Count
+    status: GardenPostStatus
+    created_at: UtcDatetime
+
+
+class GardenFlower(_Anonymous):
+    id: UUID
+    flower_type: FlowerType
+    content: str
+    heart_count: Count
+    liked_by_me: bool
+    replied_by_me: bool
+    is_seed: bool
+    sample_reply: str | None
+
+
+class InboxReply(_Anonymous):
+    id: UUID
+    flower_id: UUID
+    flower_excerpt: Annotated[str, Field(max_length=60)]
+    content: str
+    status: GardenPostStatus
+    created_at: UtcDatetime
+
+
+class Heart(ResponseModel):
+    heart_count: Count
+    liked_by_me: bool
+
+
+class ReportReceipt(_Anonymous):
+    target_type: ReportTarget
+    target_id: UUID
+    reported_at: UtcDatetime

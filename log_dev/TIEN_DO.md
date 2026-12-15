@@ -13,7 +13,8 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
-| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò xong ở nhánh `feat/m4-wave2`, chưa merge; còn Khu vườn bí mật và Dear Little Me | PR #5 (hợp đồng) |
+| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò đã merge; Khu vườn bí mật xong ở nhánh `feat/wave3-garden-privacy`, chưa merge; còn Dear Little Me | PR #5 (hợp đồng), #16 |
+| Đợt 1 về an toàn: bộ đánh giá AI, báo AI gói miễn phí, thông báo chuyển giao | Xong, đã merge | PR #15 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
 | Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
@@ -22,6 +23,57 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Xong, máy demo đang chạy | PR #11, #12, #13 |
 
 ## Nhật ký
+
+### 2026-12-15: Đợt 3 (nhánh `feat/wave3-garden-privacy`)
+
+**Khu vườn bí mật (G5):**
+
+- 10 endpoint `/games/secret-garden/*`, FastAPI và `openapi.yaml` lên `1.9.0`. Không có migration mới, bảng đã có từ `0005`.
+- Quyết định D48 (docs/01, docs/05): lời đáp bị tác giả bông hoa báo cáo một lần là `AUTO_HIDDEN`. Bông hoa vẫn ẩn khi đủ 3 người báo cáo.
+- Bộ lọc chạy trước mọi thứ: Nhóm 1 trả `ERR-GAME-007` (giao diện mở hộp thoại có số đường dây nóng), Nhóm 2–5 hoặc số điện thoại, email trả `ERR-GAME-006`. Bài bị chặn không để lại dòng nào, kể cả `idempotency_keys`, không mở ca SOS, không tốn lượt.
+- Hạn mức trồng hoa và lời đáp tính theo ngày giờ Việt Nam, có khóa theo người dùng để hai request cùng lúc không vượt hạn mức. Xóa hoa không trả lại lượt.
+- Hái hoa không ra hoa của mình, hoa mình đã báo cáo, hoa của người đã khóa tài khoản (qua `identity.public.active_user_ids`), hay hoa vừa xem. Vườn trống thì ra 1 trong 3 hoa mầm của docs/09; mọi thao tác ghi lên hoa mầm trả `404`.
+- Khóa báo cáo 7 ngày khi có ≥ 3 báo cáo nhắm cùng tác giả trong 24 giờ hoặc ≥ 5 báo cáo trong 1 giờ; báo cáo vừa gửi vẫn được tính. Các ngưỡng đọc từ cấu hình hệ thống.
+- Response không có khóa nào chứa `author`, `reporter` hay id người dùng; test quét đệ quy mọi endpoint.
+- Xóa dữ liệu người nghỉ việc xóa hoa, lời đáp, tim, báo cáo (cả báo cáo nhắm vào bài của họ), khóa báo cáo, và tính lại số tim của hoa người khác.
+- Frontend `/employee/games/secret-garden`: đồng cỏ emoji (tắt đung đưa khi giảm chuyển động), trồng hoa, hái hoa, hộp thư 2 tab, lịch sử có nút xóa, hộp thoại báo cáo 4 lý do.
+- **Lựa chọn của tôi, cần biết:**
+  - Thả tim, đáp hay báo cáo bài của chính mình trả `404` (như bài không tồn tại), để không xác nhận ai là tác giả.
+  - Lời đáp trên hoa tác giả đã xóa không còn hiện ở cả hai hộp thư.
+  - Nút trồng hoa chỉ ghi "Còn x lượt", không ghi "x/3", vì API không trả hạn mức.
+  - Báo cáo không gửi thông báo, không ghi audit (theo SRS: Quản trị không xem nội dung khu vườn).
+
+**Siết ẩn số liệu dashboard (A4, NFR-SEC-04):**
+
+- **Lỗ hổng đã vá:** nhãn ô bị ẩn tự nói khoảng giá trị, nên biết tổng các ô bị ẩn là đoán được khi tổng chỉ khớp một cách chia. Ví dụ hai phòng ban cùng `"<5"`, Công ty trừ các phòng còn lại ra 2, thì cả hai là 1.
+- `suppression.pinned` tính tập giá trị có thể của từng ô theo nhãn rồi xét tổng: `"<5"` là 1 đến 4; `"Ẩn bảo mật"` là 0 hoặc từ 5 trở lên. Có số 0 vì ô ẩn ở một tháng được ẩn theo ở các tháng cùng quý, kể cả tháng không có ai (lần đầu tôi bỏ sót, test cũ bắt được).
+- Áp ở hai chỗ biết được tổng: phép cộng giữa các phạm vi (khi phần không thuộc phạm vi con nào bằng 0), và dãy mức độ với dãy tiến triển (cùng tổng vì mỗi phiếu có đúng một mức và một trạng thái). Đoán được thì ẩn thêm ô khác 0 nhỏ nhất đang hiện.
+- Quyết định D49: phạm vi Công ty với kỳ Tuần hoặc Tùy chọn chỉ trả số sử dụng (`sensitiveRestricted`). Sáu số về hỗ trợ tâm lý là `null`, ba dãy phân bổ rỗng, tệp CSV và PDF bỏ các dòng đó và ghi một câu giải thích.
+- Giao diện: kỳ Tuần và Tùy chọn chỉ còn 2 thẻ số sử dụng và khối "Số liệu về hỗ trợ tâm lý chỉ xem theo Tháng hoặc Quý để bảo vệ riêng tư" có nút "Xem theo tháng". Hộp thoại xuất báo cáo ghi cùng lưu ý.
+- Hợp đồng thêm schema `SensitiveMaskedCount` và trường bắt buộc `sensitiveRestricted`. Sửa docs/01 (D49), docs/03 FR-MGR-01, docs/07, docs/08 mục 4.1.
+- **Giới hạn còn lại:** vẫn kiểm từng phép cộng một, không giải cả hệ. Nhân viên chuyển phòng giữa kỳ được tính ở cả hai phòng, nên phép kiểm coi tổng là phép cộng đúng dù thật ra hơi lệch.
+
+**Tab "Báo cáo & Phiên chat" của Tâm lý viên (C1, FR-PSY-01 tab 2):**
+
+- Endpoint mới `GET /psychologist/submissions` (`?status=PENDING|READ`, phân trang). Hợp đồng thêm `PsychologistSubmissionItem`: thông tin bài, mã hồ sơ, nhân viên; không có nội dung bài.
+- Lấy bài của mọi hồ sơ mình là Tâm lý viên chính: đang mở, đã lưu trữ, đóng băng. Thứ tự: có SOS và chưa đọc, rồi chờ đọc, rồi đã đọc; mới nhất trước. Bài đã thu hồi không có. Tâm lý viên dự phòng nhận danh sách rỗng.
+- Giao diện: tab nằm giữa "Hồ sơ đang mở" và "Kế hoạch hỗ trợ", có bộ lọc Tất cả / Chờ đọc / Đã đọc; bấm một dòng mở trang đọc bài.
+
+**Đường xu hướng 6 tháng trên dashboard Quản lý (C2, FR-MGR-01 nhóm 1 và 4):**
+
+- Chỉ sửa frontend. Gọi `overview` kỳ Tháng cho 6 tháng gần nhất của phạm vi đang chọn; tháng là kỳ rời nhau nên không mở lỗ trừ chéo. Mỗi tháng ghi một dòng audit `DASHBOARD_VIEWED`.
+- Hai biểu đồ đường riêng, mỗi cái một trục: số nhân viên dùng trợ lý AI; tỷ lệ hồ sơ "Đang cải thiện" + "Đã ổn định" trên cả dãy tiến triển. Tháng có số bị che (hoặc dãy tiến triển có ô bị che) làm đứt đường, có chữ "ẩn" ở trục; tháng chưa có phiếu đánh giá ghi "—", để không lẫn với số bị che. Bảng "Số liệu từng tháng" ghi đúng nhãn.
+- Rê chuột có đường dọc và tooltip; bàn phím dùng mũi tên (vai trò `slider`, đọc giá trị qua `aria-valuetext`).
+- Màu đường mới `--chart-line` (xanh lá `#2f7d4a` sáng, `#3fb873` tối): màu `--primary` quá nhạt so với ngưỡng độ bão hòa của bộ kiểm màu dataviz; màu mới đạt cả 5 kiểm ở hai chế độ.
+- Bỏ ý "không có trendline" trong ghi chú lệch ở docs/07 mục 2.4.
+
+**Chạy thật Đợt 3** (backend và worker trên máy, Postgres, Redis, Mailpit và Nginx có CSP trong container tạm, như Đợt 2):
+
+- `infra/smoke-test.sh` thêm: Tâm lý viên thấy phiên vừa đọc ở tab bài gửi (`status=READ`); dashboard Công ty kỳ Tùy chọn trả `sensitiveRestricted: true` và số nhạy cảm `null`; khu vườn trồng, hái, thả tim, đáp, người nhận báo cáo lời đáp thì lời đáp biến khỏi hộp thư, câu Nhóm 1 trả `422`. Cả kịch bản đạt.
+- Log của API và worker không chứa nội dung bài khu vườn hay câu SOS.
+- Chrome headless ở sáng, tối và mobile 360 px: khu vườn (trồng, hộp thoại Nhóm 1, lỗi thông tin liên hệ, hái, báo cáo, hộp thư 2 tab, lịch sử), tab bài gửi của Tâm lý viên, dashboard kỳ Tháng có xu hướng và kỳ Tuần bị giới hạn. Không lỗi JS, không vi phạm CSP, không tràn ngang.
+- Xem ảnh chụp thì thấy biểu đồ tỷ lệ ghi "ẩn" ở cả tháng chưa có phiếu, và chữ "ẩn" ở tháng đầu chạm nhãn trục "0%". Đã sửa (commit riêng).
+- Tháng 10 và 11 hiện "Ẩn bảo mật" dù chỉ tháng 12 có dữ liệu: đúng thiết kế, vì ô bị ẩn áp chung cho cả họ kỳ (quý 4 và ba tháng của nó), để không lấy quý trừ tháng ra được.
 
 ### 2026-12-15: Đợt 2, M4 phần 1 (nhánh `feat/m4-wave2`)
 

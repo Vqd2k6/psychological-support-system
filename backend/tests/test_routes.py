@@ -50,6 +50,9 @@ UNPAGED = {
     "/public/sos-hotlines",
     # Ngân hàng câu quẻ nhỏ, trình duyệt cần cả bộ để tự chọn câu.
     "/games/fortune/quotes",
+    # Một con số hoặc một bông hoa, không phải danh sách.
+    "/games/secret-garden/stats",
+    "/games/secret-garden/flowers/random",
     "/me",
     "/notifications",
     "/psychologist/dashboard",

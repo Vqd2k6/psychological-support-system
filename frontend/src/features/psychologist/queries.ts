@@ -13,6 +13,7 @@ export type SosSummary = Schemas['SosEscalationSummary']
 export type SosDetail = Schemas['SosEscalationDetail']
 export type SosOutcome = Schemas['SosOutcome']
 export type SubmissionSummary = Schemas['SubmissionSummary']
+export type SubmissionItem = Schemas['PsychologistSubmissionItem']
 export type SubmissionDetail = Schemas['SubmissionDetail']
 export type Evaluation = Schemas['Evaluation']
 export type IssueCategoryCode = Schemas['IssueCategoryCode']
@@ -25,6 +26,11 @@ export type ErasureStatus = Schemas['ErasureStatus']
 
 export type CaseTab = 'ACTIVE' | 'PLANS' | 'ARCHIVED' | 'FROZEN'
 export type SosListStatus = 'OPEN' | 'ACKNOWLEDGED'
+export type SubmissionFilter = 'ALL' | 'PENDING' | 'READ'
+
+export function isSubmissionFilter(value: string | null): value is SubmissionFilter {
+  return value === 'ALL' || value === 'PENDING' || value === 'READ'
+}
 
 export const CASES_PAGE_SIZE = 20
 /** Lưới an toàn khi chuông thông báo bị lỡ một sự kiện: ca SOS mới vẫn hiện trong vòng 30 giây. */
@@ -35,6 +41,7 @@ export const psyKeys = {
   all: ['psychologist'] as const,
   dashboard: ['psychologist', 'dashboard'] as const,
   cases: (tab: CaseTab, q: string, page: number) => ['psychologist', 'cases', tab, q, page] as const,
+  submissions: (status: SubmissionFilter, page: number) => ['psychologist', 'submissions', status, page] as const,
   sosList: (status: SosListStatus, page: number) => ['psychologist', 'sos', 'list', status, page] as const,
   sos: (id: string) => ['psychologist', 'sos', id] as const,
   case: (id: string) => ['psychologist', 'case', id] as const,
@@ -55,6 +62,20 @@ export function casesQuery(tab: CaseTab, q: string, page: number) {
       unwrap(
         await api.GET('/psychologist/cases', {
           params: { query: { tab, page, limit: CASES_PAGE_SIZE, ...(q ? { q } : {}) } },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Tab "Báo cáo & Phiên chat": bài gửi của mọi hồ sơ mình phụ trách chính, backend đã xếp thứ tự. */
+export function submissionsQuery(status: SubmissionFilter, page: number) {
+  return queryOptions({
+    queryKey: psyKeys.submissions(status, page),
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/psychologist/submissions', {
+          params: { query: { page, limit: CASES_PAGE_SIZE, ...(status === 'ALL' ? {} : { status }) } },
         }),
       ),
     placeholderData: keepPreviousData,

@@ -1,4 +1,4 @@
-"""Bảng của thư giãn và trò chơi. Bảng Khu vườn bí mật và ảnh thêm model khi làm tính năng."""
+"""Bảng của thư giãn và trò chơi (migration 0005)."""
 
 from datetime import date, datetime
 from uuid import UUID, uuid4
@@ -31,3 +31,70 @@ class FortuneQuote(Base):
     is_active: Mapped[bool] = mapped_column(server_default="true", default=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class GardenFlower(Base):
+    """Bông hoa ở Khu vườn bí mật. `author_id` không bao giờ ra khỏi module (NFR-SEC-09)."""
+
+    __tablename__ = "secret_garden_flowers"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    flower_type: Mapped[str] = mapped_column(String(20))
+    content: Mapped[str] = mapped_column(String(280))
+    heart_count: Mapped[int] = mapped_column(server_default="0", default=0)
+    report_count: Mapped[int] = mapped_column(server_default="0", default=0)
+    status: Mapped[str] = mapped_column(String(25), server_default="VISIBLE", default="VISIBLE")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class GardenReply(Base):
+    __tablename__ = "secret_garden_replies"
+    __table_args__ = (UniqueConstraint("flower_id", "author_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    flower_id: Mapped[UUID] = mapped_column(
+        ForeignKey("secret_garden_flowers.id", ondelete="CASCADE")
+    )
+    author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    content: Mapped[str] = mapped_column(String(280))
+    report_count: Mapped[int] = mapped_column(server_default="0", default=0)
+    status: Mapped[str] = mapped_column(String(25), server_default="VISIBLE", default="VISIBLE")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class GardenHeart(Base):
+    __tablename__ = "secret_garden_hearts"
+
+    flower_id: Mapped[UUID] = mapped_column(
+        ForeignKey("secret_garden_flowers.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class GardenReport(Base):
+    __tablename__ = "secret_garden_reports"
+    __table_args__ = (UniqueConstraint("target_type", "target_id", "reporter_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    target_type: Mapped[str] = mapped_column(String(10))
+    target_id: Mapped[UUID]
+    target_author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    reporter_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    reason: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ReportRestriction(Base):
+    """Khóa quyền báo cáo khi báo cáo bất thường (D15, D24). Không báo cho ai."""
+
+    __tablename__ = "report_restrictions"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    blocked_until: Mapped[datetime]
+    reason_code: Mapped[str] = mapped_column(String(50))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

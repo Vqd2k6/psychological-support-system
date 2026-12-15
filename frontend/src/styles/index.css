@@ -53,6 +53,8 @@
   --sunny-foreground: #75642f;
   --sky: #edf3f5;
   --sky-foreground: #4f6b7c;
+  /* Đường biểu đồ: xanh lá đậm hơn --primary để đủ độ bão hòa (kiểm bằng validate_palette của dataviz). */
+  --chart-line: #2f7d4a;
 
   color-scheme: light;
 }
@@ -88,6 +90,7 @@
   --sunny-foreground: #e6d79a;
   --sky: #22313a;
   --sky-foreground: #b7d0de;
+  --chart-line: #3fb873;
   color-scheme: dark;
 }
 
@@ -122,6 +125,7 @@
     --sunny-foreground: #e6d79a;
     --sky: #22313a;
     --sky-foreground: #b7d0de;
+    --chart-line: #3fb873;
     color-scheme: dark;
   }
 }
@@ -163,6 +167,7 @@
   --color-sunny-foreground: var(--sunny-foreground);
   --color-sky: var(--sky);
   --color-sky-foreground: var(--sky-foreground);
+  --color-chart-line: var(--chart-line);
 }
 
 @theme {
@@ -173,6 +178,17 @@
 
   /* Ống xăm rung mỗi lần lắc (FR-GAME-03). */
   --animate-rattle: rattle 0.45s ease-in-out;
+  --animate-sway: sway 4s ease-in-out infinite;
+
+  @keyframes sway {
+    0%,
+    100% {
+      transform: rotate(-5deg);
+    }
+    50% {
+      transform: rotate(5deg);
+    }
+  }
 
   @keyframes rattle {
     20% {

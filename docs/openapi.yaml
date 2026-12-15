@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: WorkWell Psychological Support System API
-  version: 1.8.0
+  version: 1.9.0
   description: |
     Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Vite/React SPA + FastAPI).
     Quy ước thiết kế (8 nguyên tắc, `D38`) xem docs/10 mục 3. Tóm tắt:
@@ -490,6 +490,24 @@ components:
         submittedAt: { type: string, format: date-time }
         reviewedAt: { type: [string, "null"], format: date-time }
         sos: { oneOf: [ { $ref: "#/components/schemas/SubmissionSos" }, { type: "null" } ] }
+    PsychologistSubmissionItem:
+      description: "Một dòng của tab Báo cáo & Phiên chat (FR-PSY-01): bài gửi kèm hồ sơ và nhân viên, không có nội dung bài"
+      allOf:
+        - { $ref: "#/components/schemas/SubmissionSummary" }
+        - type: object
+          required: [caseId, caseCode, employee]
+          properties:
+            caseId: { $ref: "#/components/schemas/Uuid" }
+            caseCode: { type: string, examples: ["WW-CASE-2026-0001"] }
+            employee:
+              description: "null khi định danh đã bị xóa"
+              oneOf: [ { $ref: "#/components/schemas/CaseEmployee" }, { type: "null" } ]
+    PsychologistSubmissionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PsychologistSubmissionItem" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     SubmissionDetail:
       allOf:
         - { $ref: "#/components/schemas/SubmissionSummary" }
@@ -1030,6 +1048,12 @@ components:
       oneOf:
         - { type: integer, minimum: 0 }
         - { type: string, enum: ["<5", "Ẩn bảo mật"] }
+    SensitiveMaskedCount:
+      description: "Như MaskedCount; null khi sensitiveRestricted = true (phạm vi COMPANY, kỳ WEEK hoặc CUSTOM)"
+      oneOf:
+        - { type: integer, minimum: 0 }
+        - { type: string, enum: ["<5", "Ẩn bảo mật"] }
+        - { type: "null" }
     DashboardCell:
       type: object
       required: [code, count, suppressed, reason]
@@ -1047,21 +1071,21 @@ components:
       enum: [COMPANY, GROUP, DEPARTMENT]
     DashboardSummary:
       type: object
-      description: "Mọi số đếm áp ngưỡng k; tỷ lệ là null khi tử số hoặc mẫu số bị ẩn"
+      description: "Mọi số đếm áp ngưỡng k; tỷ lệ là null khi tử số hoặc mẫu số bị ẩn. Khi sensitiveRestricted = true, các số về hỗ trợ tâm lý (phiên gửi, ca SOS, tự đánh giá, người gửi, tỷ lệ chuyển gửi, kế hoạch) là null"
       required: [uniqueAiEmployees, aiAdoptionRatePercent, totalAiSessions, submittedChatSessions, confirmedSosSessions, structuredAssessments, uniqueSubmitters, submissionRatePercent, activePlans]
       properties:
         uniqueAiEmployees: { $ref: "#/components/schemas/MaskedCount" }
         aiAdoptionRatePercent: { type: [number, "null"], minimum: 0, maximum: 100 }
         totalAiSessions: { $ref: "#/components/schemas/MaskedCount" }
-        submittedChatSessions: { $ref: "#/components/schemas/MaskedCount" }
-        confirmedSosSessions: { $ref: "#/components/schemas/MaskedCount" }
-        structuredAssessments: { $ref: "#/components/schemas/MaskedCount" }
-        uniqueSubmitters: { $ref: "#/components/schemas/MaskedCount" }
+        submittedChatSessions: { $ref: "#/components/schemas/SensitiveMaskedCount" }
+        confirmedSosSessions: { $ref: "#/components/schemas/SensitiveMaskedCount" }
+        structuredAssessments: { $ref: "#/components/schemas/SensitiveMaskedCount" }
+        uniqueSubmitters: { $ref: "#/components/schemas/SensitiveMaskedCount" }
         submissionRatePercent: { type: [number, "null"], minimum: 0, description: "(Phiên gửi chủ động + Ca SOS xác nhận) / Tổng phiên chat AI (D20)" }
-        activePlans: { $ref: "#/components/schemas/MaskedCount", description: "Số kế hoạch được lập lần đầu trong kỳ" }
+        activePlans: { $ref: "#/components/schemas/SensitiveMaskedCount", description: "Số kế hoạch được lập lần đầu trong kỳ" }
     DashboardOverview:
       type: object
-      required: [scope, period, kThreshold, summary, issueCategoryDistribution, severityDistributionLatestPerCase, progressDistributionLatestPerCase, wellness, comparison]
+      required: [scope, period, kThreshold, sensitiveRestricted, summary, issueCategoryDistribution, severityDistributionLatestPerCase, progressDistributionLatestPerCase, wellness, comparison]
       properties:
         scope:
           type: object
@@ -1079,18 +1103,21 @@ components:
             from: { type: string, format: date }
             to: { type: string, format: date }
         kThreshold: { type: integer, minimum: 5 }
+        sensitiveRestricted:
+          type: boolean
+          description: "true ở phạm vi COMPANY với kỳ WEEK hoặc CUSTOM: các kỳ này chồng lấn nhau được, nên chỉ trả số sử dụng; số liệu về hỗ trợ tâm lý là null và ba dãy phân bổ rỗng. Xem theo MONTH hoặc QUARTER để có đủ (NFR-SEC-04)"
         summary: { $ref: "#/components/schemas/DashboardSummary" }
         issueCategoryDistribution:
           type: array
-          description: "9 nhóm vấn đề, đếm theo hồ sơ có gắn nhãn trong kỳ (theo phiếu mới nhất trong kỳ của mỗi hồ sơ)"
+          description: "9 nhóm vấn đề, đếm theo hồ sơ có gắn nhãn trong kỳ (theo phiếu mới nhất trong kỳ của mỗi hồ sơ); rỗng khi sensitiveRestricted"
           items: { $ref: "#/components/schemas/DashboardCell" }
         severityDistributionLatestPerCase:
           type: array
-          description: "5 mức độ, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20)"
+          description: "5 mức độ, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20); rỗng khi sensitiveRestricted"
           items: { $ref: "#/components/schemas/DashboardCell" }
         progressDistributionLatestPerCase:
           type: array
-          description: "5 trạng thái tiến triển, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20)"
+          description: "5 trạng thái tiến triển, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20); rỗng khi sensitiveRestricted"
           items: { $ref: "#/components/schemas/DashboardCell" }
         wellness:
           type: object
@@ -2591,6 +2618,28 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
+  /psychologist/submissions:
+    get:
+      operationId: getPsychologistSubmissions
+      tags: [Psychologist]
+      summary: Tab Báo cáo & Phiên chat — mọi bài gửi trong hồ sơ mình phụ trách chính
+      description: |
+        Gộp phiên chat đã gửi (thường và SOS) và bài tự đánh giá của mọi hồ sơ đang mở, đã lưu trữ hoặc đóng băng mà người xem là Tâm lý viên chính. Bài đã thu hồi không có.
+        Thứ tự: có SOS và chưa đọc, rồi chờ đọc, rồi đã đọc; trong mỗi nhóm mới nhất trước (FR-PSY-01). Không trả nội dung bài: mở bài bằng `/psychologist/cases/{caseId}/submissions/{subId}`.
+        Tâm lý viên dự phòng nhận danh sách rỗng; ca được định tuyến xem qua `/psychologist/sos-escalations`.
+      parameters:
+        - { name: status, in: query, description: "PENDING: chờ đọc; READ: đã đọc; bỏ trống: tất cả", schema: { type: string, enum: [PENDING, READ] } }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Danh sách bài gửi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PsychologistSubmissionListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /psychologist/cases/{caseId}:
     get:
       operationId: getPsychologistCasesByCaseId
@@ -3060,6 +3109,7 @@ paths:
         Phạm vi phải nằm trong `manager_scopes` của người xem; COMPANY chỉ khi được gán COMPANY (D34). Phạm vi ngoài quyền và phạm vi không tồn tại trả cùng một 403.
         Không có tham số hay chiều phân tích theo Tâm lý viên. Mỗi truy vấn ghi Audit Log để phát hiện quét liên tục.
         Đường xu hướng: client gọi lại endpoint này cho từng kỳ lịch; quyết định ẩn ô được lưu theo khóa (phạm vi, kỳ, mã) nên kết quả nhất quán giữa kỳ quý và các tháng của nó (docs/08 mục 4.1).
+        Phạm vi COMPANY với kỳ WEEK hoặc CUSTOM chỉ trả số sử dụng (`sensitiveRestricted = true`), vì các kỳ này chồng lấn nhau và trừ hai kỳ có thể lộ một người.
       parameters:
         - { name: periodType, in: query, required: true, schema: { $ref: "#/components/schemas/DashboardPeriodType" } }
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
@@ -4528,8 +4578,9 @@ paths:
           CsrfHeader: []
       summary: "Báo cáo một bông hoa hoặc lời đáp"
       description: |
-        Mục bị báo cáo ẩn ngay với người báo cáo. Đủ số báo cáo cấu hình (mặc định 3 người khác nhau)
-        thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được.
+        Mục bị báo cáo ẩn ngay với người báo cáo. Bông hoa đủ số báo cáo cấu hình (mặc định 3 người
+        khác nhau) thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được,
+        và một báo cáo là lời đáp chuyển `AUTO_HIDDEN`; người gửi thấy nhãn bị ẩn trong hộp thư (D48).
         Vượt ngưỡng lạm dụng (D24) thì báo cáo đó vẫn được tính, từ lượt sau bị khóa.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
