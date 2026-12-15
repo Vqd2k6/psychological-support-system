@@ -53,6 +53,7 @@ UNPAGED = {
     # Một con số hoặc một bông hoa, không phải danh sách.
     "/games/secret-garden/stats",
     "/games/secret-garden/flowers/random",
+    "/games/dear-little-me/quota",
     "/me",
     "/notifications",
     "/psychologist/dashboard",

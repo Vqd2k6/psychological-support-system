@@ -17,7 +17,7 @@ MEBIBYTE = 1024 * 1024
 DEFAULT_BODY_LIMIT = 1 * MEBIBYTE
 # Dư 1 MB cho phần khung multipart; giới hạn 10 MB của chính tệp được kiểm ở service.
 UPLOAD_BODY_LIMIT = 11 * MEBIBYTE
-UPLOAD_PATHS = frozenset({"/api/v1/admin/user-imports"})
+UPLOAD_PATHS = frozenset({"/api/v1/admin/user-imports", "/api/v1/games/dear-little-me/images"})
 
 
 class RequestContextMiddleware:

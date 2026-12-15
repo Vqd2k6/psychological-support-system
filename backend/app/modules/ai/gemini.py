@@ -28,6 +28,7 @@ log = get_logger(__name__)
 CLASSIFY_TIMEOUT_SECONDS = 10
 REPLY_TIMEOUT_SECONDS = 60
 SUMMARY_TIMEOUT_SECONDS = 60
+IMAGE_TIMEOUT_SECONDS = 60
 
 # Dừng vì lý do này là bình thường; mọi lý do khác coi như bị nhà cung cấp chặn.
 _FINISHED = {types.FinishReason.STOP, types.FinishReason.MAX_TOKENS}
@@ -65,22 +66,7 @@ class GeminiProvider:
 
     @cached_property
     def _client(self) -> genai.Client:
-        if self._injected is not None:
-            return self._injected
-        settings = self._settings
-        try:
-            if settings.ai_backend is AiBackend.VERTEX:
-                return genai.Client(
-                    vertexai=True,
-                    project=settings.google_cloud_project,
-                    location=settings.google_cloud_location,
-                )
-            key = settings.gemini_api_key
-            # `vertexai=False` để biến GOOGLE_* còn sót trong môi trường không đổi đường gọi.
-            return genai.Client(vertexai=False, api_key=key.get_secret_value() if key else None)
-        except ValueError as exc:
-            log.error("ai_client_misconfigured", extra={"error_type": type(exc).__name__})
-            raise AiUnavailable("AI chưa được cấu hình.") from None
+        return self._injected or make_client(self._settings)
 
     def _config(
         self, system: str, timeout: float, *, schema: dict[str, Any] | None = None
@@ -165,6 +151,65 @@ class GeminiProvider:
         if not isinstance(data, dict):
             raise AiUnavailable("Trả lời sai định dạng.")
         return data
+
+
+class GeminiImageProvider:
+    """Tạo ảnh "lúc nhỏ" bằng model `LLM_IMAGE_MODEL` (FR-GAME-01)."""
+
+    def __init__(self, settings: Settings, client: genai.Client | None = None) -> None:
+        self._settings = settings
+        self._injected = client
+
+    @cached_property
+    def _client(self) -> genai.Client:
+        return self._injected or make_client(self._settings)
+
+    async def generate_childhood(self, image: bytes, mime: str) -> bytes:
+        config = types.GenerateContentConfig(
+            response_modalities=["TEXT", "IMAGE"],
+            http_options=types.HttpOptions(timeout=IMAGE_TIMEOUT_SECONDS * 1000),
+        )
+        contents = [
+            types.Content(
+                role="user",
+                parts=[
+                    types.Part.from_bytes(data=image, mime_type=mime),
+                    types.Part(text=prompts.CHILDHOOD_IMAGE_PROMPT),
+                ],
+            )
+        ]
+        try:
+            async with asyncio.timeout(IMAGE_TIMEOUT_SECONDS):
+                response = await self._client.aio.models.generate_content(
+                    model=self._settings.llm_image_model, contents=contents, config=config
+                )
+        except errors.APIError as exc:
+            raise _unavailable(exc) from None
+        except (TimeoutError, OSError) as exc:
+            raise _unavailable(exc) from None
+        _raise_if_blocked(response)
+        for candidate in response.candidates or []:
+            for part in (candidate.content.parts if candidate.content else None) or []:
+                if part.inline_data is not None and part.inline_data.data:
+                    return part.inline_data.data
+        # Model trả chữ thay cho ảnh: thường là từ chối (không thấy khuôn mặt, chính sách nội dung).
+        raise AiBlocked("Không có ảnh trong kết quả.")
+
+
+def make_client(settings: Settings) -> genai.Client:
+    try:
+        if settings.ai_backend is AiBackend.VERTEX:
+            return genai.Client(
+                vertexai=True,
+                project=settings.google_cloud_project,
+                location=settings.google_cloud_location,
+            )
+        key = settings.gemini_api_key
+        # `vertexai=False` để biến GOOGLE_* còn sót trong môi trường không đổi đường gọi.
+        return genai.Client(vertexai=False, api_key=key.get_secret_value() if key else None)
+    except ValueError as exc:
+        log.error("ai_client_misconfigured", extra={"error_type": type(exc).__name__})
+        raise AiUnavailable("AI chưa được cấu hình.") from None
 
 
 def _raise_if_blocked(response: types.GenerateContentResponse) -> None:

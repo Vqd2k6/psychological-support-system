@@ -12,13 +12,19 @@ from app.core.config import Settings
 from app.core.crypto import Cipher, TokenHasher
 from app.core.db import SessionFactory, create_engine, create_session_factory
 from app.core.ratelimit import RateLimiter
-from app.core.redis import LIMITER_DB, SESSION_DB, create_redis
-from app.modules.ai.public import AiQuota, LLMProvider, build_provider
+from app.core.redis import DLM_DB, LIMITER_DB, SESSION_DB, create_redis
+from app.modules.ai.public import (
+    AiQuota,
+    ImageGenerationProvider,
+    LLMProvider,
+    build_image_provider,
+    build_provider,
+)
 from app.modules.analytics.public import Analytics, AnonHasher, Dashboard
 from app.modules.assessment.public import AnswerBook, AssessmentService, AssessmentSubject
 from app.modules.care.public import CareService, Digest, ErasureService, Wiper
 from app.modules.chat.public import ChatService, ChatSubject
-from app.modules.games.public import GamesService
+from app.modules.games.public import DearLittleMe, GamesService, ImageStore
 from app.modules.identity.public import (
     Accounts,
     AuthService,
@@ -48,9 +54,12 @@ class Container:
     session_factory: SessionFactory
     session_redis: Redis
     limiter_redis: Redis
+    dlm_redis: Redis
     cipher: Cipher
     clock: Clock
     ai: LLMProvider
+    # `None` là tắt tạo ảnh AI của Dear Little Me.
+    image_ai: ImageGenerationProvider | None
     analytics: Analytics
     dashboard: Dashboard
     subjects: SubjectRegistry
@@ -77,6 +86,7 @@ class Container:
         await self.assessment.aclose()
         await self.session_redis.aclose()
         await self.limiter_redis.aclose()
+        await self.dlm_redis.aclose()
         await self.engine.dispose()
 
 
@@ -93,6 +103,7 @@ def build_container(
     bus = NotificationBus(session_redis)
     session_factory = create_session_factory(engine, info={BUS_SESSION_KEY: bus})
     limiter_redis = create_redis(settings, LIMITER_DB)
+    dlm_redis = create_redis(settings, DLM_DB, text=False)
     cipher = Cipher(settings.master_keys())
     hasher = TokenHasher(settings.token_hash_secret.get_secret_value())
     emails = EmailQueue(cipher, wake_worker, clock)
@@ -109,6 +120,7 @@ def build_container(
     analytics = Analytics(AnonHasher(settings.stat_hmac_secret.get_secret_value()), clock)
     subjects = SubjectRegistry()
     ai = build_provider(settings)
+    image_ai = build_image_provider(settings)
     quota = AiQuota(limiter)
     sos = SosService(
         accounts=accounts,
@@ -155,9 +167,11 @@ def build_container(
         session_factory=session_factory,
         session_redis=session_redis,
         limiter_redis=limiter_redis,
+        dlm_redis=dlm_redis,
         cipher=cipher,
         clock=clock,
         ai=ai,
+        image_ai=image_ai,
         analytics=analytics,
         dashboard=Dashboard(accounts),
         subjects=subjects,
@@ -197,7 +211,22 @@ def build_container(
         ),
         organization=OrganizationService(accounts),
         views=views,
-        games=GamesService(accounts=accounts, analytics=analytics, clock=clock),
+        games=GamesService(
+            accounts=accounts,
+            analytics=analytics,
+            clock=clock,
+            dear_little_me=DearLittleMe(
+                accounts=accounts,
+                clock=clock,
+                provider=image_ai,
+                store=ImageStore(
+                    dlm_redis,
+                    settings.master_keys(),
+                    settings.dlm_url_secret.get_secret_value(),
+                    settings.dlm_redis_budget_mb * 1024 * 1024,
+                ),
+            ),
+        ),
         workforce=WorkforceService(accounts, views, clock, sos),
         handovers=HandoverService(accounts, sos),
         imports=ImportService(accounts, cipher, clock),

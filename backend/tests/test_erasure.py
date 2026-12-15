@@ -1,11 +1,13 @@
 """Xóa dữ liệu của người nghỉ việc: tác vụ 02:00 và yêu cầu xóa sớm (D13, D25)."""
 
 from datetime import datetime
+from io import BytesIO
 from typing import Any
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
+from PIL import Image
 
 from app.core.auth import Role
 from tests.care_scene import SOS_TEXT, CareScene, build_scene
@@ -29,6 +31,15 @@ CONTENT = (
 @pytest.fixture
 async def scene(world: World) -> CareScene:
     return await build_scene(world)
+
+
+def _png() -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+_PNG = _png()
 
 
 async def fill_case(scene: CareScene) -> str:
@@ -101,10 +112,16 @@ async def test_purge_after_the_retention_period(scene: CareScene) -> None:
     assert await purge(world) == 0
 
 
-async def test_purge_also_removes_relax_and_garden_data(scene: CareScene) -> None:
+async def test_purge_also_removes_relax_garden_and_image_quota_data(scene: CareScene) -> None:
     world = scene.world
     created = await scene.worker.create("/relax/certificates", json={"activityType": "BREATH"})
     assert created.status_code == 201, created.text
+    consented = await scene.worker.put("/games/dear-little-me/consent", json={"version": "v1"})
+    assert consented.status_code == 200, consented.text
+    generated = await scene.worker.create(
+        "/games/dear-little-me/images", files={"image": ("a.png", _PNG, "image/png")}
+    )
+    assert generated.status_code == 201, generated.text
     other = await world.employee()
     colleague = await world.login_as(other)
     flower = await colleague.create(
@@ -126,6 +143,7 @@ async def test_purge_also_removes_relax_and_garden_data(scene: CareScene) -> Non
     # Chỉ còn hoa của đồng nghiệp, và tim của người đã xóa không còn được đếm.
     assert [(r["author_id"], r["heart_count"]) for r in rows] == [(other.id, 0)]
     assert await world.database.value("SELECT count(*) FROM secret_garden_hearts") == 0
+    assert await world.database.value("SELECT count(*) FROM ai_generation_quotas") == 0
 
 
 async def test_purge_waits_for_open_sos_and_keeps_its_record(scene: CareScene) -> None:

@@ -73,3 +73,37 @@ class FakeProvider:
     async def summarize(self, messages: Sequence[AnonymizedMessage]) -> SignalSummary:
         await self._enter("summarize", messages)
         return self.summary
+
+
+def _sample_png() -> bytes:
+    """Ảnh PNG cố định 640×800 màu kem, đủ lớn để thử bước thu nhỏ."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (640, 800), (244, 233, 209)).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+class FakeImageProvider:
+    """Tạo ảnh giả: trả một ảnh PNG cố định, đếm số lần gọi, giả lỗi khi test cần."""
+
+    def __init__(self) -> None:
+        self.result = _sample_png()
+        self.error: AiError | None = None
+        self.gate: asyncio.Event | None = None
+        self.calls = 0
+        self.called = asyncio.Event()
+
+    def reset(self) -> None:
+        self.__init__()  # type: ignore[misc]
+
+    async def generate_childhood(self, image: bytes, mime: str) -> bytes:
+        self.calls += 1
+        self.called.set()
+        if self.gate is not None:
+            await self.gate.wait()
+        if self.error is not None:
+            raise self.error
+        return self.result

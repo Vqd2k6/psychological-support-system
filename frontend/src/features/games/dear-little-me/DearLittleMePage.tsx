@@ -1,0 +1,401 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download, ImagePlus, RotateCcw, Sparkles, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
+
+import { FormError } from '@/components/FormAlert'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { ApiError, errorMessage } from '@/lib/api/errors'
+import { cn } from 'cn'
+
+import { GameShell } from '../GameShell'
+import { ConsentDialog } from './ConsentDialog'
+import { savePostcard } from './postcard'
+import {
+  ACCEPT_ATTRIBUTE,
+  dlmKeys,
+  generateChildPhoto,
+  giveConsent,
+  photoProblem,
+  quotaQuery,
+  withdrawConsent,
+} from './queries'
+
+const MAX_MESSAGE = 600
+const DELETED_NOTICE = 'Ảnh của bạn được tự động xóa khỏi máy chủ tối đa sau 15 phút.'
+
+export function DearLittleMePage() {
+  return (
+    <GameShell game="DEAR_LITTLE_ME" title="Dear Little Me" intro="Gửi vài dòng cho em của ngày bé.">
+      <Album />
+    </GameShell>
+  )
+}
+
+/** Một ô chọn ảnh: nút bấm mở hộp chọn tệp ẩn; ảnh chỉ đọc trong trình duyệt. */
+function PhotoPicker({
+  label,
+  onPick,
+  children,
+  disabled,
+}: {
+  label: string
+  onPick: (file: File) => void
+  children: ReactNode
+  disabled?: boolean
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept={ACCEPT_ATTRIBUTE}
+        aria-label={label}
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) onPick(file)
+        }}
+      />
+      <Button variant="outline" className="min-h-11" disabled={disabled} onClick={() => input.current?.click()}>
+        <ImagePlus aria-hidden />
+        {children}
+      </Button>
+    </>
+  )
+}
+
+function Polaroid({
+  src,
+  caption,
+  tilt,
+  stickers,
+}: {
+  src: string | null
+  caption: string
+  tilt: string
+  stickers: boolean
+}) {
+  return (
+    <figure className={cn('relative mx-auto w-full max-w-72 bg-[#fffdf8] p-3 pb-2 shadow-md', tilt)}>
+      {stickers ? (
+        <span aria-hidden className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-3 bg-[#e2be78]/70" />
+      ) : null}
+      {src ? (
+        <img src={src} alt={caption} className="aspect-square w-full object-cover" />
+      ) : (
+        <div className="grid aspect-square w-full place-items-center bg-[#e8dfcc] p-4 text-center text-sm text-[#5b4636]">
+          Chưa có ảnh
+        </div>
+      )}
+      <figcaption className="pt-2 text-center font-hand text-2xl text-[#3d2f24]">{caption}</figcaption>
+    </figure>
+  )
+}
+
+function Album() {
+  const queryClient = useQueryClient()
+  const { data: quota, error: quotaError } = useQuery(quotaQuery)
+  const [now, setNow] = useState<{ url: string; file: File } | null>(null)
+  const [child, setChild] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
+  const [stickers, setStickers] = useState(true)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [consentOpen, setConsentOpen] = useState(false)
+  const [declined, setDeclined] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const controller = useRef<AbortController | null>(null)
+  // Mọi blob: URL đã tạo, để thu hồi khi thay ảnh, làm lại hay rời trang.
+  const urls = useRef(new Set<string>())
+
+  const track = (blob: Blob) => {
+    const url = URL.createObjectURL(blob)
+    urls.current.add(url)
+    return url
+  }
+  const release = (url: string | null | undefined) => {
+    if (!url) return
+    URL.revokeObjectURL(url)
+    urls.current.delete(url)
+  }
+
+  useEffect(() => {
+    const created = urls.current
+    return () => {
+      controller.current?.abort()
+      for (const url of created) URL.revokeObjectURL(url)
+    }
+  }, [])
+
+  const refreshQuota = () => queryClient.invalidateQueries({ queryKey: dlmKeys.quota })
+
+  const generate = useMutation({
+    onMutate: () => setProgress(5),
+    mutationFn: async (file: File) => {
+      controller.current = new AbortController()
+      return generateChildPhoto(file, controller.current.signal)
+    },
+    onSuccess: (blob) => {
+      setChild((old) => {
+        release(old)
+        return track(blob)
+      })
+    },
+    onError: (error) => {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        toast('Đã hủy tạo ảnh.')
+        return
+      }
+      if (error instanceof ApiError && error.code === 'ERR-GAME-001') setConsentOpen(true)
+    },
+    onSettled: async () => {
+      controller.current = null
+      await refreshQuota()
+    },
+  })
+
+  const consent = useMutation({
+    mutationFn: async () => giveConsent(quota?.consentVersion ?? 'v1'),
+    onSuccess: async () => {
+      setConsentOpen(false)
+      await refreshQuota()
+      if (now) generate.mutate(now.file)
+    },
+  })
+
+  const withdraw = useMutation({
+    mutationFn: withdrawConsent,
+    onSuccess: async () => {
+      toast.success('Đã rút lại đồng ý xử lý ảnh.')
+      await refreshQuota()
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const postcard = useMutation({
+    mutationFn: () => savePostcard({ child, now: now?.url ?? null }, message, stickers),
+    onSuccess: () => toast.success('Đã lưu bưu thiếp dear-little-me.png.'),
+  })
+
+  // Thanh tiến trình chạy chậm dần tới 90% trong lúc chờ AI (mục tiêu 30 giây).
+  useEffect(() => {
+    if (!generate.isPending) return
+    const timer = setInterval(() => setProgress((value) => Math.min(90, value + (90 - value) * 0.08)), 1000)
+    return () => clearInterval(timer)
+  }, [generate.isPending])
+
+  function pick(file: File, apply: (url: string) => void) {
+    const issue = photoProblem(file)
+    setProblem(issue)
+    if (!issue) apply(track(file))
+  }
+
+  function startAi() {
+    if (!now) {
+      setProblem('Chọn ảnh hiện tại của bạn trước, AI sẽ vẽ ảnh lúc nhỏ từ ảnh đó.')
+      return
+    }
+    setProblem(null)
+    if (quota?.consentRequired) {
+      consent.reset()
+      setConsentOpen(true)
+      return
+    }
+    generate.mutate(now.file)
+  }
+
+  function decline() {
+    setConsentOpen(false)
+    setDeclined(true)
+  }
+
+  function reset() {
+    controller.current?.abort()
+    for (const url of urls.current) URL.revokeObjectURL(url)
+    urls.current.clear()
+    setNow(null)
+    setChild(null)
+    setMessage('')
+    setStickers(true)
+    setProblem(null)
+    setDeclined(false)
+    generate.reset()
+    postcard.reset()
+  }
+
+  const aiEnabled = quota?.aiEnabled ?? false
+  const remaining = quota?.remaining ?? 0
+  const generateError =
+    generate.error && !(generate.error instanceof DOMException && generate.error.name === 'AbortError')
+      ? errorMessage(generate.error)
+      : null
+
+  return (
+    <div className="grid gap-4">
+      <section
+        aria-label="Album kỷ niệm"
+        className="dlm-paper relative grid gap-6 overflow-hidden rounded-xl p-5 text-[#3d2f24] sm:p-8"
+      >
+        {stickers ? (
+          <>
+            <span aria-hidden className="absolute top-3 left-4 z-10 text-3xl text-[#e3a33b]">
+              ★
+            </span>
+            <span aria-hidden className="absolute top-4 right-5 z-10 text-3xl text-[#e07085]">
+              ♥
+            </span>
+          </>
+        ) : null}
+        <div className="grid gap-8 sm:grid-cols-2">
+          <Polaroid src={child} caption="Ảnh lúc nhỏ" tilt="-rotate-2" stickers={stickers} />
+          <Polaroid src={now?.url ?? null} caption="Ảnh hiện tại" tilt="rotate-2" stickers={stickers} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="dlm-message" className="text-[#3d2f24]">
+            Lời nhắn
+          </Label>
+          <Textarea
+            id="dlm-message"
+            value={message}
+            maxLength={MAX_MESSAGE}
+            rows={5}
+            placeholder="Gửi em của ngày bé…"
+            aria-describedby="dlm-message-count"
+            onChange={(event) => setMessage(event.target.value)}
+            className="border-[#b9a585] bg-[#fbf5e6] font-hand dark:bg-[#fbf5e6] text-2xl leading-snug md:text-2xl text-[#3d2f24] placeholder:text-[#7a6650]"
+          />
+          <p id="dlm-message-count" className="text-sm text-[#5b4636]">
+            {message.length}/{MAX_MESSAGE} ký tự
+          </p>
+        </div>
+      </section>
+
+      {problem ? <FormError>{problem}</FormError> : null}
+      {quotaError ? <FormError>{errorMessage(quotaError)}</FormError> : null}
+
+      <section aria-labelledby="dlm-photos" className="grid gap-3 rounded-xl border bg-card p-4">
+        <h2 id="dlm-photos" className="text-lg font-semibold">
+          Ảnh
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          <PhotoPicker
+            label="Chọn ảnh hiện tại"
+            disabled={generate.isPending}
+            onPick={(file) =>
+              pick(file, (url) => {
+                release(now?.url)
+                setNow({ url, file })
+              })
+            }
+          >
+            Chọn ảnh hiện tại
+          </PhotoPicker>
+          <PhotoPicker
+            label="Tải ảnh ngày bé từ thiết bị"
+            disabled={generate.isPending}
+            onPick={(file) =>
+              pick(file, (url) => {
+                release(child)
+                setChild(url)
+              })
+            }
+          >
+            Tải ảnh ngày bé từ thiết bị
+          </PhotoPicker>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          JPEG, PNG hoặc WebP, tối đa 10 MB. Tự tải thì ảnh không rời khỏi trình duyệt.
+        </p>
+
+        {quota && !aiEnabled ? (
+          <p className="text-sm text-muted-foreground">Tạo ảnh bằng AI hiện chưa bật. Bạn tự tải 2 ảnh nhé.</p>
+        ) : null}
+        {aiEnabled ? (
+          <div className="grid gap-2 border-t pt-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button className="min-h-11" onClick={startAi} disabled={generate.isPending || remaining === 0}>
+                <Sparkles aria-hidden />
+                Tạo ảnh lúc nhỏ bằng AI
+              </Button>
+              <span className="text-sm">
+                Còn {remaining}/{quota?.limit ?? 0} lượt tạo ảnh AI hôm nay
+              </span>
+            </div>
+            {declined ? (
+              <p role="status" className="text-sm">
+                Bạn chưa đồng ý gửi ảnh cho AI, nên không có ảnh nào được gửi đi. Hãy bấm "Tải ảnh ngày bé từ thiết bị".
+              </p>
+            ) : null}
+            {generate.isPending ? (
+              <div className="grid gap-2">
+                <div className="flex items-center gap-3">
+                  <progress
+                    max={100}
+                    value={Math.round(progress)}
+                    aria-label="Đang tạo ảnh lúc nhỏ"
+                    className="h-2 w-full max-w-sm"
+                  />
+                  <Button variant="outline" size="sm" onClick={() => controller.current?.abort()}>
+                    <X aria-hidden />
+                    Hủy
+                  </Button>
+                </div>
+                <p role="status" className="text-sm text-muted-foreground">
+                  Đang tạo ảnh lúc nhỏ, thường mất khoảng nửa phút…
+                </p>
+              </div>
+            ) : null}
+            {generateError ? <FormError>{generateError}</FormError> : null}
+            <p className="text-sm text-muted-foreground">{DELETED_NOTICE}</p>
+            {quota && !quota.consentRequired ? (
+              <Button
+                variant="link"
+                className="h-auto w-fit p-0 text-sm"
+                disabled={withdraw.isPending}
+                onClick={() => withdraw.mutate()}
+              >
+                Rút lại đồng ý xử lý ảnh
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="dlm-finish" className="grid gap-3 rounded-xl border bg-card p-4">
+        <h2 id="dlm-finish" className="text-lg font-semibold">
+          Hoàn thiện
+        </h2>
+        <div className="flex items-center gap-2">
+          <Checkbox id="dlm-stickers" checked={stickers} onCheckedChange={(value) => setStickers(value === true)} />
+          <Label htmlFor="dlm-stickers">Trang trí băng keo, ngôi sao, trái tim</Label>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button className="min-h-11" disabled={postcard.isPending} onClick={() => postcard.mutate()}>
+            <Download aria-hidden />
+            Tải bưu thiếp PNG
+          </Button>
+          <Button variant="outline" className="min-h-11" onClick={reset}>
+            <RotateCcw aria-hidden />
+            Làm lại
+          </Button>
+        </div>
+        {postcard.error ? <FormError>{errorMessage(postcard.error)}</FormError> : null}
+        <p className="text-sm text-muted-foreground">{DELETED_NOTICE}</p>
+      </section>
+
+      <ConsentDialog
+        open={consentOpen}
+        pending={consent.isPending}
+        error={consent.error ? errorMessage(consent.error) : null}
+        onAccept={() => consent.mutate()}
+        onDecline={decline}
+      />
+    </div>
+  )
+}

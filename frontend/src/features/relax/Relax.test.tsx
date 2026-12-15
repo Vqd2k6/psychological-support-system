@@ -22,7 +22,7 @@ afterEach(() => {
 })
 
 describe('Thư giãn và trò chơi', () => {
-  it('hiện ba bài tập và đánh dấu trò chơi chưa làm', async () => {
+  it('hiện ba bài tập và mở được mọi trò chơi', async () => {
     mockApi({ 'GET /me': me })
     renderRoute('/employee/relax')
 
@@ -32,8 +32,11 @@ describe('Thư giãn và trò chơi', () => {
       'href',
       '/employee/games/secret-garden',
     )
-    expect(screen.getByText('Dear Little Me')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Dear Little Me/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Dear Little Me/ })).toHaveAttribute(
+      'href',
+      '/employee/games/dear-little-me',
+    )
+    expect(screen.queryByText('Sắp có')).not.toBeInTheDocument()
   })
 
   it('chỉ cho xác nhận khi đếm về 0, rồi mở danh sách chứng chỉ', async () => {

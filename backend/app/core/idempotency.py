@@ -2,6 +2,10 @@
 
 Key được ghi trong cùng transaction với nghiệp vụ. Hai request cùng key đến cùng lúc thì request sau
 chờ ở ràng buộc khóa chính, rồi nhận lại đúng kết quả của request trước.
+
+Việc dài (gọi AI tạo ảnh) dùng ba pha `begin`, `finish`, `abandon`: key được giữ trong một
+transaction ngắn, không giữ kết nối cơ sở dữ liệu trong lúc chờ. Request cùng key đến khi việc đang
+chạy nhận 409.
 """
 
 import hashlib
@@ -52,25 +56,71 @@ class Idempotency:
         `status` được hỏi sau `action`, để trả 200 khi tài nguyên đã có sẵn (mặc định 201).
         """
         request_hash = self._hash(payload)
-        record_id = f"{principal.user_id}:{self.endpoint}:{self.key}"
         async with unit_of_work(db):
             if not await self._claim(db, principal.user_id, request_hash):
-                return await self._replay(db, principal.user_id, request_hash, record_id)
+                return await self._replay(db, principal, request_hash)
             result = await action()
             code = status() if status else 201
             headers = {"Location": location(result)} if location else {}
-            body = json.dumps({"data": jsonable_encoder(result)}, ensure_ascii=False)
-            sealed = self.cipher.encrypt_json(
-                {"headers": headers, "body": body},
-                table=_TABLE,
-                column=_COLUMN,
-                record_id=record_id,
-            )
-            await db.execute(
-                update(IdempotencyKey)
-                .where(*self._match(principal.user_id))
-                .values(response_status=code, response_body_encrypted=sealed)
-            )
+            return await self._save(db, principal, code, result, headers)
+
+    async def begin(
+        self,
+        db: AsyncSession,
+        principal: Principal,
+        payload: bytes,
+        reserve: Callable[[], Awaitable[None]],
+    ) -> Response | None:
+        """Pha 1: giữ key và chạy `reserve` trong cùng một transaction ngắn.
+
+        Key đã xong thì trả lại kết quả cũ (không chạy `reserve`); key đang chạy dở trả 409.
+        `None` là đã giữ được key: bên gọi phải gọi `finish` hoặc `abandon`.
+        """
+        request_hash = self._hash(payload)
+        async with unit_of_work(db):
+            if not await self._claim(db, principal.user_id, request_hash):
+                return await self._replay(db, principal, request_hash)
+            await reserve()
+        return None
+
+    async def finish[T](
+        self, db: AsyncSession, principal: Principal, result: T, *, status: int = 201
+    ) -> Response:
+        """Pha 2 khi thành công: lưu kết quả để request gửi lại nhận đúng kết quả này."""
+        async with unit_of_work(db):
+            return await self._save(db, principal, status, result, {})
+
+    async def abandon(
+        self, db: AsyncSession, principal: Principal, undo: Callable[[], Awaitable[None]]
+    ) -> None:
+        """Pha 2 khi thất bại: chạy `undo` (hoàn lượt) và nhả key để có thể thử lại."""
+        async with unit_of_work(db):
+            await undo()
+            await db.execute(delete(IdempotencyKey).where(*self._match(principal.user_id)))
+
+    def _record(self, principal: Principal) -> str:
+        return f"{principal.user_id}:{self.endpoint}:{self.key}"
+
+    async def _save(
+        self,
+        db: AsyncSession,
+        principal: Principal,
+        code: int,
+        result: object,
+        headers: dict[str, str],
+    ) -> Response:
+        body = json.dumps({"data": jsonable_encoder(result)}, ensure_ascii=False)
+        sealed = self.cipher.encrypt_json(
+            {"headers": headers, "body": body},
+            table=_TABLE,
+            column=_COLUMN,
+            record_id=self._record(principal),
+        )
+        await db.execute(
+            update(IdempotencyKey)
+            .where(*self._match(principal.user_id))
+            .values(response_status=code, response_body_encrypted=sealed)
+        )
         return _json(code, body, headers)
 
     def _hash(self, payload: BaseModel | bytes | None) -> str:
@@ -103,10 +153,8 @@ class Idempotency:
         )
         return inserted is not None
 
-    async def _replay(
-        self, db: AsyncSession, user_id: UUID, request_hash: str, record_id: str
-    ) -> Response:
-        row = await db.scalar(select(IdempotencyKey).where(*self._match(user_id)))
+    async def _replay(self, db: AsyncSession, principal: Principal, request_hash: str) -> Response:
+        row = await db.scalar(select(IdempotencyKey).where(*self._match(principal.user_id)))
         if row is None or row.response_status is None or row.response_body_encrypted is None:
             raise AppError(ErrorCode.COMMON_409)
         if row.request_hash != request_hash:
@@ -117,7 +165,10 @@ class Idempotency:
             )
             raise AppError(ErrorCode.COMMON_409, [detail])
         saved = self.cipher.decrypt_json(
-            row.response_body_encrypted, table=_TABLE, column=_COLUMN, record_id=record_id
+            row.response_body_encrypted,
+            table=_TABLE,
+            column=_COLUMN,
+            record_id=self._record(principal),
         )
         return _json(row.response_status, saved["body"], saved["headers"])
 

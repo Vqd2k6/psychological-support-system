@@ -1,0 +1,229 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import * as download from '@/lib/download'
+import { json, mockApi, profile, renderRoute } from '@/test/utils'
+
+import * as images from './images'
+
+const PAGE = '/employee/games/dear-little-me'
+const DLM = '/games/dear-little-me'
+const IMAGE = '00000000-0000-4000-8000-00000000d1a1'
+
+function quota(overrides: Record<string, unknown> = {}) {
+  return {
+    limit: 3,
+    used: 0,
+    remaining: 3,
+    consentRequired: false,
+    consentVersion: 'v1',
+    aiEnabled: true,
+    ...overrides,
+  }
+}
+
+type Handler = (request: Request) => Response | Promise<Response>
+
+function base(extra: Record<string, Handler>, current: () => ReturnType<typeof quota> = () => quota()) {
+  return mockApi({
+    'GET /me': () => json(200, { data: profile() }),
+    'POST /games/plays': () => new Response(null, { status: 204 }),
+    [`GET ${DLM}/quota`]: () => json(200, { data: current() }),
+    ...extra,
+  })
+}
+
+/** Ba bước của một lần tạo ảnh: tạo, tải về, xóa trên máy chủ. */
+function generation(remaining: { value: number }) {
+  return {
+    [`POST ${DLM}/images`]: () => {
+      remaining.value -= 1
+      return json(201, {
+        data: {
+          imageId: IMAGE,
+          imageUrl: `/api/v1${DLM}/images/${IMAGE}?exp=1800000000&sig=abc`,
+          expiresAt: '2026-12-15T03:15:00Z',
+          remainingQuota: remaining.value,
+        },
+      })
+    },
+    [`GET ${DLM}/images/${IMAGE}`]: () =>
+      new Response(new Uint8Array([137, 80, 78, 71]), { status: 200, headers: { 'Content-Type': 'image/png' } }),
+    [`DELETE ${DLM}/images/${IMAGE}`]: () => new Response(null, { status: 204 }),
+  }
+}
+
+const photo = () => new File(['png'], 'toi.png', { type: 'image/png' })
+const touched = (calls: Request[], prefix: string) => calls.filter((call) => call.url.includes(prefix))
+
+/**
+ * Vitest không đọc được byte của File jsdom khi dựng `Request` từ FormData, nên thay FormData bằng bản
+ * ghi lại các phần đã thêm. openapi-fetch vẫn nhận ra nó là FormData và bỏ header Content-Type.
+ */
+class RecordingForm {
+  static sent: [string, unknown][][] = []
+  readonly parts: [string, unknown][] = []
+  constructor() {
+    RecordingForm.sent.push(this.parts)
+  }
+  append(name: string, value: unknown) {
+    this.parts.push([name, value])
+  }
+}
+
+let created = 0
+beforeEach(() => {
+  created = 0
+  RecordingForm.sent = []
+  vi.stubGlobal('FormData', RecordingForm)
+  // jsdom chưa có hai hàm này.
+  URL.createObjectURL = vi.fn<(blob: Blob) => string>(() => `blob:test/${++created}`)
+  URL.revokeObjectURL = vi.fn<(url: string) => void>()
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('Dear Little Me', () => {
+  it('không bật AI thì chỉ có tự tải 2 ảnh, và lưu bưu thiếp đúng cỡ', async () => {
+    const { calls } = base({}, () => quota({ aiEnabled: false }))
+    const canvases: HTMLCanvasElement[] = []
+    const context = new Proxy(
+      { measureText: () => ({ width: 1 }) },
+      { get: (target, key) => (key in target ? target[key as 'measureText'] : () => {}), set: () => true },
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      canvases.push(this)
+      return context as never
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(new Blob(['png'])))
+    const load = vi.spyOn(images, 'loadImage').mockResolvedValue({ naturalWidth: 10, naturalHeight: 10 } as never)
+    const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {})
+    const { user } = renderRoute(PAGE)
+
+    expect(await screen.findByText('Tạo ảnh bằng AI hiện chưa bật. Bạn tự tải 2 ảnh nhé.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tạo ảnh lúc nhỏ bằng AI' })).not.toBeInTheDocument()
+
+    await user.upload(screen.getByLabelText('Chọn ảnh hiện tại'), photo())
+    await user.upload(screen.getByLabelText('Tải ảnh ngày bé từ thiết bị'), photo())
+    await user.type(screen.getByRole('textbox', { name: 'Lời nhắn' }), 'Em giỏi lắm')
+    expect(screen.getByText('11/600 ký tự')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Ảnh lúc nhỏ' })).toHaveAttribute('src', 'blob:test/2')
+    expect(screen.getByRole('img', { name: 'Ảnh hiện tại' })).toHaveAttribute('src', 'blob:test/1')
+
+    await user.click(screen.getByRole('button', { name: 'Tải bưu thiếp PNG' }))
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.any(Blob), 'dear-little-me.png'))
+    expect(load.mock.calls.map(([src]) => src)).toEqual(['blob:test/2', 'blob:test/1'])
+    expect(canvases.map((canvas) => [canvas.width, canvas.height])).toEqual([[1000, 1100]])
+    // Ảnh tự tải không rời khỏi trình duyệt.
+    expect(touched(calls, '/images')).toHaveLength(0)
+  })
+
+  it('từ chối đồng thuận thì không gửi ảnh và không lưu đồng ý', async () => {
+    const { calls } = base({}, () => quota({ consentRequired: true }))
+    const { user } = renderRoute(PAGE)
+
+    await user.upload(await screen.findByLabelText('Chọn ảnh hiện tại'), photo())
+    await user.click(screen.getByRole('button', { name: 'Tạo ảnh lúc nhỏ bằng AI' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/không dùng ảnh để huấn luyện AI/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Không đồng ý — tự tải 2 ảnh' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText(/không có ảnh nào được gửi đi/)).toBeInTheDocument()
+    expect(touched(calls, '/consent')).toHaveLength(0)
+    expect(touched(calls, '/images')).toHaveLength(0)
+  })
+
+  it('đồng ý rồi tạo ảnh, đếm lượt và xóa ảnh trên máy chủ ngay khi tải về', async () => {
+    const remaining = { value: 3 }
+    let consented = false
+    const { calls } = base(
+      {
+        [`PUT ${DLM}/consent`]: () => {
+          consented = true
+          return new Response(null, { status: 204 })
+        },
+        ...generation(remaining),
+      },
+      () => quota({ consentRequired: !consented, remaining: remaining.value, used: 3 - remaining.value }),
+    )
+    const { user } = renderRoute(PAGE)
+
+    expect(await screen.findByText('Còn 3/3 lượt tạo ảnh AI hôm nay')).toBeInTheDocument()
+    await user.upload(screen.getByLabelText('Chọn ảnh hiện tại'), photo())
+    await user.click(screen.getByRole('button', { name: 'Tạo ảnh lúc nhỏ bằng AI' }))
+    await user.click(await screen.findByRole('button', { name: 'Đồng ý và tiếp tục' }))
+
+    expect(await screen.findByText('Còn 2/3 lượt tạo ảnh AI hôm nay')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Ảnh lúc nhỏ' })).toHaveAttribute('src', 'blob:test/2'))
+
+    const consent = touched(calls, '/consent')
+    expect(consent).toHaveLength(1)
+    expect(await consent[0]!.json()).toEqual({ version: 'v1' })
+    const post = touched(calls, '/images').find((call) => call.method === 'POST')!
+    expect(post.headers.get('Idempotency-Key')).toBeTruthy()
+    expect(RecordingForm.sent).toEqual([[['image', expect.objectContaining({ name: 'toi.png' })]]])
+    expect(touched(calls, `/images/${IMAGE}`).map((call) => call.method)).toEqual(['GET', 'DELETE'])
+    expect(new URL(touched(calls, `/images/${IMAGE}`)[0]!.url).search).toBe('?exp=1800000000&sig=abc')
+    expect(screen.getByRole('button', { name: 'Rút lại đồng ý xử lý ảnh' })).toBeInTheDocument()
+  })
+
+  it('hủy giữa chừng thì dừng chờ, không tải ảnh và không báo lỗi', async () => {
+    const { calls } = base({
+      [`POST ${DLM}/images`]: (request) =>
+        new Promise<Response>((_, reject) => {
+          request.signal.addEventListener('abort', () => reject(new DOMException('Đã hủy', 'AbortError')))
+        }),
+    })
+    const { user } = renderRoute(PAGE)
+
+    await user.upload(await screen.findByLabelText('Chọn ảnh hiện tại'), photo())
+    await user.click(screen.getByRole('button', { name: 'Tạo ảnh lúc nhỏ bằng AI' }))
+    expect(await screen.findByRole('progressbar', { name: 'Đang tạo ảnh lúc nhỏ' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hủy' }))
+
+    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText('Chưa có ảnh', { selector: 'div' })).toBeInTheDocument()
+    expect(touched(calls, `/images/${IMAGE}`)).toHaveLength(0)
+  })
+
+  it('chặn tệp không phải ảnh ngay trong trình duyệt', async () => {
+    base({})
+    renderRoute(PAGE)
+
+    const input = await screen.findByLabelText('Chọn ảnh hiện tại')
+    // Hộp chọn tệp đã lọc theo `accept`, nhưng kéo thả hay trình duyệt cũ vẫn có thể đưa tệp khác vào.
+    fireEvent.change(input, { target: { files: [new File(['gif'], 'a.gif', { type: 'image/gif' })] } })
+
+    expect(screen.getByText('Chỉ nhận ảnh JPEG, PNG hoặc WebP.')).toBeInTheDocument()
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+  })
+
+  it('Làm lại xóa sạch ảnh, lời nhắn và thu hồi mọi blob:', async () => {
+    const remaining = { value: 3 }
+    base(generation(remaining), () => quota({ remaining: remaining.value }))
+    const { user } = renderRoute(PAGE)
+
+    await user.upload(await screen.findByLabelText('Chọn ảnh hiện tại'), photo())
+    await user.click(screen.getByRole('button', { name: 'Tạo ảnh lúc nhỏ bằng AI' }))
+    await waitFor(() => expect(screen.getByRole('img', { name: 'Ảnh lúc nhỏ' })).toBeInTheDocument())
+    await user.type(screen.getByRole('textbox', { name: 'Lời nhắn' }), 'Chào em')
+    await user.click(screen.getByRole('checkbox', { name: 'Trang trí băng keo, ngôi sao, trái tim' }))
+
+    await user.click(screen.getByRole('button', { name: 'Làm lại' }))
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Lời nhắn' })).toHaveValue('')
+    expect(screen.getByRole('checkbox', { name: 'Trang trí băng keo, ngôi sao, trái tim' })).toBeChecked()
+    expect(
+      vi
+        .mocked(URL.revokeObjectURL)
+        .mock.calls.map(([url]) => url)
+        .sort(),
+    ).toEqual(['blob:test/1', 'blob:test/2'])
+  })
+})

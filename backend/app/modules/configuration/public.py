@@ -78,11 +78,27 @@ async def garden_rules(db: AsyncSession) -> GardenRules:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class DearLittleMeRules:
+    """Hạn mức tạo ảnh AI mỗi ngày và thời gian giữ ảnh kết quả (D29)."""
+
+    daily_quota: int
+    image_ttl_seconds: int
+
+
+async def dear_little_me_rules(db: AsyncSession) -> DearLittleMeRules:
+    quota: int = await service.get_value(db, "dear_little_me_daily_quota")
+    ttl: int = await service.get_value(db, "dear_little_me_image_ttl_seconds")
+    return DearLittleMeRules(daily_quota=quota, image_ttl_seconds=ttl)
+
+
 __all__ = [
+    "DearLittleMeRules",
     "GardenRules",
     "HotlinePublic",
     "PublicHotlines",
     "WorkingHours",
+    "dear_little_me_rules",
     "email_digest_times",
     "erasure_due_hours",
     "erasure_legal_retention_months",

@@ -15,6 +15,7 @@ dependencies = [
     "openpyxl>=3.1.5",
     # kombu dùng gói này cho Redis nhưng không khai báo.
     "packaging>=26.4",
+    "pillow>=13.0.0",
     "pydantic-settings>=2.16.4",
     "pydantic[email]>=2.14.4",
     "python-multipart>=0.0.34",
@@ -125,9 +126,9 @@ layers = [
     "(public)",
     "(handover) | (imports)",
     "(service)",
-    "(garden)",
+    "(garden) | (dear_little_me)",
     "(accounts) | (views)",
-    "(repository) | (garden_repository)",
+    "(repository) | (garden_repository) | (dlm_repository) | (dlm_store)",
     "(models)",
 ]
 

@@ -150,3 +150,13 @@ envVarGroups:
       # GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/gcp-vertex.json và Secret File cùng tên.
       - key: AI_ZERO_RETENTION_VERIFIED
         value: "false"
+      # Dear Little Me: tên model tạo ảnh. Để trống thì tắt tạo ảnh AI, chỉ còn tự tải 2 ảnh.
+      - key: LLM_IMAGE_MODEL
+        sync: false
+      # Khóa ký URL tải ảnh kết quả.
+      - key: DLM_URL_SECRET
+        generateValue: true
+      # Redis gói miễn phí 25 MB dùng chung với phiên đăng nhập: không lưu thêm ảnh khi tổng bộ nhớ
+      # Redis sẽ vượt mức này (MB). Nâng Redis lên gói trả phí thì tăng số này.
+      - key: DLM_REDIS_BUDGET_MB
+        value: "8"

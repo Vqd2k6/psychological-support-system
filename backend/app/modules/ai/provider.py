@@ -90,6 +90,16 @@ class AiBlocked(AiError):
     """Nhà cung cấp từ chối nội dung (an toàn, danh sách chặn...)."""
 
 
+class ImageGenerationProvider(Protocol):
+    """Tạo ảnh "lúc nhỏ" từ một ảnh khuôn mặt (FR-GAME-01). Chỉ gửi đi byte ảnh, không kèm gì khác.
+
+    Lỗi kỹ thuật hoặc quá hạn là `AiUnavailable`; nhà cung cấp từ chối hay không trả ảnh là
+    `AiBlocked`.
+    """
+
+    async def generate_childhood(self, image: bytes, mime: str) -> bytes: ...
+
+
 class LLMProvider(Protocol):
     def stream_reply(self, messages: Sequence[AnonymizedMessage]) -> AsyncIterator[str]: ...
 

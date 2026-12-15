@@ -1,8 +1,8 @@
 from app.core.config import AiBackend, AppEnv, Settings
 from app.core.logging import get_logger
-from app.modules.ai.fake import FakeProvider
-from app.modules.ai.gemini import GeminiProvider
-from app.modules.ai.provider import LLMProvider
+from app.modules.ai.fake import FakeImageProvider, FakeProvider
+from app.modules.ai.gemini import GeminiImageProvider, GeminiProvider
+from app.modules.ai.provider import ImageGenerationProvider, LLMProvider
 
 log = get_logger(__name__)
 
@@ -24,3 +24,20 @@ def build_provider(settings: Settings) -> LLMProvider:
             extra={"note": "AI thật chưa xác nhận không lưu dữ liệu, chỉ dùng dữ liệu giả"},
         )
     return GeminiProvider(settings)
+
+
+def build_image_provider(settings: Settings) -> ImageGenerationProvider | None:
+    """Nhà cung cấp ảnh của Dear Little Me; `None` là tắt tạo ảnh AI (chỉ còn tự tải 2 ảnh).
+
+    Tắt khi chưa đặt `LLM_IMAGE_MODEL`, hoặc khi máy chủ thật dùng khóa API mà chưa bật
+    `ALLOW_GEMINI_API_KEY` (lớp phòng thủ thứ hai, `Settings` đã chặn trường hợp này).
+    """
+    if settings.ai_backend is AiBackend.FAKE:
+        return FakeImageProvider()
+    if not settings.llm_image_model.strip():
+        return None
+    if settings.ai_backend is AiBackend.GEMINI_API:
+        if settings.app_env.deployed and not settings.allow_gemini_api_key:
+            return None
+        log.warning("image_backend_gemini_api", extra={"note": "chỉ dùng ảnh khuôn mặt tổng hợp"})
+    return GeminiImageProvider(settings)

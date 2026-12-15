@@ -13,7 +13,7 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
-| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò đã merge; Khu vườn bí mật xong ở nhánh `feat/wave3-garden-privacy`, chưa merge; còn Dear Little Me | PR #5 (hợp đồng), #16 |
+| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò đã merge; Khu vườn bí mật (nhánh `feat/wave3-garden-privacy`) và Dear Little Me (nhánh `feat/wave4-dear-little-me`) xong, chưa merge | PR #5 (hợp đồng), #16 |
 | Đợt 1 về an toàn: bộ đánh giá AI, báo AI gói miễn phí, thông báo chuyển giao | Xong, đã merge | PR #15 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
@@ -23,6 +23,57 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Xong, máy demo đang chạy | PR #11, #12, #13 |
 
 ## Nhật ký
+
+### 2026-12-15: Đợt 4, Dear Little Me (nhánh `feat/wave4-dear-little-me`)
+
+**Backend (G6, FR-GAME-01):**
+
+- 6 endpoint `/games/dear-little-me/*`; hợp đồng và FastAPI lên `1.10.0`. Không có migration mới: bảng `ai_generation_quotas` và cột đồng thuận ảnh đã có từ `0005`.
+- `DearLittleMeQuota` thêm `aiEnabled`. Tạo ảnh tắt khi chưa đặt `LLM_IMAGE_MODEL`, hoặc khi máy chủ thật dùng khóa API mà chưa bật `ALLOW_GEMINI_API_KEY`. Theo quyết định của chủ dự án, giai đoạn thử dùng khóa API AI Studio cho cả tạo ảnh.
+- Module `ai` thêm `ImageGenerationProvider`, bản Gemini (`GeminiImageProvider`, dùng chung client với chat) và bản giả. `check-ai --image <tệp>` thử model ảnh và lưu ảnh kết quả cạnh tệp gốc.
+- Đồng thuận phiên bản `v1`: sai phiên bản trả `ERR-GAME-009`; đồng ý và rút đều ghi audit (`AI_IMAGE_CONSENT_GIVEN`, `AI_IMAGE_CONSENT_WITHDRAWN`), gọi lại không ghi thêm.
+- `POST /images`:
+  - Thân request tách multipart thẳng trong RAM, không qua `UploadFile` (Starlette ghi phần lớn hơn 1 MB ra đĩa). Loại ảnh xét theo byte đầu tệp.
+  - Lượt và `Idempotency-Key` được giữ trong một transaction ngắn; `core/idempotency.py` thêm ba pha `begin` / `finish` / `abandon`, nên không giữ kết nối DB trong 60 giây chờ AI. Gửi lại cùng key khi đang chờ trả `409`.
+  - Lỗi kỹ thuật, bị từ chối, ảnh kết quả hỏng, Redis sắp đầy hay người dùng đóng trang đều hoàn lượt và nhả key.
+  - Ảnh kết quả thu về cạnh dài 1024 px (Pillow, nay là phụ thuộc trực tiếp), mã hóa AES-256-GCM bằng khóa HKDF từ `APP_MASTER_KEYS`, lưu `dlm:{id}` ở Redis `db2` với TTL theo cấu hình.
+  - **Hạn mức bộ nhớ Redis:** `DLM_REDIS_BUDGET_MB` (mặc định 8). Redis trên Render là gói 25 MB `noeviction`, dùng chung với phiên đăng nhập: đầy thì đăng nhập hỏng, nên không lưu thêm ảnh khi tổng bộ nhớ sẽ vượt mức này.
+- `GET /images/{id}` kiểm chữ ký HMAC (`DLM_URL_SECRET`), hạn, chủ ảnh; mọi trường hợp sai trả cùng `404`. `DELETE` chỉ xóa ảnh của mình, luôn `204`.
+- `DLM_URL_SECRET` phải dài ≥ 32 ký tự; staging và production có `LLM_IMAGE_MODEL` thì không được dùng giá trị mẫu. Khai báo ở `render.yaml` (tự tạo), `infra/.env.example`, Docker Compose, `infra/render/README.md` (thêm mục Dear Little Me và rủi ro Redis).
+- Xóa dữ liệu người nghỉ việc xóa thêm dòng hạn mức ảnh.
+- 27 test mới (`tests/test_dear_little_me.py`): không đồng thuận thì không gọi AI; hoàn lượt ở mọi loại lỗi; hai request tranh lượt cuối; không tạo tệp tạm khi tải 5 MB; ảnh gốc không có trong Redis; URL của người khác, sai chữ ký, hết hạn, đã xóa đều `404`.
+- **Lựa chọn của tôi, cần biết:**
+  - URL ảnh là đường dẫn tương đối `/api/v1/...`, không kèm tên miền.
+  - Rút đồng thuận không xóa ảnh đã tạo; ảnh vẫn tự hết hạn sau tối đa 15 phút.
+  - Máy chủ sập giữa lúc chờ AI thì lượt đó mất và key bị giữ 24 giờ (giao diện dùng key mới cho mỗi lần bấm).
+
+**Frontend (SCR-EMP-06), route `/employee/games/dear-little-me`:**
+
+- Album nền giấy cũ `#F4E9D1` có nhiễu hạt, 2 khung Polaroid "Ảnh lúc nhỏ" / "Ảnh hiện tại", ô lời nhắn ≤ 600 ký tự bằng phông viết tay Patrick Hand. Phông cắt còn chữ Latin và tiếng Việt (40 KB), kèm giấy phép OFL ở `src/assets/fonts/`.
+- Ảnh tự tải kiểm loại và cỡ ngay trong trình duyệt, hiện bằng `blob:` URL, không gửi đi đâu.
+- Nút "Tạo ảnh lúc nhỏ bằng AI" chỉ có khi `aiEnabled`. Lần đầu (hoặc `consentRequired`) mở hộp thoại 5 ý (a)–(e); bản build có `VITE_FREE_AI_NOTICE` thay ý (c) bằng cảnh báo gói miễn phí "Chỉ dùng ảnh khuôn mặt tổng hợp". Từ chối hay đóng hộp thoại thì không có request nào.
+- Trong lúc tạo: đếm "Còn x/y lượt", thanh tiến trình và nút Hủy (`AbortController`).
+- **Ảnh AI về tới trình duyệt là gọi `DELETE /images/{id}` ngay**, không chờ 15 phút: bưu thiếp vẽ từ bản `blob:`, và Redis dùng chung với phiên đăng nhập.
+- "Tải bưu thiếp PNG" vẽ bằng Canvas 1000×1100, tên tệp `dear-little-me.png`; có công tắc sticker (băng keo, sao, tim). "Làm lại" hủy request đang chạy, thu hồi mọi `blob:` URL và xóa sạch trạng thái.
+- Thẻ Dear Little Me ở trang Thư giãn nay bấm được; cả 6 trò đều đã có.
+- 6 test Vitest mới: không bật AI, từ chối đồng thuận, đồng ý rồi tạo ảnh (đếm lượt, `Idempotency-Key`, GET rồi DELETE), hủy giữa chừng, tệp sai loại, Làm lại. Frontend: 31 tệp, 171 test đạt.
+
+**Chạy thật Đợt 4** (như Đợt 3: backend và worker trên máy với `AI_BACKEND=fake`, container tạm sau Nginx có CSP, bản build có `VITE_FREE_AI_NOTICE`):
+
+- `infra/smoke-test.sh` thêm luồng Dear Little Me và đạt cả bài:
+  - Chưa đồng ý thì `403`.
+  - Tạo ảnh trừ lượt; khóa `dlm:*` ở Redis `db2` có TTL ≤ 900 giây.
+  - Ảnh tải về là PNG, có `Cache-Control: no-store`; không đăng nhập thì `401`.
+  - Xóa xong thì `404` và khóa biến mất khỏi Redis. Rút đồng thuận được.
+- Chrome headless (sáng, tối, mobile 360):
+  - Đi từ trang Thư giãn vào; hộp thoại đồng thuận có cảnh báo bản thử nghiệm; từ chối thì không có request nào.
+  - Đồng ý thì ảnh hiện; mạng ghi đúng `POST` → `GET` ảnh → `DELETE` ảnh; không còn khóa mới trong Redis.
+  - Bưu thiếp tải về đúng 1000×1100, tên `dear-little-me.png`. Làm lại thì xóa hết ảnh.
+  - Không lỗi JS, không vi phạm CSP, không tràn ngang. 401 ở trang đăng nhập là lần dò phiên, như trước.
+- Sửa sau khi xem ảnh chụp:
+  - Ô lời nhắn bị `md:text-sm` của Textarea làm chữ nhỏ trên màn rộng, và bị nền xám ở chế độ tối.
+  - Trên bưu thiếp, một ngôi sao đè lên tiêu đề; dòng kẻ thư lệch khi chữ tự thu nhỏ.
+  - Ở mobile, nhãn dán góc album bị ảnh Polaroid che.
 
 ### 2026-12-15: Đợt 3 (nhánh `feat/wave3-garden-privacy`)
 

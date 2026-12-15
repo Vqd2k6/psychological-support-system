@@ -20,6 +20,7 @@ export const GAMES: GameCard[] = [
     text: 'Gửi vài dòng cho em của ngày bé.',
     icon: Baby,
     tone: 'bg-sunny text-sunny-foreground',
+    to: '/employee/games/dear-little-me',
   },
   {
     code: 'BLEND_YOUR_MOOD',

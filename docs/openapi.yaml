@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: WorkWell Psychological Support System API
-  version: 1.9.0
+  version: 1.10.0
   description: |
     Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Vite/React SPA + FastAPI).
     Quy ước thiết kế (8 nguyên tắc, `D38`) xem docs/10 mục 3. Tóm tắt:
@@ -1697,7 +1697,7 @@ components:
         data: { $ref: "#/components/schemas/DearLittleMeConsent" }
     DearLittleMeQuota:
       type: object
-      required: [used, limit, remaining, resetsAt, consentRequired, consentVersion]
+      required: [used, limit, remaining, resetsAt, consentRequired, consentVersion, aiEnabled]
       properties:
         used: { type: integer, minimum: 0 }
         limit: { type: integer, minimum: 0 }
@@ -1705,6 +1705,11 @@ components:
         resetsAt: { type: string, format: date-time, description: "00:00 giờ Việt Nam hôm sau" }
         consentRequired: { type: boolean, description: "Chưa đồng thuận hoặc đồng thuận theo phiên bản cũ" }
         consentVersion: { type: string, description: "Phiên bản hiện hành" }
+        aiEnabled:
+          type: boolean
+          description: |
+            Máy chủ có bật tạo ảnh AI không (chưa cấu hình model ảnh thì tắt). Tắt thì giao diện vào thẳng
+            chế độ tự tải 2 ảnh, và `POST /games/dear-little-me/images` trả 503 ERR-GAME-003.
     DearLittleMeQuotaResponse:
       type: object
       required: [data]
@@ -4270,10 +4275,13 @@ paths:
           CsrfHeader: []
       summary: "Tạo ảnh lúc nhỏ bằng AI"
       description: |
-        Thứ tự kiểm tra: đồng thuận, định dạng (theo nội dung tệp) và dung lượng tối đa 10 MB, giữ chỗ
-        một lượt, gọi nhà cung cấp (timeout 60 giây). Lỗi kỹ thuật hoặc ảnh bị từ chối đều hoàn lượt.
-        Ảnh gốc không được lưu; ảnh kết quả mã hóa trong Redis tối đa 15 phút (D29).
-        Gửi lại cùng `Idempotency-Key` trả kết quả cũ và không trừ thêm lượt.
+        Thứ tự kiểm tra: tính năng đang bật (`aiEnabled`), đồng thuận, định dạng (theo nội dung tệp) và
+        dung lượng tối đa 10 MB, giữ chỗ một lượt, gọi nhà cung cấp (timeout 60 giây). Lỗi kỹ thuật,
+        ảnh bị từ chối, hay người dùng đóng trang trong lúc chờ đều hoàn lượt.
+        Ảnh gốc chỉ xử lý trong RAM, không lưu; ảnh kết quả (cạnh dài tối đa 1024 px, PNG) mã hóa trong
+        Redis tối đa 15 phút (D29).
+        Gửi lại cùng `Idempotency-Key` trả kết quả cũ và không trừ thêm lượt; gửi lại khi request đầu
+        còn đang chờ AI trả 409.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -4307,7 +4315,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
         "503":
-          description: "ERR-GAME-003 Lỗi kỹ thuật hoặc quá hạn từ nhà cung cấp AI (đã hoàn lượt)"
+          description: "ERR-GAME-003 Tính năng đang tắt, hoặc lỗi kỹ thuật, quá hạn từ nhà cung cấp AI (đã hoàn lượt)"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }

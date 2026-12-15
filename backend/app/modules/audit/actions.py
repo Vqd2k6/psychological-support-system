@@ -19,6 +19,9 @@ class AuditAction(Enum):
     """Nhóm + khóa metadata. Không có khóa nào chứa email, họ tên, mã mời hay nội dung tâm lý."""
 
     CONSENT_ACCEPTED = (_SECURITY, {"consentVersion"})
+    # Đồng thuận riêng cho việc gửi ảnh khuôn mặt tới nhà cung cấp AI (Dear Little Me, D7, D30).
+    AI_IMAGE_CONSENT_GIVEN = (_SECURITY, {"consentVersion"})
+    AI_IMAGE_CONSENT_WITHDRAWN = (_SECURITY, set[str]())
     ACCOUNT_ACTIVATED = (_SECURITY, set[str]())
     # Chỉ ghi với tài khoản không phải nhân viên: giờ đăng nhập của nhân viên cho thấy ai đang
     # dùng công cụ hỗ trợ tâm lý.
