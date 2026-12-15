@@ -58,6 +58,23 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - Thẻ Dear Little Me ở trang Thư giãn nay bấm được; cả 6 trò đều đã có.
 - 6 test Vitest mới: không bật AI, từ chối đồng thuận, đồng ý rồi tạo ảnh (đếm lượt, `Idempotency-Key`, GET rồi DELETE), hủy giữa chừng, tệp sai loại, Làm lại. Frontend: 31 tệp, 171 test đạt.
 
+**Chạy thật Đợt 4** (như Đợt 3: backend và worker trên máy với `AI_BACKEND=fake`, container tạm sau Nginx có CSP, bản build có `VITE_FREE_AI_NOTICE`):
+
+- `infra/smoke-test.sh` thêm luồng Dear Little Me và đạt cả bài:
+  - Chưa đồng ý thì `403`.
+  - Tạo ảnh trừ lượt; khóa `dlm:*` ở Redis `db2` có TTL ≤ 900 giây.
+  - Ảnh tải về là PNG, có `Cache-Control: no-store`; không đăng nhập thì `401`.
+  - Xóa xong thì `404` và khóa biến mất khỏi Redis. Rút đồng thuận được.
+- Chrome headless (sáng, tối, mobile 360):
+  - Đi từ trang Thư giãn vào; hộp thoại đồng thuận có cảnh báo bản thử nghiệm; từ chối thì không có request nào.
+  - Đồng ý thì ảnh hiện; mạng ghi đúng `POST` → `GET` ảnh → `DELETE` ảnh; không còn khóa mới trong Redis.
+  - Bưu thiếp tải về đúng 1000×1100, tên `dear-little-me.png`. Làm lại thì xóa hết ảnh.
+  - Không lỗi JS, không vi phạm CSP, không tràn ngang. 401 ở trang đăng nhập là lần dò phiên, như trước.
+- Sửa sau khi xem ảnh chụp:
+  - Ô lời nhắn bị `md:text-sm` của Textarea làm chữ nhỏ trên màn rộng, và bị nền xám ở chế độ tối.
+  - Trên bưu thiếp, một ngôi sao đè lên tiêu đề; dòng kẻ thư lệch khi chữ tự thu nhỏ.
+  - Ở mobile, nhãn dán góc album bị ảnh Polaroid che.
+
 ### 2026-12-15: Đợt 3 (nhánh `feat/wave3-garden-privacy`)
 
 **Khu vườn bí mật (G5):**

@@ -5,7 +5,8 @@
 #   2. luồng an toàn: nhân viên chat có từ khóa Nhóm 1 -> Tâm lý viên nhận email khẩn trong 10 giây
 #      -> tiếp nhận -> kết luận; chữ trả lời hiện qua Nginx dưới dạng SSE;
 #   3. hồ sơ: gửi phiên -> đọc (khóa thu hồi) -> lịch hẹn, kế hoạch, check-in, đánh giá, lưu trữ;
-#      Quản lý xem dashboard đã ẩn ô; email gom; thông báo SSE; xóa sớm.
+#      Quản lý xem dashboard đã ẩn ô; email gom; thông báo SSE; khu vườn bí mật;
+#      Dear Little Me (đồng thuận, tạo ảnh, tải, xóa, không còn khóa trong Redis); xóa sớm.
 # Mỗi lần chạy tạo thêm tài khoản và phòng ban, nên chỉ dùng với môi trường thử.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -202,6 +203,49 @@ fi
   echo "Câu Nhóm 1 phải bị chặn ở khu vườn" >&2
   exit 1
 }
+
+echo "Dear Little Me: đồng ý, tạo ảnh (AI giả), tải về, xóa; ảnh không ở lại Redis"
+dlm=/games/dear-little-me
+# Ảnh PNG 1x1: AI giả không xem nội dung, máy chủ chỉ xét byte đầu tệp.
+printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' |
+  base64 -d >"$work/face.png"
+# upload JAR: gửi ảnh dạng multipart, in thân response và mã HTTP ở dòng cuối.
+upload() {
+  local csrf
+  csrf=$(awk '$6=="ww_csrf"{print $7}' "$1")
+  curl -sS -w '\n%{http_code}' -X POST "$api$dlm/images" -b "$1" -c "$1" -H "Origin: $origin" \
+    -H "X-CSRF-Token: $csrf" -H "Idempotency-Key: $(key)" -F "image=@$work/face.png;type=image/png"
+}
+call "$worker" GET "$dlm/quota" | grep -q '"consentRequired": *true' || {
+  echo "Chưa đồng ý mà quota không đòi đồng thuận" >&2
+  exit 1
+}
+[ "$(upload "$worker" | tail -n 1)" = 403 ] || {
+  echo "Chưa đồng ý mà vẫn nhận ảnh" >&2
+  exit 1
+}
+call "$worker" PUT "$dlm/consent" '{"version":"v1"}' >/dev/null
+made=$(upload "$worker")
+[ "$(tail -n 1 <<<"$made")" = 201 ] || { echo "Không tạo được ảnh: $made" >&2; exit 1; }
+image=$(grep -oE '"imageId": *"[0-9a-f-]{36}"' <<<"$made" | cut -d'"' -f4)
+url=$(grep -oE '"imageUrl": *"[^"]+"' <<<"$made" | cut -d'"' -f4)
+grep -q '"remainingQuota": *2' <<<"$made" || { echo "Không trừ lượt: $made" >&2; exit 1; }
+ttl=$(docker compose exec -T redis redis-cli -n 2 TTL "dlm:$image" | tr -d '\r')
+[ "$ttl" -gt 0 ] && [ "$ttl" -le 900 ] || { echo "Ảnh trong Redis không có hạn (TTL $ttl)" >&2; exit 1; }
+curl --fail-with-body -sS -o "$work/child.png" -D "$work/child.headers" -b "$worker" "$base$url"
+grep -qi '^content-type: image/png' "$work/child.headers" && grep -qi '^cache-control: no-store' "$work/child.headers" || {
+  echo "Ảnh tải về sai header" >&2
+  exit 1
+}
+[ "$(head -c 4 "$work/child.png" | od -An -tx1 | tr -d ' \n')" = 89504e47 ] || { echo "Ảnh tải về không phải PNG" >&2; exit 1; }
+[ "$(curl -sS -o /dev/null -w '%{http_code}' "$base$url")" = 401 ] || { echo "Ảnh mở được khi không đăng nhập" >&2; exit 1; }
+[ "$(status "$worker" DELETE "$dlm/images/$image")" = 204 ] || { echo "Không xóa được ảnh" >&2; exit 1; }
+[ "$(curl -sS -o /dev/null -w '%{http_code}' -b "$worker" "$base$url")" = 404 ] || { echo "Ảnh đã xóa vẫn tải được" >&2; exit 1; }
+[ "$(docker compose exec -T redis redis-cli -n 2 EXISTS "dlm:$image" | tr -d '\r')" = 0 ] || {
+  echo "Ảnh đã xóa vẫn còn trong Redis" >&2
+  exit 1
+}
+[ "$(status "$worker" DELETE "$dlm/consent")" = 204 ] || { echo "Không rút được đồng thuận" >&2; exit 1; }
 
 echo "Người nghỉ việc yêu cầu xóa sớm"
 call "$work/admin" POST "/admin/users/$emp_id/deactivate" >/dev/null
