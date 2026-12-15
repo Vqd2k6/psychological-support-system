@@ -13,7 +13,9 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
-| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò đã merge; Khu vườn bí mật (nhánh `feat/wave3-garden-privacy`) và Dear Little Me (nhánh `feat/wave4-dear-little-me`) xong, chưa merge | PR #5 (hợp đồng), #16 |
+| **Milestone 4:** thư giãn và 6 mini-game | Xong, đã merge (6/6 trò) | PR #5 (hợp đồng), #16, #17, #18 |
+| Đợt 3: Khu vườn bí mật, siết ẩn số liệu dashboard, tab "Báo cáo & Phiên chat", xu hướng 6 tháng | Xong, đã merge | PR #17 |
+| Đợt 4: Dear Little Me | Xong, đã merge; chưa thử với model ảnh thật | PR #18 |
 | Đợt 1 về an toàn: bộ đánh giá AI, báo AI gói miễn phí, thông báo chuyển giao | Xong, đã merge | PR #15 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
