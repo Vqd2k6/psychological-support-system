@@ -382,9 +382,9 @@
   }
 }
 
-/* Giấy album cũ của Dear Little Me: cùng màu ở cả hai chế độ, có nhiễu hạt nhẹ (FR-GAME-01). */
+/* Giấy album màu cát của Dear Little Me: cùng màu ở cả hai chế độ, có nhiễu hạt nhẹ (FR-GAME-01). */
 .dlm-paper {
-  background-color: #f4e9d1;
+  background-color: #f8e8c8;
   background-image:
     radial-gradient(rgb(90 70 50 / 0.08) 1px, transparent 1px),
     radial-gradient(rgb(255 255 255 / 0.3) 1px, transparent 1px);

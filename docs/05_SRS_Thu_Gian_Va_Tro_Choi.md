@@ -43,7 +43,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 
 ### `FR-GAME-01`: Trò chơi 1 — "Dear Little Me — Gửi em của ngày bé"
 - **Mục đích:** Tạo cảm giác hoài niệm, tự trân trọng hành trình trưởng thành của bản thân.
-- **Phong cách giao diện:** Phong cách album kỷ niệm hoài cổ, tông giấy cũ ngả vàng (`#F4E9D1`), hiệu ứng ảnh film & nhiễu hạt nhẹ, trang trí băng keo giấy, ngôi sao, trái tim; bố cục gồm **2 khung ảnh Polaroid đặt cạnh nhau** (Trái: *Ảnh lúc nhỏ*; Phải: *Ảnh hiện tại*) và phần **lá thư viết tay** phía dưới.
+- **Phong cách giao diện:** Phong cách album kỷ niệm trên giấy màu cát (`#F8E8C8`) với dải sóng biển ở mép (giao diện Seahorses, D50), nhiễu hạt nhẹ, trang trí băng keo giấy sọc xanh biển, sao biển, vỏ sò; bố cục gồm **2 khung ảnh Polaroid đặt cạnh nhau** (Trái: *Ảnh lúc nhỏ*; Phải: *Ảnh hiện tại*) và phần **lá thư viết tay** phía dưới.
 - **Luồng chức năng & Tích hợp AI Tạo ảnh Lúc nhỏ:**
   0. **Đồng thuận riêng cho tính năng AI (D7 — bắt buộc trước khi gửi ảnh):** Trước lần đầu bấm **"Tạo ảnh lúc nhỏ bằng AI"** (và nhắc lại khi chính sách thay đổi), hiển thị hộp thoại riêng nêu rõ: (a) ảnh khuôn mặt là **dữ liệu nhạy cảm**; (b) ảnh được **gửi tới nhà cung cấp dịch vụ tạo ảnh AI bên ngoài** (ở giai đoạn 1; sau này có thể chuyển sang hạ tầng nội bộ); (c) nhà cung cấp bị ràng buộc **không lưu và không dùng ảnh để huấn luyện**; (d) ảnh trên server WorkWell tự xóa sau tối đa 15 phút; (e) có thể **từ chối** mà vẫn chơi bằng cách tải 2 ảnh thủ công. Có hai nút **"Đồng ý và tiếp tục"** / **"Không đồng ý — tự tải 2 ảnh"**; ghi nhận đồng thuận (thời điểm, phiên bản nội dung) vào Audit Log. **Nếu từ chối: không phát sinh bất kỳ request nào tới nhà cung cấp**, ảnh hiện tại chỉ xử lý trong trình duyệt.
      - Nhân viên **rút lại đồng thuận** được bất cứ lúc nào. Khi nội dung đồng thuận đổi phiên bản, hộp thoại hiện lại trước lần dùng kế tiếp.
@@ -57,7 +57,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
      - **Chế độ dự phòng (Fallback):** Nếu nhân viên đã hết 3 lượt AI trong ngày, hoặc muốn dùng ảnh thật hồi nhỏ, hoặc dịch vụ AI tạm thời gián đoạn -> luôn cho phép bấm **"Tải ảnh ngày bé từ thiết bị"** để tự ghép 2 ảnh thủ công (xử lý trực tiếp trên trình duyệt).
   3. **Viết lời nhắn & Trang trí:**
      - Ô nhập *"Gửi em của ngày bé…"* hiển thị bằng **font chữ viết tay**, tối đa **600 ký tự**.
-     - Cho phép bật/tắt họa tiết trang trí mẫu (băng keo giấy, ngôi sao, trái tim).
+     - Cho phép bật/tắt họa tiết trang trí mẫu (băng keo giấy, sao biển, vỏ sò).
   4. **Lưu & Tải về / Làm lại:**
      - Nút **"Tải bưu thiếp PNG"**: Render toàn bộ 2 khung ảnh + lời nhắn + trang trí thành 1 ảnh PNG độ phân giải cao (`1000 × 1100 px`, tên file `dear-little-me.png`) tải về thiết bị.
      - Nút **"Làm lại"**: Xóa sạch phiên hiện tại để thực hiện lại.
