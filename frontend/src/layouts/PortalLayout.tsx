@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 
+import { Brand } from '@/components/Brand'
 import { DemoNotice } from '@/components/DemoNotice'
 import { SkipLink } from '@/components/SkipLink'
 import { SupportButton } from '@/components/SupportButton'
@@ -86,7 +87,7 @@ export function PortalLayout({ role }: { role: Role }) {
       <header className="sticky top-0 z-30 border-b bg-card">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="font-bold text-primary">WorkWell</span>
+            <Brand />
             <span className="hidden truncate text-sm text-muted-foreground sm:inline">
               {ROLE_LABEL[role]} · {me.fullName}
             </span>
@@ -95,7 +96,13 @@ export function PortalLayout({ role }: { role: Role }) {
             <NotificationBell />
             <ThemeToggle />
             <SupportButton />
-            <Button variant="ghost" onClick={() => logout.mutate()} disabled={logout.isPending}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="sm:w-auto sm:px-4"
+              onClick={() => logout.mutate()}
+              disabled={logout.isPending}
+            >
               <LogOut aria-hidden />
               <span className="hidden sm:inline">Đăng xuất</span>
               <span className="sr-only sm:hidden">Đăng xuất</span>
