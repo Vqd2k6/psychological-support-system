@@ -731,8 +731,13 @@ CREATE TABLE system_configs (
    - Tổng đang hiện thì số phạm vi con bị ẩn phải là 0 hoặc từ 2 trở lên; nếu là 1 thì ẩn thêm phạm vi con nhỏ nhất khác 0, không còn thì ẩn tổng.
    - Tổng đang ẩn thì phải có ít nhất một phạm vi con bị ẩn, để không cộng lại mà ra.
    - Sự kiện không thuộc phòng ban nào không hiển thị ở đâu: che được cho một phạm vi con đã ẩn, và khi ít hơn `k` người thì chính nó cũng phải được che.
-   Ba chiều ẩn (trong dãy, giữa các kỳ lồng nhau, giữa các phạm vi) lặp tới khi không thêm ô nào. Quyết định được lưu cho mọi phạm vi trong `dashboard_suppressions`.
-   - *Giới hạn còn lại:* chỉ kiểm từng phép cộng một, không giải cả hệ phương trình; hai ô `"<5"` có tổng đúng bằng 2 hoặc 8 vẫn đoán được; ở phạm vi Công ty, kỳ tuần và kỳ tùy chọn chồng lấn chưa được ẩn bù theo thời gian.
+5. **Tổng của nhiều ô bị ẩn:** nhãn tự nói khoảng giá trị (`"<5"` là 1 đến 4; `"Ẩn bảo mật"` là từ 5 trở lên, hoặc 0 khi ô ẩn ở một tháng được ẩn theo ở tháng khác cùng quý). Khi biết tổng các ô bị ẩn mà tổng ấy chỉ khớp một cách chia, ví dụ hai ô `"<5"` có tổng 2 hoặc 8, hay một ô `"<5"` và một ô `"Ẩn bảo mật"` có tổng 6, thì ẩn thêm ô khác 0 nhỏ nhất đang hiện; không còn ô nào thì ẩn tổng. Biết được tổng ở hai chỗ:
+   - Phép cộng giữa các phạm vi, khi phần không thuộc phạm vi con nào bằng 0.
+   - Dãy mức độ và dãy tiến triển của cùng phạm vi và kỳ: mỗi phiếu có đúng một mức và một trạng thái, nên hai dãy cùng tổng.
+   Với số lượt (không phải số người), `"<5"` chỉ chặn dưới vì nhãn nói về số người.
+6. **Kỳ chồng lấn (`D49`):** phạm vi Công ty với kỳ Tuần hoặc Tùy chọn chỉ trả số sử dụng; số về hỗ trợ tâm lý và ba dãy phân bổ là `null` hoặc rỗng (`sensitiveRestricted`).
+7. **Lặp và lưu:** các chiều ẩn (trong dãy, giữa hai dãy, giữa các kỳ lồng nhau, giữa các phạm vi) lặp tới khi không thêm ô nào. Quyết định được lưu cho mọi phạm vi trong `dashboard_suppressions`.
+   - *Giới hạn còn lại:* chỉ kiểm từng phép cộng một, không giải cả hệ phương trình. Một nhân viên chuyển phòng ban giữa kỳ được tính ở cả hai phòng, nên tổng của phạm vi lớn có thể nhỏ hơn tổng các phạm vi con; phép kiểm coi đó là phép cộng đúng.
 
 ### 4.2. Thuật toán Tính Giờ làm việc `working_hours` cho Leo thang SOS (`D3`, `D23`)
 - Tham số cấu hình mặc định trong `system_configs`:

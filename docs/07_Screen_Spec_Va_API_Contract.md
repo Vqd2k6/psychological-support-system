@@ -84,10 +84,10 @@ flowchart TD
 
 | Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
 |---|---|---|---|
-| `SCR-MGR-01` | `/manager/dashboard` | Bộ lọc **Phạm vi** (theo `MANAGER_SCOPE` được gán: Toàn công ty / Khối / Phòng ban) & bộ lọc **Kỳ** (Toàn công ty: *Tuần/Tháng/Quý/Tùy chọn*; Phòng ban/Khối: **chỉ *Tháng/Quý***); KPI Cards (*Unique Employees*, *% Độ phủ*, *Total AI Sessions*, *Lượt gửi TLV chủ động*, *Ca SOS xác nhận*, *Bài Tự đánh giá*); Biểu đồ Top 9 Nhóm vấn đề, Donut 5 Mức độ hỗ trợ (Phiếu mới nhất/hồ sơ), Trendline Tiến triển, Thẻ phụ Thư giãn/Game. | Ô có $< k$ nhân viên hiển thị **`<5`** kèm tooltip giải thích *k-anonymity* và **ẩn bù** ô liền kề; tuyệt đối **không** có bộ lọc/biểu đồ theo Tâm lý viên, **không** có danh sách nhân viên, **không** có văn bản tự do. |
+| `SCR-MGR-01` | `/manager/dashboard` | Bộ lọc **Phạm vi** (theo `MANAGER_SCOPE` được gán: Toàn công ty / Khối / Phòng ban) & bộ lọc **Kỳ** (Toàn công ty: *Tuần/Tháng/Quý/Tùy chọn*, riêng *Tuần/Tùy chọn* chỉ hiện số sử dụng, `D49`; Phòng ban/Khối: **chỉ *Tháng/Quý***); KPI Cards (*Unique Employees*, *% Độ phủ*, *Total AI Sessions*, *Lượt gửi TLV chủ động*, *Ca SOS xác nhận*, *Bài Tự đánh giá*); Biểu đồ Top 9 Nhóm vấn đề, Donut 5 Mức độ hỗ trợ (Phiếu mới nhất/hồ sơ), Trendline Tiến triển, Thẻ phụ Thư giãn/Game. | Ô có $< k$ nhân viên hiển thị **`<5`** kèm tooltip giải thích *k-anonymity* và **ẩn bù** ô liền kề; tuyệt đối **không** có bộ lọc/biểu đồ theo Tâm lý viên, **không** có danh sách nhân viên, **không** có văn bản tự do. |
 | `SCR-MGR-02` | *(Modal từ `SCR-MGR-01`)* | Chọn định dạng **PDF** hoặc **CSV**, xem trước phạm vi kỳ/phòng ban và tải tệp báo cáo ẩn danh. | Áp dụng chính xác cùng quy tắc *k-anonymity* từng ô & ghi Audit Log mỗi lần xuất. |
 
-Giao diện hiện tại khác bảng trên ở ba điểm. Thứ nhất, không có trendline Tiến triển: phạm vi Toàn công ty hiện % thay đổi so với kỳ trước (trường `comparison`). Thứ hai, mức độ và tiến triển vẽ bằng thanh ngang thay cho donut, để ô `<5` hiện bằng chữ mà không cần vẽ phần nào. Thứ ba, cách đọc `<5` và `Ẩn bảo mật` là chú thích hiện sẵn dưới dashboard, không phải tooltip (tooltip chỉ hiện khi rê chuột, trên điện thoại không xem được).
+Giao diện hiện tại khác bảng trên ở ba điểm. Thứ nhất, không có trendline Tiến triển: phạm vi Toàn công ty hiện % thay đổi so với kỳ trước (trường `comparison`). Thứ hai, mức độ và tiến triển vẽ bằng thanh ngang thay cho donut, để ô `<5` hiện bằng chữ mà không cần vẽ phần nào. Thứ ba, cách đọc `<5` và `Ẩn bảo mật` là chú thích hiện sẵn dưới dashboard, không phải tooltip (tooltip chỉ hiện khi rê chuột, trên điện thoại không xem được). Ngoài ra, phạm vi Toàn công ty với kỳ Tuần hoặc Tùy chọn thay khối số liệu hỗ trợ tâm lý bằng câu *"Số liệu về hỗ trợ tâm lý chỉ xem theo Tháng hoặc Quý để bảo vệ riêng tư"* và nút *"Xem theo tháng"* (`D49`).
 
 ### 2.5. Nhóm Cổng Quản trị (`SCR-ADM`)
 
@@ -183,7 +183,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
 | Method | Endpoint | Roles | Mô tả & Ràng buộc Tường lửa |
 |---|---|---|---|
 | `GET` | `/api/v1/manager/scopes` | `MANAGER` | `{ company, groups[], departments[] }`: các lựa chọn phạm vi theo `MANAGER_SCOPE` của người xem (phòng ban gồm cả phòng thuộc Khối được gán). |
-| `GET` | `/api/v1/manager/dashboard/overview` | `MANAGER` | Query: `periodType` (`WEEK\|MONTH\|QUARTER\|CUSTOM`), `from`, `to`, `scopeType` (`COMPANY\|GROUP\|DEPARTMENT`), `scopeId`. **Kiểm tra cứng:** chặn `WEEK`/`CUSTOM` khi lọc `GROUP`/`DEPARTMENT`; không nhận tham số `psychologistId`; áp dụng **k-anonymity từng ô ($\ge k$) + ẩn bù**; lấy **Phiếu đánh giá mới nhất/hồ sơ**; loại `FALSE_POSITIVE` khỏi SOS; **Zero Free-text & Zero PII**. Phản hồi gồm `summary`, `issueCategoryDistribution`, `severityDistributionLatestPerCase`, `progressDistributionLatestPerCase`, `wellness`, `comparison` (chỉ phạm vi `COMPANY`). Đường xu hướng: gọi lại cho từng kỳ lịch. `activePlans` là số kế hoạch **được lập lần đầu trong kỳ** (thống kê ẩn danh chỉ có sự kiện phát sinh, không biết kế hoạch còn đang chạy). Số đếm bị che theo số nhân viên duy nhất đứng sau nó, nên tổng số phiên từ 5 trở lên vẫn hiện `<5` khi chỉ dưới 5 người tạo ra. |
+| `GET` | `/api/v1/manager/dashboard/overview` | `MANAGER` | Query: `periodType` (`WEEK\|MONTH\|QUARTER\|CUSTOM`), `from`, `to`, `scopeType` (`COMPANY\|GROUP\|DEPARTMENT`), `scopeId`. **Kiểm tra cứng:** chặn `WEEK`/`CUSTOM` khi lọc `GROUP`/`DEPARTMENT`; không nhận tham số `psychologistId`; áp dụng **k-anonymity từng ô ($\ge k$) + ẩn bù**; lấy **Phiếu đánh giá mới nhất/hồ sơ**; loại `FALSE_POSITIVE` khỏi SOS; **Zero Free-text & Zero PII**. Phản hồi gồm `summary`, `issueCategoryDistribution`, `severityDistributionLatestPerCase`, `progressDistributionLatestPerCase`, `wellness`, `comparison` (chỉ phạm vi `COMPANY`). Đường xu hướng: gọi lại cho từng kỳ lịch. `activePlans` là số kế hoạch **được lập lần đầu trong kỳ** (thống kê ẩn danh chỉ có sự kiện phát sinh, không biết kế hoạch còn đang chạy). Số đếm bị che theo số nhân viên duy nhất đứng sau nó, nên tổng số phiên từ 5 trở lên vẫn hiện `<5` khi chỉ dưới 5 người tạo ra. Phạm vi `COMPANY` với kỳ `WEEK`/`CUSTOM`: `sensitiveRestricted = true`, các số `submittedChatSessions`, `confirmedSosSessions`, `structuredAssessments`, `uniqueSubmitters`, `submissionRatePercent`, `activePlans` là `null` và ba dãy phân bổ rỗng (`D49`). |
 | `POST` | `/api/v1/manager/dashboard-exports` | `MANAGER` | Body: `{ format: "PDF" \| "CSV", ...filters }`. Trả tệp ngay (`text/csv` hoặc `application/pdf`) đã ẩn danh hóa & ẩn bù giống hệt màn hình; lỗi lọc như overview; ghi Audit Log. |
 
 #### E. Cổng Quản trị (`ADM`)
@@ -250,6 +250,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
     "scope": { "type": "GROUP", "id": "6f1c2a7e-3b9d-4e15-9a1c-2d7f0b8e4c11", "name": "Khối Công nghệ", "activeEmployees": 64 },
     "period": { "type": "MONTH", "from": "2026-11-01", "to": "2026-11-30" },
     "kThreshold": 5,
+    "sensitiveRestricted": false,
     "summary": {
       "uniqueAiEmployees": 26,
       "aiAdoptionRatePercent": 40.6,
@@ -280,7 +281,7 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
   }
 }
 ```
-Ô dưới ngưỡng k hiện `"<5"`; ô ẩn bù hiện `"Ẩn bảo mật"` vì giá trị thật có thể từ k trở lên. Tỷ lệ là `null` khi tử số hoặc mẫu số bị ẩn. `comparison` chỉ có ở phạm vi `COMPANY`.
+Ô dưới ngưỡng k hiện `"<5"`; ô ẩn bù hiện `"Ẩn bảo mật"` vì giá trị thật có thể từ k trở lên. Tỷ lệ là `null` khi tử số hoặc mẫu số bị ẩn. `comparison` chỉ có ở phạm vi `COMPANY`. `sensitiveRestricted` là `true` chỉ ở phạm vi `COMPANY` với kỳ `WEEK` hoặc `CUSTOM` (`D49`).
 
 
 #### 2. Sự kiện SSE của `POST /api/v1/chat/sessions/:id/messages`

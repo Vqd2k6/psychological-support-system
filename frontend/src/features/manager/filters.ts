@@ -9,6 +9,9 @@ export const PERIOD_LABEL: Record<PeriodType, string> = {
   CUSTOM: 'Tùy chọn',
 }
 
+/** Phạm vi Toàn công ty, kỳ Tuần hoặc Tùy chọn: backend chỉ trả số sử dụng (D49). */
+export const RESTRICTED_NOTICE = 'Số liệu về hỗ trợ tâm lý chỉ xem theo Tháng hoặc Quý để bảo vệ riêng tư.'
+
 /** Phòng ban và Khối chỉ xem theo tháng hoặc quý dương lịch, để không trừ các kỳ chồng lấn ra một cá nhân. */
 export function periodsFor(scopeType: ScopeType): PeriodType[] {
   return scopeType === 'COMPANY' ? ['WEEK', 'MONTH', 'QUARTER', 'CUSTOM'] : ['MONTH', 'QUARTER']

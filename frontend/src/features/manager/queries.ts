@@ -9,6 +9,7 @@ export type ScopeOptions = Schemas['ManagerScopeOptions']
 export type Overview = Schemas['DashboardOverview']
 export type Cell = Schemas['DashboardCell']
 export type MaskedCount = Schemas['MaskedCount']
+export type SensitiveMaskedCount = Schemas['SensitiveMaskedCount']
 export type PeriodType = Schemas['DashboardPeriodType']
 export type ScopeType = Schemas['DashboardScopeType']
 

@@ -279,13 +279,13 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 ### `FR-MGR-01`: Dashboard Thống kê Sức khỏe Tâm lý Định lượng Ẩn danh
 - **User Story:** *Là một Quản lý, tôi muốn xem thống kê tháng/quý về tỷ lệ nhân viên tự vấn AI, số lượt gửi Tâm lý viên và phân bổ đánh giá vấn đề tâm lý trong phạm vi phụ trách để nắm sức khỏe tinh thần tổ chức mà vẫn đảm bảo tuyệt đối quyền riêng tư cá nhân.*
 - **Bộ lọc kỳ & phạm vi (D6, D16):**
-  - **Toàn công ty** (chỉ người được gán phạm vi `COMPANY`, `D34`): cho phép kỳ **Tuần / Tháng / Quý / Khoảng ngày tùy chọn** (kèm so sánh % so với kỳ liền trước).
+  - **Toàn công ty** (chỉ người được gán phạm vi `COMPANY`, `D34`): cho phép kỳ **Tuần / Tháng / Quý / Khoảng ngày tùy chọn** (kèm so sánh % so với kỳ liền trước). Với kỳ **Tuần** và **Khoảng ngày tùy chọn**, chỉ hiện số sử dụng (nhóm chỉ số 1 và 5); nhóm 2, 3, 4 chỉ xem theo Tháng hoặc Quý, vì hai kỳ chồng lấn trừ nhau có thể chỉ ra một người (`D49`).
   - **Theo Phòng ban hoặc Khối:** chỉ cho phép kỳ **Tháng** hoặc **Quý** (chặn Tuần và khoảng ngày ngắn để tránh suy ra cá nhân); chỉ trong phạm vi `MANAGER_SCOPE` của người xem.
   - **Khối (`DEPARTMENT_GROUP`)** là nhóm phòng ban do Quản trị cấu hình để gộp các phòng nhỏ (quy mô mục tiêu 100–500 nhân viên).
 - **Quy tắc *k-anonymity theo từng ô* (bất biến):**
   - Ngưỡng k mặc định **5**, cấu hình được nhưng không thấp hơn 5.
   - Áp cho **từng ô số liệu** (phòng ban/Khối × nhóm vấn đề × mức độ × kỳ), không chỉ cho quy mô phòng ban: ô có số nhân viên duy nhất $< k$ hiển thị **"<5"** hoặc gộp vào **"Khác / Toàn công ty"**.
-  - **Ẩn bù (complementary suppression):** nếu chỉ một ô bị ẩn mà có thể suy ra bằng phép trừ từ tổng, hệ thống ẩn thêm ít nhất một ô liền kề.
+  - **Ẩn bù (complementary suppression):** nếu chỉ một ô bị ẩn mà có thể suy ra bằng phép trừ từ tổng, hệ thống ẩn thêm ít nhất một ô liền kề. Nhiều ô bị ẩn mà tổng của chúng chỉ khớp một cách chia (ví dụ hai ô `<5` có tổng 2) thì cũng ẩn thêm.
   - **Chặn phép trừ chéo giữa các kỳ:** không cho kỳ ngắn nằm lọt trong kỳ dài đã xem trong cùng phiên lọc phòng ban/Khối; không cho tùy chọn khoảng ngày ở cấp này.
   - **Không có chiều phân tích theo từng Tâm lý viên** (không biểu đồ, không bộ lọc, không xuất theo TLV).
   - Số liệu tổng toàn công ty không bị làm tròn theo ô nhỏ.

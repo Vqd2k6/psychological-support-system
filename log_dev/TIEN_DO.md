@@ -43,6 +43,16 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
   - Nút trồng hoa chỉ ghi "Còn x lượt", không ghi "x/3", vì API không trả hạn mức.
   - Báo cáo không gửi thông báo, không ghi audit (theo SRS: Quản trị không xem nội dung khu vườn).
 
+**Siết ẩn số liệu dashboard (A4, NFR-SEC-04):**
+
+- **Lỗ hổng đã vá:** nhãn ô bị ẩn tự nói khoảng giá trị, nên biết tổng các ô bị ẩn là đoán được khi tổng chỉ khớp một cách chia. Ví dụ hai phòng ban cùng `"<5"`, Công ty trừ các phòng còn lại ra 2, thì cả hai là 1.
+- `suppression.pinned` tính tập giá trị có thể của từng ô theo nhãn rồi xét tổng: `"<5"` là 1 đến 4; `"Ẩn bảo mật"` là 0 hoặc từ 5 trở lên. Có số 0 vì ô ẩn ở một tháng được ẩn theo ở các tháng cùng quý, kể cả tháng không có ai (lần đầu tôi bỏ sót, test cũ bắt được).
+- Áp ở hai chỗ biết được tổng: phép cộng giữa các phạm vi (khi phần không thuộc phạm vi con nào bằng 0), và dãy mức độ với dãy tiến triển (cùng tổng vì mỗi phiếu có đúng một mức và một trạng thái). Đoán được thì ẩn thêm ô khác 0 nhỏ nhất đang hiện.
+- Quyết định D49: phạm vi Công ty với kỳ Tuần hoặc Tùy chọn chỉ trả số sử dụng (`sensitiveRestricted`). Sáu số về hỗ trợ tâm lý là `null`, ba dãy phân bổ rỗng, tệp CSV và PDF bỏ các dòng đó và ghi một câu giải thích.
+- Giao diện: kỳ Tuần và Tùy chọn chỉ còn 2 thẻ số sử dụng và khối "Số liệu về hỗ trợ tâm lý chỉ xem theo Tháng hoặc Quý để bảo vệ riêng tư" có nút "Xem theo tháng". Hộp thoại xuất báo cáo ghi cùng lưu ý.
+- Hợp đồng thêm schema `SensitiveMaskedCount` và trường bắt buộc `sensitiveRestricted`. Sửa docs/01 (D49), docs/03 FR-MGR-01, docs/07, docs/08 mục 4.1.
+- **Giới hạn còn lại:** vẫn kiểm từng phép cộng một, không giải cả hệ. Nhân viên chuyển phòng giữa kỳ được tính ở cả hai phòng, nên phép kiểm coi tổng là phép cộng đúng dù thật ra hơi lệch.
+
 ### 2026-12-15: Đợt 2, M4 phần 1 (nhánh `feat/m4-wave2`)
 
 **Nền móng (G1):**

@@ -15,9 +15,10 @@ from app.core.db import unit_of_work
 from app.core.errors import AppError, Detail, ErrorCode
 from app.modules.analytics import periods, repository, suppression
 from app.modules.analytics.codes import IssueCategory, ProgressStatus, SeverityLevel
-from app.modules.analytics.periods import Period
+from app.modules.analytics.periods import Period, PeriodType
 from app.modules.analytics.repository import EventRow
 from app.modules.analytics.schemas import (
+    SENSITIVE_SUMMARY,
     Comparison,
     DashboardCell,
     DashboardOverview,
@@ -187,6 +188,7 @@ def hidden_cells(
                         hidden[rollup.total].add(cell)
                     if part is not None:
                         hidden[part].add(cell)
+                    _unpin_sum(found, rollup, index, cell, rest_people, hidden)
         if sum(map(len, hidden.values())) == before:
             return hidden
 
@@ -200,6 +202,88 @@ def _hide_within(values: Figures, k: int, hidden: set[Cell]) -> None:
         counts = {code: values[(dimension, code)][1] for code in codes}
         marked = {code for d, code in hidden if d == dimension}
         hidden |= {(dimension, code) for code in suppression.hidden_in_series(counts, k, marked)}
+    _unpin_series(values, hidden)
+
+
+def _capped(cell: Cell) -> bool:
+    """Con số chính là số người (dãy phân bổ, số người duy nhất), không phải số lượt."""
+    return cell[0] in _DISTRIBUTIONS or cell[1] in _PEOPLE_COUNTS
+
+
+def _label(figure: tuple[int, int]) -> suppression.Masked:
+    return suppression.mask(figure[0], figure[1], hidden=True)
+
+
+def _unpin_sum(
+    found: Mapping[str, list[Figures]],
+    rollup: Rollup,
+    index: int,
+    cell: Cell,
+    rest_people: int,
+    hidden: dict[str, set[Cell]],
+) -> None:
+    """Tổng trừ các phạm vi con còn hiện ra tổng của các con bị ẩn; đoán ra một con thì ẩn bù.
+
+    Phần không thuộc phạm vi nào khác 0 thì không ai biết được tổng của các con bị ẩn.
+    """
+    masked = [node for node in rollup.parts if cell in hidden[node]]
+    if rest_people or not masked:
+        return
+    shown = sum(found[node][index][cell][0] for node in rollup.parts if cell not in hidden[node])
+    total = found[rollup.total][index][cell]
+    capped = _capped(cell)
+    if cell in hidden[rollup.total]:
+        spans = suppression.span_of([_label(total)], capped=capped)
+    else:
+        spans = [(total[0], total[0])]
+    labels = [_label(found[node][index][cell]) for node in masked]
+    if not suppression.pinned(labels, _shift(spans, -shown), capped=capped):
+        return
+    others = [
+        (found[node][index][cell][1], node)
+        for node in rollup.parts
+        if cell not in hidden[node] and found[node][index][cell][1] > 0
+    ]
+    if others:
+        hidden[min(others)[1]].add(cell)
+    elif cell not in hidden[rollup.total]:
+        hidden[rollup.total].add(cell)
+
+
+def _unpin_series(values: Figures, hidden: set[Cell]) -> None:
+    """Mỗi phiếu có đúng một mức độ và một trạng thái tiến triển, nên hai dãy cùng tổng.
+
+    Phần của dãy này cho biết tổng các ô bị ẩn của dãy kia. Tổng ấy đoán ra được một ô thì ẩn bù
+    thêm ở dãy bị đoán; dãy đó hết ô để ẩn thì ẩn ở dãy kia.
+    """
+    sides = []
+    for dimension in ("severity", "progress"):
+        cells = [(dimension, code) for code in _DISTRIBUTIONS[dimension]]
+        labels = [_label(values[cell]) for cell in cells if cell in hidden]
+        shown = sum(values[cell][0] for cell in cells if cell not in hidden)
+        sides.append((cells, labels, shown))
+    for (cells, labels, shown), (other_cells, other_labels, other_shown) in (sides, sides[::-1]):
+        # shown + tổng ô ẩn của mình = other_shown + tổng ô ẩn của dãy kia.
+        spans = _shift(suppression.span_of(other_labels, capped=True), other_shown - shown)
+        if suppression.pinned(labels, spans, capped=True):
+            if not _hide_smallest(values, hidden, cells):
+                _hide_smallest(values, hidden, other_cells)
+            return
+
+
+def _shift(spans: list[suppression.Span], by: int) -> list[suppression.Span]:
+    return [(low + by, high + by) for low, high in spans]
+
+
+def _hide_smallest(values: Figures, hidden: set[Cell], cells: Sequence[Cell]) -> bool:
+    shown = [
+        (values[cell][1], position, cell)
+        for position, cell in enumerate(cells)
+        if cell not in hidden and values[cell][1] > 0
+    ]
+    if shown:
+        hidden.add(min(shown)[2])
+    return bool(shown)
 
 
 class Dashboard:
@@ -255,6 +339,12 @@ class Dashboard:
         scope = await self._scope(db, manager_id, query.scope_type, query.scope_id)
         k = await k_anonymity_threshold(db)
         values, hidden = await self._view(db, scope, period, k, remember=True)
+        # Kỳ Tuần và Tùy chọn chồng lấn nhau được, nên trừ hai kỳ có thể lộ một người: chỉ hiện số
+        # sử dụng, số liệu về hỗ trợ tâm lý xem theo Tháng hoặc Quý (NFR-SEC-04).
+        restricted = scope.type is ScopeType.COMPANY and period.type in (
+            PeriodType.WEEK,
+            PeriodType.CUSTOM,
+        )
         active = (
             await self._accounts.count_active_employees(db, scope.department_ids)
             if scope.department_ids is None or scope.department_ids
@@ -266,6 +356,8 @@ class Dashboard:
             return suppression.mask(value, people, (_SUMMARY, name) in hidden)
 
         def series(dimension: str) -> list[DashboardCell]:
+            if restricted:
+                return []
             cells = []
             for code in _DISTRIBUTIONS[dimension]:
                 value, people = values[(dimension, code)]
@@ -288,23 +380,27 @@ class Dashboard:
             if isinstance(submitted, int) and isinstance(confirmed, int)
             else None
         )
+        summary = DashboardSummary(
+            unique_ai_employees=shown("unique_ai_employees"),
+            ai_adoption_rate_percent=_percent(shown("unique_ai_employees"), headcount, cap=100),
+            total_ai_sessions=total,
+            submitted_chat_sessions=submitted,
+            confirmed_sos_sessions=confirmed,
+            structured_assessments=shown("structured_assessments"),
+            unique_submitters=shown("unique_submitters"),
+            submission_rate_percent=_percent(forwarded, total),
+            active_plans=shown("active_plans"),
+        )
+        if restricted:
+            summary = summary.model_copy(update=dict.fromkeys(SENSITIVE_SUMMARY))
         return DashboardOverview(
             scope=ScopeInfo(
                 type=scope.type, id=scope.id, name=scope.name, active_employees=headcount
             ),
             period=PeriodInfo(type=period.type, to=period.end, **{"from": period.start}),
             k_threshold=k,
-            summary=DashboardSummary(
-                unique_ai_employees=shown("unique_ai_employees"),
-                ai_adoption_rate_percent=_percent(shown("unique_ai_employees"), headcount, cap=100),
-                total_ai_sessions=total,
-                submitted_chat_sessions=submitted,
-                confirmed_sos_sessions=confirmed,
-                structured_assessments=shown("structured_assessments"),
-                unique_submitters=shown("unique_submitters"),
-                submission_rate_percent=_percent(forwarded, total),
-                active_plans=shown("active_plans"),
-            ),
+            sensitive_restricted=restricted,
+            summary=summary,
             issue_category_distribution=series("issue"),
             severity_distribution_latest_per_case=series("severity"),
             progress_distribution_latest_per_case=series("progress"),

@@ -850,6 +850,7 @@ export interface paths {
          * @description Phạm vi phải nằm trong `manager_scopes` của người xem; COMPANY chỉ khi được gán COMPANY (D34). Phạm vi ngoài quyền và phạm vi không tồn tại trả cùng một 403.
          *     Không có tham số hay chiều phân tích theo Tâm lý viên. Mỗi truy vấn ghi Audit Log để phát hiện quét liên tục.
          *     Đường xu hướng: client gọi lại endpoint này cho từng kỳ lịch; quyết định ẩn ô được lưu theo khóa (phạm vi, kỳ, mã) nên kết quả nhất quán giữa kỳ quý và các tháng của nó (docs/08 mục 4.1).
+         *     Phạm vi COMPANY với kỳ WEEK hoặc CUSTOM chỉ trả số sử dụng (`sensitiveRestricted = true`), vì các kỳ này chồng lấn nhau và trừ hai kỳ có thể lộ một người.
          */
         get: operations["getManagerDashboardOverview"];
         put?: never;
@@ -2479,6 +2480,8 @@ export interface components {
         };
         /** @description Số nguyên; hoặc `<5` (ô dưới ngưỡng k), hoặc `Ẩn bảo mật` (ẩn bù: giá trị thật có thể từ k trở lên) */
         MaskedCount: number | ("<5" | "Ẩn bảo mật");
+        /** @description Như MaskedCount; null khi sensitiveRestricted = true (phạm vi COMPANY, kỳ WEEK hoặc CUSTOM) */
+        SensitiveMaskedCount: number | ("<5" | "Ẩn bảo mật") | null;
         DashboardCell: {
             /** @description Mã nhóm vấn đề, mức độ hoặc trạng thái tiến triển */
             code: string;
@@ -2494,19 +2497,19 @@ export interface components {
         DashboardPeriodType: "WEEK" | "MONTH" | "QUARTER" | "CUSTOM";
         /** @enum {string} */
         DashboardScopeType: "COMPANY" | "GROUP" | "DEPARTMENT";
-        /** @description Mọi số đếm áp ngưỡng k; tỷ lệ là null khi tử số hoặc mẫu số bị ẩn */
+        /** @description Mọi số đếm áp ngưỡng k; tỷ lệ là null khi tử số hoặc mẫu số bị ẩn. Khi sensitiveRestricted = true, các số về hỗ trợ tâm lý (phiên gửi, ca SOS, tự đánh giá, người gửi, tỷ lệ chuyển gửi, kế hoạch) là null */
         DashboardSummary: {
             uniqueAiEmployees: components["schemas"]["MaskedCount"];
             aiAdoptionRatePercent: number | null;
             totalAiSessions: components["schemas"]["MaskedCount"];
-            submittedChatSessions: components["schemas"]["MaskedCount"];
-            confirmedSosSessions: components["schemas"]["MaskedCount"];
-            structuredAssessments: components["schemas"]["MaskedCount"];
-            uniqueSubmitters: components["schemas"]["MaskedCount"];
+            submittedChatSessions: components["schemas"]["SensitiveMaskedCount"];
+            confirmedSosSessions: components["schemas"]["SensitiveMaskedCount"];
+            structuredAssessments: components["schemas"]["SensitiveMaskedCount"];
+            uniqueSubmitters: components["schemas"]["SensitiveMaskedCount"];
             /** @description (Phiên gửi chủ động + Ca SOS xác nhận) / Tổng phiên chat AI (D20) */
             submissionRatePercent: number | null;
             /** @description Số kế hoạch được lập lần đầu trong kỳ */
-            activePlans: components["schemas"]["MaskedCount"];
+            activePlans: components["schemas"]["SensitiveMaskedCount"];
         };
         DashboardOverview: {
             scope: {
@@ -2524,12 +2527,14 @@ export interface components {
                 to: string;
             };
             kThreshold: number;
+            /** @description true ở phạm vi COMPANY với kỳ WEEK hoặc CUSTOM: các kỳ này chồng lấn nhau được, nên chỉ trả số sử dụng; số liệu về hỗ trợ tâm lý là null và ba dãy phân bổ rỗng. Xem theo MONTH hoặc QUARTER để có đủ (NFR-SEC-04) */
+            sensitiveRestricted: boolean;
             summary: components["schemas"]["DashboardSummary"];
-            /** @description 9 nhóm vấn đề, đếm theo hồ sơ có gắn nhãn trong kỳ (theo phiếu mới nhất trong kỳ của mỗi hồ sơ) */
+            /** @description 9 nhóm vấn đề, đếm theo hồ sơ có gắn nhãn trong kỳ (theo phiếu mới nhất trong kỳ của mỗi hồ sơ); rỗng khi sensitiveRestricted */
             issueCategoryDistribution: components["schemas"]["DashboardCell"][];
-            /** @description 5 mức độ, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20) */
+            /** @description 5 mức độ, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20); rỗng khi sensitiveRestricted */
             severityDistributionLatestPerCase: components["schemas"]["DashboardCell"][];
-            /** @description 5 trạng thái tiến triển, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20) */
+            /** @description 5 trạng thái tiến triển, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20); rỗng khi sensitiveRestricted */
             progressDistributionLatestPerCase: components["schemas"]["DashboardCell"][];
             /** @description Thẻ phụ, tách hẳn khỏi chỉ số tâm lý */
             wellness: {

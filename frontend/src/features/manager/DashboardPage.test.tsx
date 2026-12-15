@@ -30,6 +30,7 @@ function overview(): Overview {
     scope: { type: 'COMPANY', id: null, name: 'Toàn công ty', activeEmployees: 120 },
     period: { type: 'MONTH', from: '2026-12-01', to: '2026-12-31' },
     kThreshold: 5,
+    sensitiveRestricted: false,
     summary: {
       uniqueAiEmployees: 40,
       aiAdoptionRatePercent: 33.3,
@@ -159,6 +160,59 @@ describe('Dashboard ẩn danh', () => {
     const post = calls.find((call) => call.method === 'POST')
     expect(await post?.json()).toEqual({
       format: 'PDF',
+      periodType: 'MONTH',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      scopeType: 'COMPANY',
+    })
+  })
+
+  it('toàn công ty theo tuần chỉ hiện số sử dụng và mời xem theo tháng', async () => {
+    const week = (): Overview => {
+      const data = overview()
+      return {
+        ...data,
+        period: { type: 'WEEK', from: '2026-12-07', to: '2026-12-13' },
+        sensitiveRestricted: true,
+        summary: {
+          ...data.summary,
+          submittedChatSessions: null,
+          confirmedSosSessions: null,
+          structuredAssessments: null,
+          uniqueSubmitters: null,
+          submissionRatePercent: null,
+          activePlans: null,
+        },
+        issueCategoryDistribution: [],
+        severityDistributionLatestPerCase: [],
+        progressDistributionLatestPerCase: [],
+      }
+    }
+    const { calls } = mockApi({
+      'GET /me': manager,
+      'GET /manager/scopes': () => json(200, { data: scopes() }),
+      'GET /manager/dashboard/overview': (request) =>
+        json(200, { data: new URL(request.url).searchParams.get('periodType') === 'WEEK' ? week() : overview() }),
+    })
+    const { user } = renderRoute('/manager/dashboard?period=WEEK&from=2026-12-07')
+
+    const notice = await screen.findByRole('region', { name: 'Số liệu hỗ trợ tâm lý' })
+    expect(notice).toHaveTextContent('chỉ xem theo Tháng hoặc Quý')
+    const kpis = within(screen.getByRole('list', { name: 'Chỉ số chính' })).getAllByRole('listitem')
+    expect(kpis.map((kpi) => kpi.textContent)).toEqual([
+      expect.stringContaining('Nhân viên dùng trợ lý AI'),
+      expect.stringContaining('Tổng phiên AI'),
+    ])
+    expect(screen.queryByRole('region', { name: 'Nhóm vấn đề' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Xuất báo cáo' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Tệp của kỳ này chỉ có số sử dụng.')
+    await user.click(screen.getByRole('button', { name: 'Để sau' }))
+
+    await user.click(within(notice).getByRole('button', { name: 'Xem theo tháng' }))
+    expect(await screen.findByRole('region', { name: 'Nhóm vấn đề' })).toBeInTheDocument()
+    const last = new URL(calls.filter((call) => call.url.includes('/overview')).at(-1)?.url ?? '').searchParams
+    expect(Object.fromEntries(last)).toEqual({
       periodType: 'MONTH',
       from: '2026-12-01',
       to: '2026-12-31',

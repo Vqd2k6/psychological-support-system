@@ -26,7 +26,16 @@ import type { Filters } from './queries'
 type Format = 'PDF' | 'CSV'
 
 /** SCR-MGR-02: tải báo cáo ẩn danh đúng phạm vi và kỳ đang xem. Backend áp cùng quy tắc che số và ghi nhật ký. */
-export function ExportDialog({ filters, summary }: { filters: Filters; summary: string }) {
+export function ExportDialog({
+  filters,
+  summary,
+  restricted,
+}: {
+  filters: Filters
+  summary: string
+  /** Lưu ý khi kỳ đang xem chỉ có số sử dụng; `null` khi xem đủ. */
+  restricted: string | null
+}) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const [format, setFormat] = useState<Format>('PDF')
@@ -68,6 +77,7 @@ export function ExportDialog({ filters, summary }: { filters: Filters; summary: 
             {summary}. Số liệu che giống hệt trên màn hình; mỗi lần xuất được ghi nhật ký.
           </DialogDescription>
         </DialogHeader>
+        {restricted ? <p className="text-sm">{restricted} Tệp của kỳ này chỉ có số sử dụng.</p> : null}
         <fieldset className="grid gap-2">
           <legend className="mb-1 font-semibold">Định dạng</legend>
           <RadioGroup value={format} onValueChange={(value) => setFormat(value as Format)} className="flex gap-6">

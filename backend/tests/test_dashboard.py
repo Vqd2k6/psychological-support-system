@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from app.core.auth import Role
-from app.modules.analytics.suppression import hidden_in_series, hidden_in_sum
+from app.modules.analytics.suppression import hidden_in_series, hidden_in_sum, pinned
 from tests.support import Api, User, World, detail_codes, error_code
 
 MARCH = {"periodType": "MONTH", "from": "2026-03-01", "to": "2026-03-31", "scopeType": "COMPANY"}
@@ -55,10 +55,11 @@ async def evaluations(
     day: str = "2026-03-10",
     department_id: UUID | None = None,
     group_id: UUID | None = None,
+    progress: str = "NEW",
 ) -> None:
     codes = {
         "severity_level": severity,
-        "progress_status": "NEW",
+        "progress_status": progress,
         "issue_category_codes": ["WORKLOAD"],
     }
     await events(
@@ -127,6 +128,29 @@ def test_suppression_across_scopes() -> None:
     assert hidden_in_sum(False, parts, set(), 12, 5) == (False, None)
 
 
+def test_hidden_cells_pinned_by_their_sum() -> None:
+    """Biết tổng các ô bị ẩn mà tổng ấy chỉ khớp một cách chia thì đoán ra từng ô."""
+    few, hidden = "<5", "Ẩn bảo mật"
+    assert pinned([few, few], [(2, 2)], capped=True)
+    assert pinned([few, few], [(8, 8)], capped=True)
+    assert not pinned([few, few], [(3, 3)], capped=True)
+    assert pinned([few], [(3, 3)], capped=True)
+    # "Ẩn bảo mật" là 0 hoặc từ 5 trở lên.
+    assert pinned([few, hidden], [(6, 6)], capped=True)
+    assert pinned([few, hidden], [(3, 3)], capped=True)
+    assert not pinned([few, hidden], [(7, 7)], capped=True)
+    assert pinned([few, hidden, hidden], [(6, 6)], capped=True)
+    assert not pinned([few, hidden, hidden], [(9, 9)], capped=True)
+    # Biết một ô bằng 0 thì không lộ ai.
+    assert not pinned([hidden, hidden], [(0, 0)], capped=True)
+    # Số lượt: "<5" nói về số người, nên chỉ chặn dưới.
+    assert pinned([few, few], [(2, 2)], capped=False)
+    assert not pinned([few, few], [(8, 8)], capped=False)
+    # Chỉ biết khoảng của tổng.
+    assert not pinned([few, few], [(2, 8)], capped=True)
+    assert pinned([few, few], [(0, 2)], capped=True)
+
+
 async def severity(client: Api, level: str = "L5_CRITICAL", **params: Any) -> Any:
     return cells(await overview(client, **params), "severityDistributionLatestPerCase")[level]
 
@@ -152,6 +176,36 @@ async def test_hidden_cell_cannot_be_subtracted_from_the_company(world: World) -
     await evaluations(world, people("d", 10), "L5_CRITICAL", department_id=a.id)
     assert await severity(client, **department_scope(a.id)) == "Ẩn bảo mật"
     assert await severity(client, **department_scope(b.id)) == "Ẩn bảo mật"
+
+
+async def test_two_small_departments_with_a_known_sum_are_covered(world: World) -> None:
+    """Công ty trừ phòng C ra 2, mà hai phòng còn lại đều "<5": cả hai là 1, nên ẩn thêm C."""
+    a, b, c = [await world.department(code) for code in ("AA", "BB", "CC")]
+    await evaluations(world, people("a", 1), "L5_CRITICAL", department_id=a.id)
+    await evaluations(world, people("b", 1), "L5_CRITICAL", department_id=b.id)
+    await evaluations(world, people("c", 10), "L5_CRITICAL", department_id=c.id)
+    client = await manager(world)
+
+    assert await severity(client) == 12
+    assert await severity(client, **department_scope(a.id)) == "<5"
+    assert await severity(client, **department_scope(b.id)) == "<5"
+    assert await severity(client, **department_scope(c.id)) == "Ẩn bảo mật"
+
+
+async def test_severity_total_cannot_pin_hidden_progress(world: World) -> None:
+    """Hai dãy cùng tổng: dãy mức độ hiện đủ thì tổng hai ô tiến triển bị ẩn là 12 - 10 = 2."""
+    await evaluations(world, people("a", 1), "L2_MILD")
+    await evaluations(world, people("b", 1), "L2_MILD", progress="IN_PROGRESS")
+    await evaluations(world, people("c", 10), "L2_MILD", progress="IMPROVING")
+
+    data = await overview(await manager(world))
+
+    assert cells(data, "severityDistributionLatestPerCase")["L2_MILD"] == 12
+    progress = cells(data, "progressDistributionLatestPerCase")
+    assert progress["NEW"] == "<5"
+    assert progress["IN_PROGRESS"] == "<5"
+    assert progress["IMPROVING"] == "Ẩn bảo mật"
+    assert progress["STABILIZED"] == 0
 
 
 async def test_hidden_group_hides_its_only_department(world: World) -> None:
@@ -277,6 +331,56 @@ async def test_period_rules(world: World) -> None:
         response = await client.get(OVERVIEW, params={**MARCH, **params})
         assert response.status_code == 422
         assert detail_codes(response) == {"INVALID_SCOPE"}
+
+
+SENSITIVE = (
+    "submittedChatSessions",
+    "confirmedSosSessions",
+    "structuredAssessments",
+    "uniqueSubmitters",
+    "submissionRatePercent",
+    "activePlans",
+)
+WEEK = {"periodType": "WEEK", "from": "2026-03-09", "to": "2026-03-15"}
+CUSTOM = {"periodType": "CUSTOM", "from": "2026-03-05", "to": "2026-03-20"}
+
+
+async def test_company_week_and_custom_show_usage_only(world: World) -> None:
+    """Kỳ Tuần và Tùy chọn chồng lấn được, nên số về hỗ trợ tâm lý chỉ xem theo Tháng, Quý."""
+    await events(world, "AI_SESSION", people("a", 6))
+    await events(world, "CHAT_SUBMITTED", people("b", 6))
+    await events(world, "PLAN_ACTIVE", people("c", 6))
+    await evaluations(world, people("d", 6), "L3_MODERATE")
+    client = await manager(world)
+
+    for period in (WEEK, CUSTOM):
+        data = await overview(client, **period)
+        assert data["sensitiveRestricted"] is True
+        assert all(data["summary"][name] is None for name in SENSITIVE)
+        assert data["summary"]["uniqueAiEmployees"] == 6
+        assert data["summary"]["totalAiSessions"] == 6
+        assert data["issueCategoryDistribution"] == []
+        assert data["severityDistributionLatestPerCase"] == []
+        assert data["progressDistributionLatestPerCase"] == []
+        assert data["comparison"] is not None
+
+    month = await overview(client)
+    assert month["sensitiveRestricted"] is False
+    assert month["summary"]["submittedChatSessions"] == 6
+    assert month["summary"]["activePlans"] == 6
+    assert cells(month, "severityDistributionLatestPerCase")["L3_MODERATE"] == 6
+
+    exported = await client.post(EXPORTS, json={**MARCH, **WEEK, "format": "CSV"})
+    assert exported.status_code == 200, exported.text
+    text = exported.content.decode("utf-8-sig")
+    assert "chỉ xem theo Tháng hoặc Quý" in text
+    rows = list(csv.reader(io.StringIO(text)))
+    values = {row[1]: row[2] for row in rows if len(row) == 3}
+    assert values["Số nhân viên đã trò chuyện với AI"] == "6"
+    for label in ("Phiên nhân viên chủ động gửi", "Kế hoạch hỗ trợ lập trong kỳ", "Mức 3 - Vừa"):
+        assert label not in values
+    pdf = await client.post(EXPORTS, json={**MARCH, **CUSTOM, "format": "PDF"})
+    assert pdf.status_code == 200
 
 
 async def test_scope_permissions(world: World) -> None:

@@ -1030,6 +1030,12 @@ components:
       oneOf:
         - { type: integer, minimum: 0 }
         - { type: string, enum: ["<5", "Ẩn bảo mật"] }
+    SensitiveMaskedCount:
+      description: "Như MaskedCount; null khi sensitiveRestricted = true (phạm vi COMPANY, kỳ WEEK hoặc CUSTOM)"
+      oneOf:
+        - { type: integer, minimum: 0 }
+        - { type: string, enum: ["<5", "Ẩn bảo mật"] }
+        - { type: "null" }
     DashboardCell:
       type: object
       required: [code, count, suppressed, reason]
@@ -1047,21 +1053,21 @@ components:
       enum: [COMPANY, GROUP, DEPARTMENT]
     DashboardSummary:
       type: object
-      description: "Mọi số đếm áp ngưỡng k; tỷ lệ là null khi tử số hoặc mẫu số bị ẩn"
+      description: "Mọi số đếm áp ngưỡng k; tỷ lệ là null khi tử số hoặc mẫu số bị ẩn. Khi sensitiveRestricted = true, các số về hỗ trợ tâm lý (phiên gửi, ca SOS, tự đánh giá, người gửi, tỷ lệ chuyển gửi, kế hoạch) là null"
       required: [uniqueAiEmployees, aiAdoptionRatePercent, totalAiSessions, submittedChatSessions, confirmedSosSessions, structuredAssessments, uniqueSubmitters, submissionRatePercent, activePlans]
       properties:
         uniqueAiEmployees: { $ref: "#/components/schemas/MaskedCount" }
         aiAdoptionRatePercent: { type: [number, "null"], minimum: 0, maximum: 100 }
         totalAiSessions: { $ref: "#/components/schemas/MaskedCount" }
-        submittedChatSessions: { $ref: "#/components/schemas/MaskedCount" }
-        confirmedSosSessions: { $ref: "#/components/schemas/MaskedCount" }
-        structuredAssessments: { $ref: "#/components/schemas/MaskedCount" }
-        uniqueSubmitters: { $ref: "#/components/schemas/MaskedCount" }
+        submittedChatSessions: { $ref: "#/components/schemas/SensitiveMaskedCount" }
+        confirmedSosSessions: { $ref: "#/components/schemas/SensitiveMaskedCount" }
+        structuredAssessments: { $ref: "#/components/schemas/SensitiveMaskedCount" }
+        uniqueSubmitters: { $ref: "#/components/schemas/SensitiveMaskedCount" }
         submissionRatePercent: { type: [number, "null"], minimum: 0, description: "(Phiên gửi chủ động + Ca SOS xác nhận) / Tổng phiên chat AI (D20)" }
-        activePlans: { $ref: "#/components/schemas/MaskedCount", description: "Số kế hoạch được lập lần đầu trong kỳ" }
+        activePlans: { $ref: "#/components/schemas/SensitiveMaskedCount", description: "Số kế hoạch được lập lần đầu trong kỳ" }
     DashboardOverview:
       type: object
-      required: [scope, period, kThreshold, summary, issueCategoryDistribution, severityDistributionLatestPerCase, progressDistributionLatestPerCase, wellness, comparison]
+      required: [scope, period, kThreshold, sensitiveRestricted, summary, issueCategoryDistribution, severityDistributionLatestPerCase, progressDistributionLatestPerCase, wellness, comparison]
       properties:
         scope:
           type: object
@@ -1079,18 +1085,21 @@ components:
             from: { type: string, format: date }
             to: { type: string, format: date }
         kThreshold: { type: integer, minimum: 5 }
+        sensitiveRestricted:
+          type: boolean
+          description: "true ở phạm vi COMPANY với kỳ WEEK hoặc CUSTOM: các kỳ này chồng lấn nhau được, nên chỉ trả số sử dụng; số liệu về hỗ trợ tâm lý là null và ba dãy phân bổ rỗng. Xem theo MONTH hoặc QUARTER để có đủ (NFR-SEC-04)"
         summary: { $ref: "#/components/schemas/DashboardSummary" }
         issueCategoryDistribution:
           type: array
-          description: "9 nhóm vấn đề, đếm theo hồ sơ có gắn nhãn trong kỳ (theo phiếu mới nhất trong kỳ của mỗi hồ sơ)"
+          description: "9 nhóm vấn đề, đếm theo hồ sơ có gắn nhãn trong kỳ (theo phiếu mới nhất trong kỳ của mỗi hồ sơ); rỗng khi sensitiveRestricted"
           items: { $ref: "#/components/schemas/DashboardCell" }
         severityDistributionLatestPerCase:
           type: array
-          description: "5 mức độ, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20)"
+          description: "5 mức độ, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20); rỗng khi sensitiveRestricted"
           items: { $ref: "#/components/schemas/DashboardCell" }
         progressDistributionLatestPerCase:
           type: array
-          description: "5 trạng thái tiến triển, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20)"
+          description: "5 trạng thái tiến triển, theo phiếu mới nhất trong kỳ của mỗi hồ sơ (D20); rỗng khi sensitiveRestricted"
           items: { $ref: "#/components/schemas/DashboardCell" }
         wellness:
           type: object
@@ -3060,6 +3069,7 @@ paths:
         Phạm vi phải nằm trong `manager_scopes` của người xem; COMPANY chỉ khi được gán COMPANY (D34). Phạm vi ngoài quyền và phạm vi không tồn tại trả cùng một 403.
         Không có tham số hay chiều phân tích theo Tâm lý viên. Mỗi truy vấn ghi Audit Log để phát hiện quét liên tục.
         Đường xu hướng: client gọi lại endpoint này cho từng kỳ lịch; quyết định ẩn ô được lưu theo khóa (phạm vi, kỳ, mã) nên kết quả nhất quán giữa kỳ quý và các tháng của nó (docs/08 mục 4.1).
+        Phạm vi COMPANY với kỳ WEEK hoặc CUSTOM chỉ trả số sử dụng (`sensitiveRestricted = true`), vì các kỳ này chồng lấn nhau và trừ hai kỳ có thể lộ một người.
       parameters:
         - { name: periodType, in: query, required: true, schema: { $ref: "#/components/schemas/DashboardPeriodType" } }
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
