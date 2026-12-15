@@ -26,6 +26,20 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Việc lẻ sau Đợt 4 (nhánh `chore/odd-jobs`)
+
+- **Bảng Tổng quan:** Milestone 4, Đợt 3 và Đợt 4 ghi đúng là đã merge (PR #17, #18).
+- **Tách bản build:**
+  - Trang trong cổng tải khi cần (`lazy` của React Router). Thư viện tách thành hai gói: `react` và `vendor`.
+  - Gói chính giảm từ 880 kB xuống 58 kB; không gói nào vượt cảnh báo 500 kB của Vite. Trang đăng nhập và Hỗ trợ khẩn cấp vẫn nằm trong gói chính.
+  - Tab mở từ trước lần cập nhật không tải được trang mới thì báo "WorkWell vừa được cập nhật" kèm nút tải lại, thay vì "hệ thống gián đoạn".
+  - Test chờ tối đa 3 giây, vì lần đầu mỗi tệp test phải biên dịch trang.
+- **Đầu trang trên màn hẹp:**
+  - Ở 360 px, chữ "WorkWell" đè lên chuông; ở 320 px, trang đăng nhập tràn ngang 5 px.
+  - Nay hai đầu trang dùng logo tròn "W"; từ 400 px mới hiện chữ. Dưới 640 px, nút đăng xuất là nút vuông 44 px. Dưới 360 px, nút SOS hiện "Hỗ trợ", tên cho trình đọc màn hình vẫn là "Hỗ trợ ngay".
+  - Đã đo trên Chrome ở 320, 360 (sáng, tối), 390 và 768 px, đủ 4 cổng: không chồng lấn, không tràn ngang.
+- **Kiểm tra:** lint, typecheck, build; 33 tệp, 174 test đạt.
+
 ### 2026-12-15: Đợt 4, Dear Little Me (nhánh `feat/wave4-dear-little-me`)
 
 **Backend (G6, FR-GAME-01):**
