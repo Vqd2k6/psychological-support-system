@@ -12,21 +12,21 @@ export function stars(count: number): string {
   return '★'.repeat(count) + '☆'.repeat(5 - count)
 }
 
-/** Thẻ gỗ vàng nắng treo dây, lưu thành `que-thay-meo.png`. */
+/** Thẻ quẻ giấy treo dây trên nền biển nhạt, lưu thành `que-thay-meo.png`. */
 export function downloadFortune(card: CardData): Promise<void> {
   return savePng('que-thay-meo.png', WIDTH, HEIGHT, (context) => {
-    context.fillStyle = '#fffefa'
+    context.fillStyle = '#dcece8'
     context.fillRect(0, 0, WIDTH, HEIGHT)
-    context.strokeStyle = '#a23b5b'
+    context.strokeStyle = '#1f5e7b'
     context.lineWidth = 4
     context.beginPath()
     context.moveTo(250, 90)
     context.lineTo(WIDTH / 2, 20)
     context.lineTo(550, 90)
     context.stroke()
-    context.fillStyle = '#f8e3a8'
+    context.fillStyle = '#fff6e2'
     context.fillRect(50, 90, WIDTH - 100, HEIGHT - 140)
-    context.strokeStyle = '#8a6a35'
+    context.strokeStyle = '#c99859'
     context.lineWidth = 6
     context.strokeRect(50, 90, WIDTH - 100, HEIGHT - 140)
 
@@ -34,7 +34,7 @@ export function downloadFortune(card: CardData): Promise<void> {
     context.fillStyle = '#a23b5b'
     context.font = `800 56px ${CANVAS_FONT}`
     context.fillText(card.seal, WIDTH / 2, 190)
-    context.fillStyle = '#4a3a1c'
+    context.fillStyle = '#253d44'
     context.font = `700 30px ${CANVAS_FONT}`
     context.fillText(`Quẻ số ${card.number} · ${formatDate(card.date)}`, WIDTH / 2, 250)
 
