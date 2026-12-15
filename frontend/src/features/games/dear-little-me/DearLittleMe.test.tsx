@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as download from '@/lib/download'
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
 
-import * as images from './images'
+import * as images from '@/lib/image'
 
 const PAGE = '/employee/games/dear-little-me'
 const DLM = '/games/dear-little-me'

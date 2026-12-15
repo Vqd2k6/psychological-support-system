@@ -17,7 +17,9 @@ export function MessageBubble({ mine, author, flagged = false, children }: Props
     <div
       className={cn(
         'w-fit max-w-[90%] rounded-2xl px-4 py-3 whitespace-pre-wrap [overflow-wrap:anywhere]',
-        mine ? 'ml-auto bg-secondary text-secondary-foreground' : 'bg-card text-card-foreground',
+        // Bong bóng giấy: mép dày phía dưới như thẻ giấy cắt của Seahorses.
+        'shadow-[0_2px_0_0_var(--border)]',
+        mine ? 'ml-auto bg-secondary text-secondary-foreground' : 'bg-muted text-foreground',
         flagged && 'border-2 border-sos',
       )}
     >

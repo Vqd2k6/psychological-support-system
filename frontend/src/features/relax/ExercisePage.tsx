@@ -4,8 +4,11 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { FormError } from '@/components/FormAlert'
 import { TextareaField } from '@/components/FormField'
+import breathLg from '@/assets/seahorses/scene-breath-1350.webp'
+import breathSm from '@/assets/seahorses/scene-breath-768.webp'
 import { PageTitle } from '@/components/PageTitle'
 import { NotFound } from '@/components/RouteStatus'
+import { Scene } from '@/components/Scene'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/client'
 import { errorMessage, unwrap } from '@/lib/api/errors'
@@ -42,15 +45,18 @@ function Session({ exercise }: { exercise: Exercise }) {
   })
 
   return (
-    <div className="grid justify-items-center gap-4 rounded-xl border bg-card p-4 text-center">
+    <div className="paper grid justify-items-center gap-4 p-4 text-center sm:p-6">
       <p>{exercise.guide}</p>
 
       {exercise.activity === 'BREATH' ? (
-        <div aria-hidden className="grid size-48 place-items-center">
-          <div
-            className={`size-44 rounded-full bg-secondary ${timer.running ? 'animate-breathe motion-reduce:animate-none' : 'scale-75'}`}
-          />
-        </div>
+        // Vòng thở nằm đúng giữa khung bong bóng của ảnh cảnh Seahorses.
+        <Scene image={{ sm: breathSm, lg: breathLg }} className="grid aspect-[3/2] w-full max-w-xl place-items-center">
+          <div aria-hidden className="grid aspect-square w-[34%] place-items-center">
+            <div
+              className={`size-full rounded-full border-4 border-card bg-secondary/85 shadow-paper ${timer.running ? 'animate-breathe motion-reduce:animate-none' : 'scale-75'}`}
+            />
+          </div>
+        </Scene>
       ) : null}
 
       {exercise.activity === 'WRITING' ? (

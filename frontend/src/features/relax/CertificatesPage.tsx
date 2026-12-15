@@ -43,7 +43,7 @@ export function CertificatesPage() {
       {!data && !error ? <Loading /> : null}
 
       {data && data.data.length === 0 ? (
-        <div className="grid gap-2 rounded-xl border bg-card p-4">
+        <div className="paper grid gap-2 p-4">
           <p className="text-muted-foreground">Chưa có chứng chỉ nào.</p>
           <Button asChild className="w-fit">
             <Link to="/employee/relax">Làm một bài thư giãn</Link>
@@ -55,10 +55,7 @@ export function CertificatesPage() {
         <>
           <ul className="grid gap-2">
             {data.data.map((certificate) => (
-              <li
-                key={certificate.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"
-              >
+              <li key={certificate.id} className="paper flex flex-wrap items-center justify-between gap-3 p-4">
                 <span className="grid">
                   <span className="font-semibold">{activityTitle(certificate.activityType)}</span>
                   <span className="text-sm text-muted-foreground">

@@ -50,6 +50,7 @@ const PAIRS = [
   ['muted-foreground', 'muted', TEXT],
   ['muted-foreground', 'background', TEXT],
   ['muted-foreground', 'card', TEXT],
+  ['muted-foreground', 'secondary', TEXT],
   ['accent-foreground', 'accent', TEXT],
   ['destructive', 'card', TEXT],
   ['destructive', 'background', TEXT],

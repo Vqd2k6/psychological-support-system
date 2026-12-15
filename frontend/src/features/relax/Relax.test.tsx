@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import * as download from '@/lib/download'
+import * as images from '@/lib/image'
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
 
 import type { Certificate } from './activities'
@@ -106,12 +107,14 @@ describe('Thư giãn và trò chơi', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(new Blob(['png'])))
     const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {})
+    const frame = vi.spyOn(images, 'loadImage').mockResolvedValue({} as never)
     const { user } = renderRoute('/employee/certificates')
 
     await user.click(await screen.findByRole('button', { name: 'Tải chứng chỉ PNG' }))
     await waitFor(() =>
-      expect(save).toHaveBeenCalledWith(expect.any(Blob), `workwell-${certificate.id}-2026-12-15.png`),
+      expect(save).toHaveBeenCalledWith(expect.any(Blob), `seahorses-${certificate.id}-2026-12-15.png`),
     )
+    expect(frame).toHaveBeenCalledOnce()
 
     await user.click(screen.getByRole('button', { name: 'Xóa chứng chỉ' }))
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false)

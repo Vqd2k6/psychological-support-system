@@ -2,7 +2,7 @@
 
 import { savePng, wrapLines } from '@/lib/canvas'
 
-import * as images from './images'
+import * as images from '@/lib/image'
 
 export const POSTCARD = { width: 1000, height: 1100, fileName: 'dear-little-me.png' } as const
 

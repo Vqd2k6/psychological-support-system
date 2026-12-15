@@ -68,7 +68,7 @@ export function LoginPage() {
   const locked = lockSeconds > 0
 
   return (
-    <AuthCard title="Đăng nhập" description="Chọn khu vực của bạn rồi đăng nhập bằng email công ty.">
+    <AuthCard scene="welcome" title="Đăng nhập" description="Chọn khu vực của bạn rồi đăng nhập bằng email công ty.">
       <form noValidate onSubmit={submit} className="grid gap-5">
         {params.get('expired') ? (
           <FormSuccess>Phiên làm việc đã kết thúc do không thao tác. Vui lòng đăng nhập lại.</FormSuccess>

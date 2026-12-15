@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { PageTitle } from '@/components/PageTitle'
 import { Panel } from '@/components/Panel'
+import { SeaIcon } from '@/components/SeaIcon'
 import { Button } from '@/components/ui/button'
 
 import { EXERCISES } from './activities'
@@ -22,10 +23,11 @@ export function RelaxPage() {
             <li key={exercise.slug}>
               <Link
                 to={`/employee/relax/${exercise.slug}`}
-                className="flex h-full flex-col gap-1 rounded-lg border p-4 hover:bg-accent"
+                className={`flex h-full flex-col gap-1.5 rounded-paper border border-current/15 p-5 shadow-paper transition-transform hover:-translate-y-0.5 ${exercise.tone}`}
               >
-                <span className="text-lg font-semibold">{exercise.title}</span>
-                <span className="text-sm text-muted-foreground">{exercise.guide}</span>
+                <SeaIcon name={exercise.art} className="size-12" />
+                <span className="font-display text-xl font-bold">{exercise.title}</span>
+                <span className="text-sm">{exercise.guide}</span>
               </Link>
             </li>
           ))}
