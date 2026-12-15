@@ -85,26 +85,28 @@ function letter(context: CanvasRenderingContext2D, message: string): void {
   const width = POSTCARD.width - left * 2
   const top = 720
   const bottom = POSTCARD.height - 50
+  const text = message.trim() || 'Gửi em của ngày bé…'
+  // Chữ nhỏ dần cho tới khi vừa khung; dòng kẻ đi theo khoảng cách dòng của cỡ chữ đã chọn.
+  let fontSize = 36
+  let lines: string[] = []
+  for (; fontSize >= 18; fontSize -= 2) {
+    context.font = `${fontSize}px ${HAND}`
+    lines = wrapLines((value) => context.measureText(value).width, text, width)
+    if (lines.length * Math.round(fontSize * 1.3) <= bottom - top) break
+  }
+  fontSize = Math.max(fontSize, 18)
+  const lineHeight = Math.round(fontSize * 1.3)
   context.strokeStyle = 'rgba(90, 70, 50, 0.18)'
   context.lineWidth = 2
-  for (let y = top + 12; y < bottom; y += 44) {
+  for (let y = top + Math.round(fontSize * 0.3); y < bottom + lineHeight / 2; y += lineHeight) {
     context.beginPath()
     context.moveTo(left, y)
     context.lineTo(left + width, y)
     context.stroke()
   }
-  const text = message.trim() || 'Gửi em của ngày bé…'
   context.fillStyle = INK
   context.textAlign = 'left'
-  for (let fontSize = 36; fontSize >= 18; fontSize -= 2) {
-    context.font = `${fontSize}px ${HAND}`
-    const lineHeight = Math.round(fontSize * 1.3)
-    const lines = wrapLines((value) => context.measureText(value).width, text, width)
-    if (lines.length * lineHeight <= bottom - top || fontSize === 18) {
-      lines.forEach((line, index) => context.fillText(line, left, top + index * lineHeight))
-      return
-    }
-  }
+  lines.forEach((line, index) => context.fillText(line, left, top + index * lineHeight))
 }
 
 function decorations(context: CanvasRenderingContext2D): void {
@@ -113,7 +115,7 @@ function decorations(context: CanvasRenderingContext2D): void {
     ['♥', '#e07085', 930, 140, 48],
     ['★', '#e3a33b', 940, 650, 40],
     ['♥', '#e07085', 60, 680, 40],
-    ['★', '#d98b5f', 500, 110, 34],
+    ['★', '#d98b5f', 500, 668, 34],
   ]
   for (const [glyph, color, x, y, fontSize] of marks) {
     context.fillStyle = color

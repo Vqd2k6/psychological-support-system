@@ -244,10 +244,10 @@ function Album() {
       >
         {stickers ? (
           <>
-            <span aria-hidden className="absolute top-3 left-4 text-3xl text-[#e3a33b]">
+            <span aria-hidden className="absolute top-3 left-4 z-10 text-3xl text-[#e3a33b]">
               ★
             </span>
-            <span aria-hidden className="absolute top-4 right-5 text-3xl text-[#e07085]">
+            <span aria-hidden className="absolute top-4 right-5 z-10 text-3xl text-[#e07085]">
               ♥
             </span>
           </>
@@ -268,7 +268,7 @@ function Album() {
             placeholder="Gửi em của ngày bé…"
             aria-describedby="dlm-message-count"
             onChange={(event) => setMessage(event.target.value)}
-            className="border-[#b9a585] bg-[#fbf5e6] font-hand text-2xl leading-snug text-[#3d2f24] placeholder:text-[#7a6650]"
+            className="border-[#b9a585] bg-[#fbf5e6] font-hand dark:bg-[#fbf5e6] text-2xl leading-snug md:text-2xl text-[#3d2f24] placeholder:text-[#7a6650]"
           />
           <p id="dlm-message-count" className="text-sm text-[#5b4636]">
             {message.length}/{MAX_MESSAGE} ký tự
