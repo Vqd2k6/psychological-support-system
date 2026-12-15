@@ -36,7 +36,7 @@ describe('Sinh tố cảm xúc', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
     fireEvent.click(start)
     for (let i = 0; i < 60; i++) fireEvent.click(screen.getByRole('button', { name: 'Dầm tiếp' }))
-    expect(screen.getByTestId('blend-fill').style.height).toBe('90%')
+    expect(screen.getByTestId('blend-scene')).toHaveAttribute('data-level', '90')
     act(() => vi.advanceTimersByTime(60_000))
 
     expect(screen.getByRole('heading', { name: 'Ly sinh tố của bạn' })).toBeInTheDocument()

@@ -254,8 +254,8 @@
 @theme {
   /* Vòng tròn nhịp thở: chu kỳ 10 giây (FR-RLX-01). */
   --animate-breathe: breathe 10s ease-in-out infinite;
-  /* Chày dầm sinh tố nảy một nhịp mỗi lần bấm (FR-GAME-02). */
-  --animate-stir: stir 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Chày giấy dầm xuống cối một nhịp mỗi lần bấm (FR-GAME-02). */
+  --animate-mash: mash 0.34s ease-in-out;
 
   /* Ống xăm rung mỗi lần lắc (FR-GAME-03). */
   --animate-rattle: rattle 0.45s ease-in-out;
@@ -283,9 +283,9 @@
     }
   }
 
-  @keyframes stir {
-    40% {
-      transform: translateY(2.5rem);
+  @keyframes mash {
+    50% {
+      transform: translateY(14px) rotate(-6deg);
     }
   }
 
