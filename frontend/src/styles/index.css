@@ -260,6 +260,14 @@
   /* Ống xăm rung mỗi lần lắc (FR-GAME-03). */
   --animate-rattle: rattle 0.45s ease-in-out;
   --animate-sway: sway 4s ease-in-out infinite;
+  /* Bong bóng trên Bản đồ năng lượng nổi lên xuống nhẹ (FR-GAME-05). */
+  --animate-float: float 5s ease-in-out infinite;
+
+  @keyframes float {
+    50% {
+      transform: translateY(-6px);
+    }
+  }
 
   @keyframes sway {
     0%,
