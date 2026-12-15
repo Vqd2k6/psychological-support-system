@@ -27,6 +27,7 @@ from app.modules.configuration.public import (
     erasure_legal_retention_months,
     offboarding_retention_months,
 )
+from app.modules.games.public import wipe_user as wipe_games
 from app.modules.identity.public import Accounts, UserStatus
 from app.modules.notifications.public import EmailQueue, delete_all_for
 from app.modules.safety.public import SosService
@@ -75,6 +76,7 @@ class Wiper:
             case.updated_at = self._clock.now()
         if employee_id is not None:
             await delete_all_for(db, employee_id)
+            await wipe_games(db, employee_id)
             await self._emails.cancel_pending(db, [employee_id])
         return retained
 

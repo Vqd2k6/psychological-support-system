@@ -154,6 +154,55 @@ class ErrorCode(Enum):
     CASE_003 = ("ERR-CASE-003", 422, "Hồ sơ chưa đủ điều kiện cho thao tác này.")
     CASE_004 = ("ERR-CASE-004", 409, "Nhân viên này chưa thể nhận lời mời.")
 
+    GAME_001 = (
+        "ERR-GAME-001",
+        403,
+        "Vui lòng xác nhận đồng thuận xử lý ảnh trước khi dùng tính năng AI, "
+        "hoặc chọn tự tải 2 ảnh thủ công.",
+    )
+    GAME_002 = (
+        "ERR-GAME-002",
+        429,
+        "Bạn đã dùng hết 3 lượt tạo ảnh AI hôm nay. "
+        "Bạn vẫn có thể tự tải ảnh ngày bé thủ công hoặc quay lại vào ngày mai.",
+    )
+    GAME_003 = (
+        "ERR-GAME-003",
+        503,
+        "Dịch vụ tạo ảnh tạm thời bận. Lượt sử dụng của bạn không bị trừ; "
+        "bạn có thể thử lại hoặc tự tải 2 ảnh thủ công.",
+    )
+    GAME_004 = (
+        "ERR-GAME-004",
+        429,
+        "Bạn đã đạt giới hạn chia sẻ hôm nay (hoặc đã gửi lời đáp cho bông hoa này). "
+        "Hẹn gặp lại bạn vào ngày mai nhé!",
+    )
+    GAME_005 = ("ERR-GAME-005", 403, "Tính năng báo cáo tạm thời không khả dụng.")
+    GAME_006 = (
+        "ERR-GAME-006",
+        422,
+        "Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!",
+    )
+    GAME_007 = (
+        "ERR-GAME-007",
+        422,
+        "Có vẻ bạn đang trải qua khoảng thời gian khó khăn. "
+        "Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!",
+    )
+    GAME_008 = (
+        "ERR-GAME-008",
+        422,
+        "Chưa tạo được ảnh từ tấm này. Lượt sử dụng của bạn không bị trừ; "
+        "bạn thử ảnh khác hoặc tự tải 2 ảnh thủ công nhé.",
+    )
+    GAME_009 = (
+        "ERR-GAME-009",
+        409,
+        "Nội dung đồng thuận vừa được cập nhật. Bạn đọc lại và xác nhận giúp nhé.",
+    )
+    GAME_010 = ("ERR-GAME-010", 409, "Mỗi nhóm quẻ cần còn ít nhất một câu đang bật.")
+
     ERA_001 = ("ERR-ERA-001", 409, "Yêu cầu này đã được xử lý xong.")
     ERA_002 = ("ERR-ERA-002", 409, "Không thể tạo yêu cầu xóa sớm cho người này lúc này.")
     ERA_003 = (

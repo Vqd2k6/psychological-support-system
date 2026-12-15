@@ -13,7 +13,7 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
-| Milestone 4: thư giãn và 6 mini-game | Giai đoạn A (hợp đồng) xong, đã merge; chưa có code | PR #5 |
+| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò xong ở nhánh `feat/m4-wave2`, chưa merge; còn Khu vườn bí mật và Dear Little Me | PR #5 (hợp đồng) |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
 | Frontend: cổng Nhân viên, chat AI có khối SOS và bài tự đánh giá; API trả thêm `maxTurns` | Xong, đã merge | PR #8 |
@@ -22,6 +22,47 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Xong, máy demo đang chạy | PR #11, #12, #13 |
 
 ## Nhật ký
+
+### 2026-12-15: Đợt 2, M4 phần 1 (nhánh `feat/m4-wave2`)
+
+**Nền móng (G1):**
+
+- Migration `0005` tạo đủ 8 bảng M4 theo docs/08 mục 3.3, index đếm lượt chơi và quyền cho `ww_app`.
+- Module `games` (cùng tầng với `chat`, `assessment`), mã lỗi `ERR-GAME-001` đến `010`, FastAPI `1.8.0`.
+- `python -m app.cli seed` nạp 46 câu quẻ chép nguyên văn từ docs/09; chạy lại không đè câu Quản trị đã sửa. Test so từng câu với tài liệu.
+- Frontend: `lib/canvas.ts` (vẽ PNG, xuống dòng tiếng Việt) và `features/games/usePlay.ts`.
+- Audit action của đồng thuận ảnh, câu quẻ, khóa báo cáo được thêm cùng tính năng dùng tới, không khai trước.
+
+**Thư giãn, chứng chỉ, lượt chơi (G2):**
+
+- `GET/POST/DELETE /relax/certificates` và `POST /games/plays`. Ngày tính theo giờ Việt Nam; gửi lại trong ngày trả `200` với chứng chỉ cũ.
+- `RELAX_DONE` và `GAME_PLAYED` đếm mỗi người, mỗi bài hoặc trò, mỗi ngày một lần, có khóa để hai request đồng thời không đếm đôi.
+- Xóa dữ liệu người nghỉ việc xóa luôn chứng chỉ.
+- `Idempotency.create` nhận thêm `status`, để một thao tác tạo trả được `200`.
+- Trang `/employee/relax` (3 bài, 6 thẻ trò chơi, trò chưa làm ghi "Sắp có"), màn hình đếm 60 giây, `/employee/certificates` tải PNG 1000×660. Bỏ trang tạm `ComingSoon`.
+- Nút "Xóa chứng chỉ" xóa toàn bộ lịch sử, đúng theo hợp đồng `DELETE`.
+
+**Ba trò chạy trên trình duyệt (G3):**
+
+- Sinh tố cảm xúc, Bản đồ năng lượng, Khu vườn nhỏ. Không gửi nội dung nào lên server, chỉ ghi một lượt chơi mỗi ngày.
+- 5 nhân vật chibi vẽ bằng hình đơn giản (dùng chung cho SVG và ảnh PNG), thay bằng tranh của designer sau.
+- Câu gợi ý của Bản đồ năng lượng lấy 4 câu trong SRS; thẻ mẫu do tôi viết, đội nội dung nên rà.
+
+**Gieo quẻ Thầy Mèo (G4):**
+
+- `GET /games/fortune/quotes` cho nhân viên; `GET/POST/PATCH /admin/fortune-quotes` cho Quản trị, có audit. Tắt hoặc chuyển nhóm câu đang bật cuối cùng bị chặn (`ERR-GAME-010`), kể cả khi hai request chạy cùng lúc.
+- Con giáp theo âm lịch Việt Nam (`lunar.ts`, thuật toán Hồ Ngọc Đức), test với Tết 1985, 2007, 2026.
+- Lắc bằng nút hoặc cảm biến: tính khi độ lớn gia tốc (gồm trọng lực) vượt 14 m/s², chống rung 650 ms. Chưa thử trên điện thoại thật.
+- Dấu mộc: may mắn 80–99 là Đại Cát, 65–79 Trung Cát, 50–64 Cát (SRS không tách Trung Cát và Cát).
+- Tên, ngày sinh, tâm trạng, nỗi lo không được gửi lên server.
+- Trang Quản trị có thêm tab "Câu luận quẻ".
+
+**Kiểm tra cả đợt:**
+
+- Backend: `ruff`, `mypy app`, `lint-imports`, `pytest` 549 test đạt. Frontend: `lint`, `typecheck`, 156 test, `build` đạt. Hợp đồng `openapi.yaml` không đổi.
+- `infra/smoke-test.sh` (thêm đoạn M4) đạt, chạy backend trên máy sau Nginx có CSP, Postgres và Redis tạm trong RAM. Không dựng image mới vì ổ ảo Docker còn khoảng 300 MB.
+- Chrome headless đi hết màn mới ở desktop sáng, tối và mobile 360 px: không lỗi JavaScript, không vi phạm CSP, không tràn ngang.
+- Giới hạn đã biết: chữ trong bong bóng Bản đồ năng lượng nhỏ (khoảng 8 px) trên màn 360 px; lắc cảm biến chưa thử trên điện thoại thật.
 
 ### 2026-12-15: Đợt 1 về an toàn (nhánh `feat/safety-wave1`)
 

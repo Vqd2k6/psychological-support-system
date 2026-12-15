@@ -27,6 +27,8 @@ ACTIONS = {
     "archive",
     "dashboard-exports",
     "execute",
+    # Đếm lượt chơi: gọi lại trong ngày không đếm thêm.
+    "plays",
 }
 # Tài nguyên của riêng người gọi: không tồn tại và không phải của mình cùng trả 403, nên ngay cả
 # vai trò được phép cũng nhận 403 với id ngẫu nhiên (các test riêng kiểm đúng chủ vẫn vào được).
@@ -46,6 +48,8 @@ OWNED = {
 # nhưng bọc thêm `unreadCount` nên không dùng PageEnvelope chung.
 UNPAGED = {
     "/public/sos-hotlines",
+    # Ngân hàng câu quẻ nhỏ, trình duyệt cần cả bộ để tự chọn câu.
+    "/games/fortune/quotes",
     "/me",
     "/notifications",
     "/psychologist/dashboard",

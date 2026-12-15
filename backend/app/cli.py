@@ -25,6 +25,7 @@ from app.modules.ai.public import (
     build_provider,
 )
 from app.modules.configuration.public import seed_defaults
+from app.modules.games.public import seed_fortune_quotes
 from app.modules.notifications.public import SmtpMailer, dispatch_outbox
 from app.modules.safety.public import seed_keywords
 from app.modules.workforce.public import AdminExistsError, bootstrap_admin
@@ -82,12 +83,13 @@ def prepare_db() -> None:
 
 @cli.command()
 def seed() -> None:
-    """Nạp tham số, đường dây nóng, câu hỏi mẫu, từ khóa mặc định còn thiếu. Chạy lại được."""
+    """Nạp tham số, đường dây nóng, câu hỏi mẫu, từ khóa, câu quẻ còn thiếu. Chạy lại được."""
 
     async def job(container: Container) -> None:
         async with container.session_factory() as db:
             await seed_defaults(db)
             await seed_keywords(db)
+            await seed_fortune_quotes(db)
 
     _run(job)
     typer.echo("Đã nạp dữ liệu khởi tạo.")

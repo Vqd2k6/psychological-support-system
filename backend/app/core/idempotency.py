@@ -45,14 +45,19 @@ class Idempotency:
         action: Callable[[], Awaitable[T]],
         *,
         location: Callable[[T], str] | None = None,
+        status: Callable[[], int] | None = None,
     ) -> Response:
-        """Chạy `action` đúng một lần cho mỗi key, hoặc trả lại kết quả đã lưu."""
+        """Chạy `action` đúng một lần cho mỗi key, hoặc trả lại kết quả đã lưu.
+
+        `status` được hỏi sau `action`, để trả 200 khi tài nguyên đã có sẵn (mặc định 201).
+        """
         request_hash = self._hash(payload)
         record_id = f"{principal.user_id}:{self.endpoint}:{self.key}"
         async with unit_of_work(db):
             if not await self._claim(db, principal.user_id, request_hash):
                 return await self._replay(db, principal.user_id, request_hash, record_id)
             result = await action()
+            code = status() if status else 201
             headers = {"Location": location(result)} if location else {}
             body = json.dumps({"data": jsonable_encoder(result)}, ensure_ascii=False)
             sealed = self.cipher.encrypt_json(
@@ -64,9 +69,9 @@ class Idempotency:
             await db.execute(
                 update(IdempotencyKey)
                 .where(*self._match(principal.user_id))
-                .values(response_status=201, response_body_encrypted=sealed)
+                .values(response_status=code, response_body_encrypted=sealed)
             )
-        return _json(201, body, headers)
+        return _json(code, body, headers)
 
     def _hash(self, payload: BaseModel | bytes | None) -> str:
         if isinstance(payload, BaseModel):

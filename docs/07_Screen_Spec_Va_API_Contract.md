@@ -105,7 +105,8 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
 - `SCR-ADM-02` có thêm ba route riêng thay cho hộp thoại, để form dài dùng được trên điện thoại và mở lại được bằng link: `/admin/users/new` (tạo lẻ), `/admin/users/import` (import), `/admin/users/:id` (sửa, phạm vi Quản lý, vắng mặt, khóa, mở lại, gỡ khóa, mã mời). Chuyển giao là hộp thoại trên `/admin/users`, chọn được nhiều người khi danh sách đang lọc theo một Tâm lý viên.
 - `SCR-ADM-01` không có nút đánh dấu vắng mặt trên từng dòng, vì `GET /admin/sos-escalations` không trả id Tâm lý viên (Zero-PII). Tên hai Tâm lý viên là link sang `/admin/users`, nơi đánh dấu vắng mặt.
 - `SCR-ADM-03`: phạm vi xem của `MANAGER` gán ở `/admin/users/:id` (lúc tạo thì ở `/admin/users/new`), không ở trang phòng ban.
-- `SCR-ADM-05`: tab "46 câu luận quẻ" làm cùng Milestone 4, vì `/admin/fortune-quotes` chưa có code backend. Thông số không sửa được (`editable: false`) hoặc giao diện chưa biết kiểu thì chỉ hiện giá trị.
+- `SCR-EMP-05`: mỗi bài thư giãn có route riêng `/employee/relax/:activity`, nên rời trang là đồng hồ và chữ viết tự do mất theo.
+- `SCR-ADM-05`: Thông số không sửa được (`editable: false`) hoặc giao diện chưa biết kiểu thì chỉ hiện giá trị.
 
 ---
 

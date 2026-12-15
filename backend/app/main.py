@@ -24,6 +24,7 @@ from app.modules.care.router import employee_router as care_employee_router
 from app.modules.care.router import router as care_router
 from app.modules.chat.router import router as chat_router
 from app.modules.configuration.router import router as configuration_router
+from app.modules.games.router import router as games_router
 from app.modules.identity.router import router as identity_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.organization.router import router as organization_router
@@ -48,7 +49,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     show_docs = not settings.app_env.deployed
     app = FastAPI(
         title="WorkWell Psychological Support System API",
-        version="1.7.0",
+        version="1.8.0",
         lifespan=lifespan,
         docs_url=f"{API_PREFIX}/docs" if show_docs else None,
         openapi_url=f"{API_PREFIX}/openapi.json" if show_docs else None,
@@ -73,6 +74,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         care_employee_router,
         care_admin_router,
         analytics_router,
+        games_router,
     ):
         api.include_router(router)
     app.include_router(api)
@@ -99,6 +101,7 @@ def _bind(app: FastAPI, settings: Settings, container: Container) -> None:
     app.state.chat = container.chat
     app.state.assessment = container.assessment
     app.state.care = container.care
+    app.state.games = container.games
     app.state.erasure = container.erasure
     app.state.dashboard = container.dashboard
     app.state.notification_bus = container.notification_bus

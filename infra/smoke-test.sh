@@ -156,6 +156,17 @@ for format in CSV PDF; do
     "{\"format\":\"$format\",\"periodType\":\"MONTH\",\"from\":\"$from\",\"to\":\"$to\",\"scopeType\":\"COMPANY\"}" >/dev/null
 done
 
+echo "Thư giãn và trò chơi: chứng chỉ, lượt chơi, câu luận quẻ"
+call "$work/smoke-emp" POST /relax/certificates '{"activityType":"BREATH"}' | grep -q '"activityType": *"BREATH"' || {
+  echo "Không cấp được chứng chỉ" >&2
+  exit 1
+}
+call "$work/smoke-emp" POST /games/plays '{"game":"FORTUNE"}' >/dev/null
+call "$work/smoke-emp" GET /games/fortune/quotes | grep -q '"groupNumber"' || {
+  echo "Chưa nạp câu luận quẻ (python -m app.cli seed)" >&2
+  exit 1
+}
+
 echo "Người nghỉ việc yêu cầu xóa sớm"
 call "$work/admin" POST "/admin/users/$emp_id/deactivate" >/dev/null
 request=$(id_of <<<"$(call "$work/admin" POST /admin/erasure-requests \

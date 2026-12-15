@@ -6,13 +6,14 @@ ngày, không giữ giờ phút, vì so giờ với phiên chat sẽ tìm ra ng�
 
 import hashlib
 import hmac
+import json
 from datetime import date
 from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
@@ -109,6 +110,35 @@ class Analytics:
             group_id=group_id,
             codes=codes,
         )
+
+    async def record_once_today(
+        self,
+        db: AsyncSession,
+        event_type: StatEventType,
+        *,
+        employee_id: UUID,
+        department_id: UUID | None,
+        codes: dict[str, str],
+    ) -> None:
+        """Mỗi người, mỗi bộ mã, mỗi ngày tính một lần (lượt chơi, bài thư giãn)."""
+        employee_hash = self.hasher.employee(employee_id)
+        # Khóa tới hết transaction: hai request đến cùng lúc không cùng thấy "chưa ghi".
+        key = f"{employee_hash}:{event_type.value}:{json.dumps(codes, sort_keys=True)}"
+        await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
+        recorded = await db.scalar(
+            select(StatEvent.id)
+            .where(
+                StatEvent.employee_anon_hash == employee_hash,
+                StatEvent.event_type == event_type.value,
+                StatEvent.event_date == self._today(),
+                StatEvent.metadata_codes == codes,
+            )
+            .limit(1)
+        )
+        if recorded is None:
+            await self.record_for_employee(
+                db, event_type, employee_id=employee_id, department_id=department_id, codes=codes
+            )
 
     def record_dismissed(self, db: AsyncSession) -> None:
         """Từ khóa Nhóm 1 bị AI loại là báo động giả (D43): chỉ tăng bộ đếm, không gắn với ai."""

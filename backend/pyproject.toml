@@ -91,7 +91,7 @@ layers = [
     "app.main",
     "app.container",
     "app.modules.workforce | app.modules.care",
-    "app.modules.chat | app.modules.assessment",
+    "app.modules.chat | app.modules.assessment | app.modules.games",
     "app.modules.safety",
     "app.modules.analytics",
     "app.modules.organization | app.modules.cases",
@@ -118,6 +118,7 @@ containers = [
     "app.modules.chat",
     "app.modules.assessment",
     "app.modules.care",
+    "app.modules.games",
 ]
 layers = [
     "(router)",

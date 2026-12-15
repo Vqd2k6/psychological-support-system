@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { admin, EMP, NOW, page, PSY_A, PSY_B, psychologists, user } from '@/test/fixtures/admin'
 import { apiError, json, mockApi, renderRoute } from '@/test/utils'
 
-import type { BannedKeyword, SystemConfig } from './queries'
+import type { BannedKeyword, FortuneQuote, SystemConfig } from './queries'
 
 const KEYWORD = '00000000-0000-4000-8000-0000000000f1'
 const keyword = (overrides: Partial<BannedKeyword> = {}): BannedKeyword => ({
@@ -278,5 +278,55 @@ describe('Nhật ký hệ thống', () => {
     expect(query.get('to')).toBe('2026-12-14T23:59:59.999+07:00')
     expect(query.get('category')).toBe('ADMINISTRATION')
     expect(query.get('sort')).toBe('-createdAt')
+  })
+})
+
+describe('Câu luận quẻ', () => {
+  const quote: FortuneQuote = {
+    id: '00000000-0000-4000-8000-0000000000e1',
+    groupNumber: 1,
+    content: 'Hôm nay gặp may.',
+    isActive: true,
+    createdAt: NOW,
+    updatedAt: NOW,
+  }
+
+  it('xem theo nhóm và thêm câu mới', async () => {
+    const { calls } = mockApi({
+      'GET /me': admin,
+      'GET /admin/fortune-quotes': () => page([quote]),
+      'POST /admin/fortune-quotes': () => json(201, { data: quote }),
+    })
+    const { user: actor } = renderRoute('/admin/config?tab=quotes')
+
+    await screen.findByText('Hôm nay gặp may.')
+    await actor.selectOptions(screen.getByLabelText('Xem nhóm'), '3')
+    await actor.click(screen.getByRole('button', { name: 'Thêm câu luận quẻ' }))
+    const dialog = await screen.findByRole('dialog')
+    await actor.type(within(dialog).getByLabelText('Câu luận quẻ'), ' Crush sắp trả lời. ')
+    await actor.click(within(dialog).getByRole('button', { name: 'Thêm' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const post = calls.find((call) => call.method === 'POST')
+    expect(await post?.json()).toEqual({ groupNumber: 3, content: 'Crush sắp trả lời.' })
+    expect(post?.headers.get('Idempotency-Key')).toBeTruthy()
+    expect(calls.some((call) => call.url.includes('groupNumber=3'))).toBe(true)
+  })
+
+  it('tắt câu cuối cùng của nhóm thì hiện câu của backend', async () => {
+    mockApi({
+      'GET /me': admin,
+      'GET /admin/fortune-quotes': () => page([quote]),
+      [`PATCH /admin/fortune-quotes/${quote.id}`]: () =>
+        apiError(409, 'ERR-GAME-010', 'Mỗi nhóm quẻ cần còn ít nhất một câu đang bật.'),
+    })
+    const { user: actor } = renderRoute('/admin/config?tab=quotes')
+
+    await actor.click(await screen.findByRole('button', { name: 'Sửa Hôm nay gặp may.' }))
+    const dialog = await screen.findByRole('dialog')
+    await actor.click(within(dialog).getByRole('checkbox', { name: 'Đang bật' }))
+    await actor.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('ít nhất một câu đang bật')
   })
 })
