@@ -11,7 +11,7 @@ export function SupportPage() {
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    document.title = 'Hỗ trợ khẩn cấp · WorkWell'
+    document.title = 'Hỗ trợ khẩn cấp · Seahorses'
     // Đưa focus tới tiêu đề để trình đọc màn hình đọc ngay (khi mở tự động do SOS).
     heading.current?.focus()
   }, [])
@@ -41,7 +41,7 @@ export function SupportPage() {
       </section>
 
       <p className="text-sm text-muted-foreground">
-        WorkWell không theo dõi 24/7. Tin nhắn gửi ngoài giờ làm việc sẽ được Tâm lý viên phản hồi vào giờ làm việc kế
+        Seahorses không theo dõi 24/7. Tin nhắn gửi ngoài giờ làm việc sẽ được Tâm lý viên phản hồi vào giờ làm việc kế
         tiếp.
       </p>
     </div>

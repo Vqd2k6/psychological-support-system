@@ -21,7 +21,7 @@ function renderFailingRoute(error: Error) {
 describe('RouteError', () => {
   it('báo có bản mới khi tab cũ không tải được mã của trang', async () => {
     renderFailingRoute(new TypeError('Failed to fetch dynamically imported module: /assets/ChatPage-old.js'))
-    expect(await screen.findByRole('heading', { name: 'WorkWell vừa được cập nhật' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Seahorses vừa được cập nhật' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tải lại trang' })).toBeInTheDocument()
   })
 

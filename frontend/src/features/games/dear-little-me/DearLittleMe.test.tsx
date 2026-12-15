@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as download from '@/lib/download'
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
 
-import * as images from './images'
+import * as images from '@/lib/image'
 
 const PAGE = '/employee/games/dear-little-me'
 const DLM = '/games/dear-little-me'
@@ -212,13 +212,13 @@ describe('Dear Little Me', () => {
     await user.click(screen.getByRole('button', { name: 'Tạo ảnh lúc nhỏ bằng AI' }))
     await waitFor(() => expect(screen.getByRole('img', { name: 'Ảnh lúc nhỏ' })).toBeInTheDocument())
     await user.type(screen.getByRole('textbox', { name: 'Lời nhắn' }), 'Chào em')
-    await user.click(screen.getByRole('checkbox', { name: 'Trang trí băng keo, ngôi sao, trái tim' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Trang trí băng keo, sao biển, vỏ sò' }))
 
     await user.click(screen.getByRole('button', { name: 'Làm lại' }))
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Lời nhắn' })).toHaveValue('')
-    expect(screen.getByRole('checkbox', { name: 'Trang trí băng keo, ngôi sao, trái tim' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Trang trí băng keo, sao biển, vỏ sò' })).toBeChecked()
     expect(
       vi
         .mocked(URL.revokeObjectURL)

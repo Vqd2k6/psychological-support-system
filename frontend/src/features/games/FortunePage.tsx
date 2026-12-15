@@ -17,6 +17,13 @@ import { lunarAnimal, zodiac } from './lunar'
 import { ThayMeo } from './ThayMeo'
 
 const SHAKES = 3
+/** Lời Thầy Mèo theo số lần đã lắc (prototype Seahorses). */
+const DIALOGUE = [
+  'Tập trung nghĩ về điều con muốn hỏi rồi lắc mạnh tay nha!',
+  'Lạch cạch! Tín hiệu bắt đầu truyền tới vũ trụ rồi đó!',
+  'Sắp rớt ra một que xịn rồi, thêm một cái nữa nào!',
+  'Aaa! Quẻ của con đây rồi!',
+]
 const FIRST_BIRTHDAY = '1900-01-01'
 
 type Info = { name: string; birthday: string; mood: string | null; worry: Worry | null }
@@ -108,6 +115,9 @@ function Shaker({ onDone }: { onDone: () => void }) {
     <div className="grid justify-items-center gap-3 text-center">
       <h2 className="text-lg font-bold">Bước 2/2 · Lắc ống xăm</h2>
       <ThayMeo shake={count} />
+      <p className="max-w-md rounded-2xl bg-sky px-4 py-2 font-display font-semibold text-sky-foreground">
+        {DIALOGUE[done]}
+      </p>
       <p role="status" aria-label={`Đã lắc ${done} trên ${SHAKES} lần`} className="text-2xl tracking-widest">
         {'●'.repeat(done) + '○'.repeat(SHAKES - done)}
       </p>
@@ -130,8 +140,9 @@ function ResultCard({ fortune, info, onAgain }: { fortune: Fortune; info: Info; 
   const card = { ...fortune, date: vnToday(), name: info.name.trim(), signs: signsOf(info.birthday) }
   return (
     <div className="grid justify-items-center gap-4">
-      <article className="grid w-full max-w-md gap-3 rounded-2xl border-4 border-[#8a6a35] bg-[#f8e3a8] p-5 text-center text-[#4a3a1c]">
-        <p className="text-3xl font-extrabold tracking-wide text-[#a23b5b]">{card.seal}</p>
+      {/* Thẻ quẻ giấy cùng màu ở cả hai chế độ, như tấm thẻ thật. */}
+      <article className="grid w-full max-w-md gap-3 rounded-paper border-4 border-[#c99859] bg-[#fff6e2] p-5 text-center text-[#253d44] shadow-paper">
+        <p className="font-display text-3xl font-extrabold tracking-wide text-[#a23b5b]">{card.seal}</p>
         <p className="font-semibold">
           Quẻ số {card.number} · {formatDate(card.date)}
         </p>
@@ -139,7 +150,7 @@ function ResultCard({ fortune, info, onAgain }: { fortune: Fortune; info: Info; 
           <p className="text-sm">{[card.name, card.signs].filter(Boolean).join(' · ')}</p>
         ) : null}
         <blockquote className="text-lg font-semibold">{card.quote}</blockquote>
-        <dl className="grid grid-cols-2 gap-2 border-t border-[#8a6a35] pt-3 text-sm">
+        <dl className="grid grid-cols-2 gap-2 border-t border-[#c99859] pt-3 text-sm">
           <div>
             <dt>Độ may mắn</dt>
             <dd className="font-bold">{card.luck}%</dd>
@@ -188,7 +199,7 @@ function Teller({ quotes }: { quotes: Quote[] }) {
   }
 
   return (
-    <div className="grid gap-4 rounded-xl border bg-card p-4">
+    <div className="paper grid gap-4 p-4 sm:p-5">
       {step === 'intro' ? (
         <div className="grid justify-items-center gap-3 text-center">
           <h2 className="text-xl font-bold">Gieo Quẻ</h2>

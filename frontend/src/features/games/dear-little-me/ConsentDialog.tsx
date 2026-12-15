@@ -47,7 +47,7 @@ export function ConsentDialog({ open, pending, error, onAccept, onDecline, freeA
           ) : (
             <li>Nhà cung cấp bị ràng buộc không lưu và không dùng ảnh để huấn luyện AI.</li>
           )}
-          <li>Ảnh trên máy chủ WorkWell tự xóa sau tối đa 15 phút, hoặc ngay khi ảnh đã về máy bạn.</li>
+          <li>Ảnh trên máy chủ Seahorses tự xóa sau tối đa 15 phút, hoặc ngay khi ảnh đã về máy bạn.</li>
           <li>Bạn có thể không đồng ý mà vẫn chơi, bằng cách tự tải 2 ảnh. Khi đó ảnh không rời khỏi trình duyệt.</li>
         </ol>
         {error ? <FormError>{error}</FormError> : null}

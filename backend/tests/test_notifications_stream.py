@@ -148,7 +148,7 @@ async def test_digest_groups_updates_once_per_slot(world: World) -> None:
         await world.deliver()
         return [f"{to}|{subject}" for to, subject, _ in world.mailbox.sent]
 
-    subject = "WorkWell: bạn có 2 cập nhật mới đang chờ xem"
+    subject = "Seahorses: bạn có 2 cập nhật mới đang chờ xem"
     assert await run(8, 1) == [f"{scene.primary.email}|{subject}"]
     assert await run(8, 2) == []
 
@@ -190,7 +190,7 @@ async def test_reminders_are_sent_once(world: World) -> None:
         return [(to, subject) for to, subject, _ in world.mailbox.sent]
 
     sent = await run(morning)
-    reminder = "WorkWell: bạn có một lịch trao đổi trong hôm nay"
+    reminder = "Seahorses: bạn có một lịch trao đổi trong hôm nay"
     assert (scene.employee.email, reminder) in sent
     assert (scene.primary.email, reminder) in sent
     assert await run(morning + timedelta(minutes=1)) == []

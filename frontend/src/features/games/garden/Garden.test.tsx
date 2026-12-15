@@ -61,7 +61,7 @@ describe('Khu vườn bí mật', () => {
     expect(await screen.findByText('🌸 4 bông hoa đang nở')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Trồng bông hoa' }))
     expect(screen.getByText('Còn 2 lượt trồng hoa hôm nay')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Oải hương/ }))
+    await user.click(screen.getByRole('button', { name: /Hải quỳ tím/ }))
     await user.type(screen.getByLabelText('Lời nhắn ẩn danh'), '  Gửi gió  ')
     await user.click(screen.getByRole('button', { name: 'Gieo xuống vườn' }))
 

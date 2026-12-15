@@ -1,6 +1,6 @@
 # Nhật ký phát triển WorkWell: tiến độ theo giai đoạn
 
-Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm một mục vào "Nhật ký" và sửa bảng "Tổng quan".
+Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm một mục vào "Nhật ký" và sửa bảng "Tổng quan".
 
 ## Tổng quan
 
@@ -23,8 +23,30 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | Frontend: cổng Tâm lý viên (SCR-PSY-01 đến 05), ca SOS, chuông thông báo cho 4 cổng | Xong, đã merge | PR #9 |
 | Frontend: trang Quản trị, dashboard Quản lý, tiến trình và cài đặt nhân viên | Xong, đã merge | PR #10 |
 | Triển khai demo trên Render: `render.yaml`, môi trường staging, tài khoản thử, hướng dẫn | Xong, máy demo đang chạy | PR #11, #12, #13 |
+| Giao diện Seahorses theo prototype của khách (D50): đổi tên, màu, ảnh, icon, vẽ lại 6 trò chơi | Xong ở máy, chưa push; chờ khách xác nhận quyền dùng ảnh | nhánh `feat/seahorses-theme` |
 
 ## Nhật ký
+
+### 2026-12-16: Giao diện Seahorses (nhánh `feat/seahorses-theme`)
+
+Khách gửi prototype `Seahorses-prototype_final.html` (tranh giấy cắt dưới biển) và muốn giao diện kế thừa nó. Chỉ lấy phần nhìn; nghiệp vụ, API và CSDL không đổi. Quyết định D50 ở docs/01, ghi chú giao diện ở docs/07 mục 2.6.
+
+- **Tên:** "Seahorses" ở mọi chỗ người dùng thấy (giao diện, tab, email, "Trợ lý AI Seahorses", PDF, chứng chỉ, hướng dẫn). WorkWell còn là tên mã trong code, dịch vụ Render, repo và spec.
+- **Tài sản:** 11 ảnh cảnh và 1 khung chứng chỉ chuyển sang WebP; 12 icon giấy tách từ tấm sprite và làm sạch lớp alpha mờ; font Baloo 2 dạng woff2. Nguồn và cách làm ở `frontend/src/assets/seahorses/README.md`.
+- **Màu và chữ:** Bộ màu giấy và biển, chế độ tối "biển đêm" thiết kế riêng. `npm run lint` chạy `scripts/contrast.mjs`: 68 cặp màu đạt ở cả hai chế độ. Baloo 2 chỉ cho tiêu đề, nút và điều hướng.
+- **Khung:** Logo cá ngựa, thanh điều hướng có icon giấy, tab "Trò chơi" mới (`/employee/games`), Cài đặt và Đăng xuất chuyển vào nút tài khoản. Công tắc "Giảm chuyển động" ở Cài đặt.
+- **Trang:** Đăng nhập, kích hoạt, trang chủ, chat, tự đánh giá, tiến trình, thư giãn có ảnh cảnh; chữ luôn nằm trên thẻ giấy đặc. Cổng Tâm lý viên, Quản lý, Quản trị chỉ đổi màu, font và bo góc.
+- **Chứng chỉ:** PNG 1200 × 900 trên khung giấy biển, dùng chung cho ba bài (bỏ hai khung còn lại để repo nhẹ).
+- **6 trò chơi vẽ lại bằng SVG** (không thêm ảnh), mỗi trò một commit:
+  - Khu vườn bí mật thành rạn san hô. Mã loài giữ nguyên, tên hiển thị đổi: Hoa cát vàng, San hô hồng, Sao biển, Hải quỳ tím, Hoa bong bóng (docs/05, docs/09).
+  - Sinh tố cảm xúc: cối giấy trên cát. Thầy Mèo: mái chùa màu biển, thẻ quẻ giấy. Bản đồ năng lượng: vòng nước, bong bóng nổi.
+  - Dear Little Me: album giấy cát viền sóng, băng keo sọc, sticker sao biển và vỏ sò; bưu thiếp PNG vẽ cùng kiểu.
+  - Khu vườn nhỏ: mầm san hô trong hũ thủy tinh, nút "Thả bong bóng dinh dưỡng".
+- **Test:** Hai test cũ chạy đua với router (tìm phòng ban, đổi kỳ dashboard) nay chờ đúng cách.
+
+Kiểm tra: lint, typecheck, 179 test frontend, build; backend ruff, mypy, 619 test (bước đổi tên). Chụp trên Chrome với API giả ở 320 đến 1280 px, sáng và tối, có và không giảm chuyển động: không lỗi JS, không tràn ngang, ảnh đều tải được.
+
+Trước khi push: khách xác nhận quyền dùng ảnh (có vẻ do AI tạo) và cho phép đưa ảnh vào repo công khai. Sau khi merge: Manual Deploy `workwell-web` và `workwell-api`, đổi `SMTP_FROM` trên Render thành "Seahorses Demo".
 
 ### 2026-12-16: Việc lẻ sau Đợt 4 (nhánh `chore/odd-jobs`)
 

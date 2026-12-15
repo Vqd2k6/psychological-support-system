@@ -125,7 +125,7 @@ export function SosPanel({ block, title = 'Hỗ trợ trực tiếp', focusOnMou
   }, [focusOnMount])
 
   return (
-    // Nền thẻ, không dùng nền hồng: chữ phụ (#5F6F63) trên nền hồng chỉ đạt khoảng 4,50:1, sát ngưỡng AA.
+    // Nền thẻ, không dùng nền hồng: viền SOS dày đã đủ nổi bật, nền thẻ giữ chữ phụ và các thẻ đường dây nóng dễ đọc.
     <section aria-labelledby={headingId} className="grid gap-4 rounded-xl border-2 border-sos bg-card p-5">
       <h2 id={headingId} ref={heading} tabIndex={-1} className="text-lg font-bold text-sos outline-none">
         {title}

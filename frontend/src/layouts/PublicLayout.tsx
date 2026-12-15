@@ -12,7 +12,7 @@ export function PublicLayout() {
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
       <DemoNotice />
-      <header className="border-b bg-card">
+      <header className="border-b bg-header">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <Brand />
           <div className="flex items-center gap-1">

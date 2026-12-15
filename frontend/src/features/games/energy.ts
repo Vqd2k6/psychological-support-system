@@ -55,41 +55,61 @@ const MAP = { left: 95, top: 115, size: 770 }
 export function downloadMap(avatar: Avatar, name: string, bubbles: Bubble[]): Promise<void> {
   return savePng('ban-do-nang-luong.png', WIDTH, HEIGHT, (context) => {
     const unit = MAP.size / 100
-    context.fillStyle = '#fffefa'
+    const centerX = WIDTH / 2
+    const centerY = MAP.top + MAP.size / 2
+    context.fillStyle = '#edf2ea'
     context.fillRect(0, 0, WIDTH, HEIGHT)
-    context.fillStyle = '#edf4dd'
-    context.beginPath()
-    context.arc(WIDTH / 2, MAP.top + MAP.size / 2, MAP.size / 2, 0, 2 * Math.PI)
-    context.fill()
+    // Vòng nước từ biển sâu vào bãi cát, như bản đồ trên màn hình. CSS tính phần trăm theo góc xa
+    // nhất (0,707 cạnh) nên 25%, 47%, 67% thành 0,177, 0,332, 0,474 cạnh.
+    for (const [radius, color] of [
+      [MAP.size / 2 + 3, '#709cac'],
+      [MAP.size / 2, '#729eb8'],
+      [MAP.size * 0.474, '#afcedb'],
+      [MAP.size * 0.332, '#d5e7cf'],
+      [MAP.size * 0.177, '#f7e3b7'],
+    ] as const) {
+      context.fillStyle = color
+      context.beginPath()
+      context.arc(centerX, centerY, radius, 0, 2 * Math.PI)
+      context.fill()
+    }
 
     context.textAlign = 'center'
     context.textBaseline = 'middle'
-    context.fillStyle = '#304832'
+    context.fillStyle = '#023b55'
     context.font = `700 42px ${CANVAS_FONT}`
     context.fillText('Bản đồ năng lượng', WIDTH / 2, 62)
 
     const avatarSize = 24 * unit
-    drawAvatar(context, avatar, WIDTH / 2 - avatarSize / 2, MAP.top + MAP.size / 2 - avatarSize / 2, avatarSize)
+    drawAvatar(context, avatar, centerX - avatarSize / 2, centerY - avatarSize / 2, avatarSize)
 
     bubbles.forEach((bubble, index) => {
       const { x, y, size } = bubbleLayout(index)
-      const centerX = MAP.left + x * unit
-      const centerY = MAP.top + y * unit
+      const bubbleX = MAP.left + x * unit
+      const bubbleY = MAP.top + y * unit
       const radius = (size * unit) / 2
+      context.fillStyle = 'rgb(80 121 142 / 0.45)'
+      context.beginPath()
+      context.arc(bubbleX + 3, bubbleY + 4, radius, 0, 2 * Math.PI)
+      context.fill()
       context.fillStyle = COLORS[bubble.color]!.value
       context.beginPath()
-      context.arc(centerX, centerY, radius, 0, 2 * Math.PI)
+      context.arc(bubbleX, bubbleY, radius, 0, 2 * Math.PI)
       context.fill()
-      context.fillStyle = '#303d35'
+      context.fillStyle = 'rgb(255 255 255 / 0.65)'
+      context.beginPath()
+      context.arc(bubbleX - radius * 0.38, bubbleY - radius * 0.5, radius * 0.2, 0, 2 * Math.PI)
+      context.fill()
+      context.fillStyle = '#253d44'
       const fontSize = index < 6 ? 21 : 18
       context.font = `700 ${fontSize}px ${CANVAS_FONT}`
       const lines = wrapLines((text) => context.measureText(text).width, bubble.label, radius * 1.7)
       lines.forEach((line, row) => {
-        context.fillText(line, centerX, centerY + (row - (lines.length - 1) / 2) * fontSize * 1.15)
+        context.fillText(line, bubbleX, bubbleY + (row - (lines.length - 1) / 2) * fontSize * 1.15)
       })
     })
 
-    context.fillStyle = '#304832'
+    context.fillStyle = '#023b55'
     context.font = `700 30px ${CANVAS_FONT}`
     context.fillText(name, WIDTH / 2, 945)
   })

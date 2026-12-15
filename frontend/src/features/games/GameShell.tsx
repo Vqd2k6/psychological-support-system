@@ -27,7 +27,7 @@ export function GameShell({
       </div>
       {children}
       <Button asChild variant="link" className="w-fit">
-        <Link to="/employee/relax">← Về góc thư giãn</Link>
+        <Link to="/employee/games">← Về Trò chơi</Link>
       </Button>
     </div>
   )

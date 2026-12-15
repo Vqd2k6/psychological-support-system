@@ -1,12 +1,12 @@
-# Hướng dẫn thử bản demo WorkWell
+# Hướng dẫn thử bản demo Seahorses
 
-Cảm ơn bạn đã giúp thử WorkWell, hệ thống hỗ trợ tâm lý cho nhân viên. Bản demo chạy trên máy chủ thật: thư là thư thật, trợ lý AI là AI thật. Riêng dữ liệu thì phải là dữ liệu giả.
+Cảm ơn bạn đã giúp thử Seahorses, hệ thống hỗ trợ tâm lý cho nhân viên. Bản demo chạy trên máy chủ thật: thư là thư thật, trợ lý AI là AI thật. Riêng dữ liệu thì phải là dữ liệu giả.
 
 > **Chỉ dùng thông tin giả.** Đừng kể chuyện thật của bạn hay của người khác, đừng nhập số điện thoại hay địa chỉ thật. Bản demo dùng AI gói miễn phí: Google được giữ lại nội dung chat để cải thiện sản phẩm, và người của Google có thể đọc. Mọi trang đều có dải băng màu vàng để nhắc điều này.
 
 ## Bắt đầu
 
-1. **Mở thư mời.** Bạn nhận một thư tiêu đề WorkWell, gửi từ địa chỉ Gmail của người tổ chức. Nếu không thấy thư, xem mục Spam hoặc Quảng cáo.
+1. **Mở thư mời.** Bạn nhận một thư tiêu đề Seahorses, gửi từ địa chỉ Gmail của người tổ chức. Nếu không thấy thư, xem mục Spam hoặc Quảng cáo.
 2. **Kích hoạt tài khoản.** Bấm đường dẫn trong thư, nhập email và mã mời (dạng `WW-...`), đồng ý điều khoản rồi tự đặt mật khẩu. Mã có hạn 72 giờ. Hết hạn thì báo người tổ chức gửi lại.
 3. **Đăng nhập.** Trên trang đăng nhập, chọn đúng khu vực theo vai trò của bạn: Nhân viên, Tâm lý viên, Quản trị hoặc Quản lý.
 
@@ -22,8 +22,8 @@ Dùng được trên máy tính và điện thoại. Nút mặt trời/mặt tr�
    - Tâm lý viên phụ trách bạn sẽ nhận **thư khẩn thật**. Hãy báo trước với họ khi thử bước này.
 3. **Quản lý phiên chat:** đổi tên phiên, gửi phiên cho Tâm lý viên, thu hồi, rồi xóa (có hai bước xác nhận).
 4. **Tự đánh giá:** làm một bài tới hết và nộp. Thử thêm: viết "Mình muốn tự tử" vào câu hỏi mở rồi bấm Tiếp tục, bài sẽ dừng lại.
-5. **Tiến trình và Cài đặt:** xem lời khuyên, lịch hẹn và kế hoạch mà Tâm lý viên gửi, rồi gửi check-in. Thử đổi mật khẩu: các thiết bị khác sẽ bị đăng xuất.
-6. **Dear Little Me (ở mục Thư giãn):** tạo bưu thiếp gửi "em của ngày bé".
+5. **Tiến trình và Cài đặt:** xem lời khuyên, lịch hẹn và kế hoạch mà Tâm lý viên gửi, rồi gửi check-in. Mở Cài đặt bằng nút tài khoản (tên của bạn) ở góc trên bên phải. Thử đổi mật khẩu: các thiết bị khác sẽ bị đăng xuất. Thử bật "Giảm chuyển động": hoa, bong bóng và ống xăm trong trò chơi đứng yên.
+6. **Dear Little Me (ở mục Trò chơi):** tạo bưu thiếp gửi "em của ngày bé".
    - **Chỉ dùng ảnh khuôn mặt tổng hợp** (ảnh do AI vẽ, ví dụ từ các trang tạo khuôn mặt không có thật). **Không dùng ảnh thật** của bạn hay của ai khác: ảnh được gửi tới gói miễn phí của Google, Google có thể lưu và xem.
    - Bấm "Tạo ảnh lúc nhỏ bằng AI", đọc hộp đồng thuận rồi chọn. Mỗi ngày có 3 lượt; lỗi thì không mất lượt.
    - Không muốn dùng AI thì chọn "Tự tải 2 ảnh": ảnh chỉ xử lý trong trình duyệt, không gửi đi đâu.

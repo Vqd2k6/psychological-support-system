@@ -137,7 +137,7 @@ def to_pdf(data: DashboardOverview) -> bytes:
         )
     )
     buffer = io.BytesIO()
-    document = SimpleDocTemplate(buffer, pagesize=A4, title="WorkWell - Báo cáo thống kê ẩn danh")
+    document = SimpleDocTemplate(buffer, pagesize=A4, title="Seahorses - Báo cáo thống kê ẩn danh")
     # Paragraph đọc chuỗi như XML, nên tên phòng ban phải được thoát ký tự.
     lines = [Paragraph(html.escape(line), body) for line in _header(data)]
     document.build([Paragraph("Báo cáo thống kê ẩn danh", title), *lines, Spacer(1, 10), table])

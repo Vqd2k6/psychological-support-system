@@ -132,6 +132,7 @@ Trích nguyên văn 100% từ tài liệu gốc `NGÂN HÀNG CÂU LUẬN QUẺ.p
 
 ### 2.6. Seed 6 — Hoa Mầm Hệ thống *Khu vườn bí mật* & Mẫu File CSV Import Nhân sự
 - **3 Hoa mầm mặc định (`WorkWell-prototype-cap-nhat.html`):**
+  Tên hiển thị của mã loài theo giao diện Seahorses: `DAISY` Hoa cát vàng, `TULIP` San hô hồng, `SUNFLOWER` Sao biển (xem [05](./05_SRS_Thu_Gian_Va_Tro_Choi.md)).
   1. `DAISY`: *"Hôm nay, nếu mọi thứ hơi nhiều, bạn có thể làm từng việc một."* (Lời đáp mẫu: *"Cảm ơn bạn đã ghé vườn 🌿"*)
   2. `TULIP`: *"Một khoảng nghỉ ngắn cũng có chỗ trong lịch của bạn."* (Lời đáp mẫu: *"Chúc bạn có một khoảng nghỉ dễ chịu."*)
   3. `SUNFLOWER`: *"Mình vừa nhớ ra là đã lâu chưa đi bộ chỉ để ngắm cây."* (Lời đáp mẫu: *"Cảm ơn bạn đã để lại một lời nhắn."*)

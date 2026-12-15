@@ -5,65 +5,11 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { formatCountdown, useCountdown } from '@/lib/useCountdown'
 
+import { BlendScene, FruitIcon } from './BlendArt'
+import { FRUITS, type Fruit } from './fruits'
 import { GameShell } from './GameShell'
 
 const SECONDS = 60
-
-const FRUITS = [
-  { id: 'strawberry', icon: '🍓', name: 'Dâu', color: '#f07998' },
-  { id: 'banana', icon: '🍌', name: 'Chuối', color: '#f6db79' },
-  { id: 'mango', icon: '🥭', name: 'Xoài', color: '#f7b555' },
-  { id: 'pineapple', icon: '🍍', name: 'Dứa', color: '#f0cf77' },
-  { id: 'blueberry', icon: '🫐', name: 'Việt quất', color: '#9994ce' },
-  { id: 'orange', icon: '🍊', name: 'Cam', color: '#f5a062' },
-] as const
-
-type Fruit = (typeof FRUITS)[number]
-
-function blendColor(fruits: Fruit[]): string {
-  const colors = fruits.map((fruit) => fruit.color)
-  if (colors.length === 0) return 'transparent'
-  if (colors.length === 1) return colors[0]!
-  return `linear-gradient(130deg, ${colors.join(', ')})`
-}
-
-function Jar({ fruits, hits, done }: { fruits: Fruit[]; hits: number; done: boolean }) {
-  // Mực sinh tố dâng theo số lần dầm, tối đa 90%; miếng trái cây mờ dần như bị nghiền nhỏ.
-  const level = done ? 90 : hits === 0 ? 0 : Math.min(90, 10 + hits * 2)
-  return (
-    <div
-      aria-hidden
-      className="relative mx-auto h-56 w-44 overflow-hidden rounded-t-2xl rounded-b-[3rem] border-4 border-primary bg-card"
-    >
-      <div
-        data-testid="blend-fill"
-        className="absolute inset-x-0 bottom-0 transition-[height] duration-200 motion-reduce:transition-none"
-        style={{ height: `${level}%`, background: blendColor(fruits) }}
-      />
-      {done ? (
-        <span className="absolute inset-0 grid place-items-center text-6xl">🥤</span>
-      ) : (
-        <>
-          {/* Đổi `key` mỗi lần bấm để hoạt ảnh chạy lại. */}
-          <span
-            key={hits}
-            className={`absolute inset-x-0 top-3 text-center text-5xl ${hits ? 'animate-stir motion-reduce:animate-none' : ''}`}
-          >
-            🥄
-          </span>
-          <span
-            className="absolute inset-x-0 bottom-3 flex flex-wrap justify-center gap-1 px-2 text-2xl"
-            style={{ opacity: Math.max(0.08, 1 - hits / 45) }}
-          >
-            {fruits.map((fruit) => (
-              <span key={fruit.id}>{fruit.icon}</span>
-            ))}
-          </span>
-        </>
-      )}
-    </div>
-  )
-}
 
 function Blender() {
   const timer = useCountdown(SECONDS)
@@ -72,6 +18,8 @@ function Blender() {
   const id = useId()
 
   const picked = FRUITS.filter((fruit) => fruit.id in moods)
+  // Nước cốt dâng theo số lần dầm, tối đa 90%.
+  const level = timer.done ? 90 : hits === 0 ? 0 : Math.min(90, 10 + hits * 2)
   const choosing = !timer.running && !timer.done
 
   function toggle(fruit: Fruit, checked: boolean) {
@@ -95,20 +43,19 @@ function Blender() {
   }
 
   return (
-    <div className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2">
+    <div className="paper grid gap-4 p-4 sm:p-5 md:grid-cols-2">
       <div className="grid content-start gap-3">
         {choosing ? (
           <fieldset className="grid gap-2">
             <legend className="mb-2 font-semibold">Chọn trái cây</legend>
             {FRUITS.map((fruit) => (
-              <div key={fruit.id} className="grid gap-1.5 rounded-lg border p-2">
+              <div key={fruit.id} className="grid gap-1.5 rounded-xl border bg-card p-2">
                 <label className="flex min-h-11 items-center gap-2">
                   <Checkbox
                     checked={fruit.id in moods}
                     onCheckedChange={(checked) => toggle(fruit, checked === true)}
                   />
-                  <span className="size-4 rounded-full" style={{ background: fruit.color }} aria-hidden />
-                  <span aria-hidden>{fruit.icon}</span>
+                  <FruitIcon fruit={fruit} />
                   {fruit.name}
                 </label>
                 {fruit.id in moods ? (
@@ -130,8 +77,8 @@ function Blender() {
             </h2>
             <ul className="grid gap-1">
               {picked.map((fruit) => (
-                <li key={fruit.id}>
-                  <span aria-hidden>{fruit.icon} </span>
+                <li key={fruit.id} className="flex items-center gap-2">
+                  <FruitIcon fruit={fruit} />
                   {fruit.name}
                   {moods[fruit.id]?.trim() ? ` · ${moods[fruit.id]}` : ''}
                 </li>
@@ -142,10 +89,14 @@ function Blender() {
       </div>
 
       <div className="grid content-start justify-items-center gap-3">
-        <p role="timer" aria-label="Thời gian còn lại" className="text-3xl font-bold tabular-nums">
+        <p
+          role="timer"
+          aria-label="Thời gian còn lại"
+          className="font-display text-3xl font-bold text-heading tabular-nums"
+        >
           {formatCountdown(timer.left)}
         </p>
-        <Jar fruits={picked} hits={hits} done={timer.done} />
+        <BlendScene fruits={picked} hits={hits} level={level} done={timer.done} />
         <p role="status" className="min-h-6 text-sm text-muted-foreground">
           {timer.done ? 'Xong rồi. Mời bạn một ly!' : ''}
         </p>

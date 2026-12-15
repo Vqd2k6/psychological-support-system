@@ -41,8 +41,12 @@ function MapView({
   return (
     <div className="grid justify-items-center gap-2">
       <h2 className="text-lg font-bold">Bản Đồ Năng Lượng</h2>
-      <div className="@container relative aspect-square w-full max-w-xl rounded-full bg-[#edf4dd] text-[#303d35]">
-        <AvatarArt avatar={avatar} className="absolute top-1/2 left-1/2 w-[24%] -translate-x-1/2 -translate-y-1/2" />
+      {/* Vòng nước từ bãi cát ở giữa ra biển sâu (prototype Seahorses); cùng màu ở cả hai chế độ. */}
+      <div className="@container relative aspect-square w-full max-w-xl rounded-full border-[3px] border-[#709cac] bg-[radial-gradient(circle,#f7e3b7_0_25%,#d5e7cf_26%_47%,#afcedb_48%_67%,#729eb8_68%)] text-[#253d44] shadow-[0_5px_0_#9fadb0] dark:brightness-90">
+        <AvatarArt
+          avatar={avatar}
+          className="absolute top-1/2 left-1/2 w-[24%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[2px_3px_0_rgb(40_88_105/0.4)]"
+        />
         <ul>
           {bubbles.map((bubble, index) => {
             const { x, y, size } = bubbleLayout(index)
@@ -52,8 +56,15 @@ function MapView({
                   type="button"
                   aria-label={`Chỉnh ${bubble.label}`}
                   onClick={() => onPick(bubble)}
-                  className="absolute grid aspect-square -translate-x-1/2 -translate-y-1/2 place-items-center overflow-hidden rounded-full border border-black/20 p-0.5 text-center text-[clamp(8px,2.9cqw,15px)] leading-tight font-bold break-words"
-                  style={{ left: `${x}%`, top: `${y}%`, width: `${size}%`, background: COLORS[bubble.color]!.value }}
+                  className="absolute grid aspect-square -translate-x-1/2 -translate-y-1/2 animate-float place-items-center overflow-hidden rounded-full border border-[#7caaa5] p-0.5 text-center text-[clamp(8px,2.9cqw,15px)] leading-tight font-bold break-words shadow-[2px_3px_0_rgb(80_121_142/0.45)] before:pointer-events-none before:absolute before:top-[12%] before:left-[20%] before:size-[22%] before:rounded-full before:bg-white/65 before:content-[''] motion-reduce:animate-none"
+                  // Độ trễ âm để các bong bóng không nổi cùng nhịp.
+                  style={{
+                    left: `${x}%`,
+                    top: `${y}%`,
+                    width: `${size}%`,
+                    background: COLORS[bubble.color]!.value,
+                    animationDelay: `-${(index * 0.7) % 5}s`,
+                  }}
                 >
                   {bubble.label}
                 </button>
@@ -181,7 +192,7 @@ function Board() {
   }
 
   return (
-    <div className="grid gap-4 rounded-xl border bg-card p-4 lg:grid-cols-[1.2fr_1fr]">
+    <div className="paper grid gap-4 p-4 sm:p-5 lg:grid-cols-[1.2fr_1fr]">
       <MapView
         avatar={AVATARS[avatar]!}
         name={name}
@@ -201,7 +212,7 @@ function Board() {
             {AVATARS.map((item, index) => (
               <label
                 key={item.name}
-                className="cursor-pointer rounded-lg border p-1 has-checked:border-primary has-checked:bg-secondary has-focus-visible:outline-2 has-focus-visible:outline-ring"
+                className="cursor-pointer rounded-xl border bg-card p-1 has-checked:border-primary has-checked:bg-secondary has-focus-visible:outline-2 has-focus-visible:outline-ring"
               >
                 <input
                   type="radio"

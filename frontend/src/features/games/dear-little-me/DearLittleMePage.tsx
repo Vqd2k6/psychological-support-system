@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { FormError } from '@/components/FormAlert'
+import { SeaIcon } from '@/components/SeaIcon'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -83,18 +84,27 @@ function Polaroid({
   stickers: boolean
 }) {
   return (
-    <figure className={cn('relative mx-auto w-full max-w-72 bg-[#fffdf8] p-3 pb-2 shadow-md', tilt)}>
+    <figure
+      className={cn(
+        'relative mx-auto w-full max-w-72 bg-[#fffdf8] p-3 pb-2 shadow-[3px_4px_0_#bfae8d,6px_7px_0_#dcc8a5]',
+        tilt,
+      )}
+    >
       {stickers ? (
-        <span aria-hidden className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-3 bg-[#e2be78]/70" />
+        // Băng keo giấy sọc xanh biển.
+        <span
+          aria-hidden
+          className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 -rotate-3 bg-[repeating-linear-gradient(115deg,rgb(168_211_214/0.85)_0_8px,rgb(214_236_236/0.85)_8px_14px)]"
+        />
       ) : null}
       {src ? (
         <img src={src} alt={caption} className="aspect-square w-full object-cover" />
       ) : (
-        <div className="grid aspect-square w-full place-items-center bg-[#e8dfcc] p-4 text-center text-sm text-[#5b4636]">
+        <div className="grid aspect-square w-full place-items-center bg-[#dfeddd] p-4 text-center text-sm text-[#3f5a5e]">
           Chưa có ảnh
         </div>
       )}
-      <figcaption className="pt-2 text-center font-hand text-2xl text-[#3d2f24]">{caption}</figcaption>
+      <figcaption className="pt-2 text-center font-hand text-2xl text-[#23434f]">{caption}</figcaption>
     </figure>
   )
 }
@@ -240,24 +250,36 @@ function Album() {
     <div className="grid gap-4">
       <section
         aria-label="Album kỷ niệm"
-        className="dlm-paper relative grid gap-6 overflow-hidden rounded-xl p-5 text-[#3d2f24] sm:p-8"
+        className="dlm-paper relative grid gap-6 overflow-hidden rounded-paper p-5 pb-16 text-[#23434f] shadow-paper sm:p-8 sm:pb-20"
       >
         {stickers ? (
           <>
-            <span aria-hidden className="absolute top-3 left-4 z-10 text-3xl text-[#e3a33b]">
-              ★
-            </span>
-            <span aria-hidden className="absolute top-4 right-5 z-10 text-3xl text-[#e07085]">
-              ♥
-            </span>
+            <SeaIcon name="star" className="absolute top-2 left-3 z-10 size-11 -rotate-12" />
+            <SeaIcon name="shell" className="absolute top-3 right-4 z-10 size-11 rotate-12" />
           </>
         ) : null}
+        {/* Dải sóng biển ở đáy album. */}
+        <svg
+          aria-hidden
+          viewBox="0 0 400 40"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full sm:h-16"
+        >
+          <path fill="#afcedb" d="M0 14q50-14 100 0t100 0 100 0 100 0v26H0Z" />
+          <path fill="#8eb9b6" d="M0 24q40-10 80 0t80 0 80 0 80 0 80 0v16H0Z" />
+          <path fill="#729eb8" d="M0 33q60-8 130 0t140 0 130 0v7H0Z" />
+          <g fill="#f9f6e9" stroke="#79adba" strokeWidth=".8">
+            <circle cx="34" cy="8" r="2.5" />
+            <circle cx="40" cy="2.5" r="1.5" />
+            <circle cx="352" cy="9" r="2.2" />
+          </g>
+        </svg>
         <div className="grid gap-8 sm:grid-cols-2">
           <Polaroid src={child} caption="Ảnh lúc nhỏ" tilt="-rotate-2" stickers={stickers} />
           <Polaroid src={now?.url ?? null} caption="Ảnh hiện tại" tilt="rotate-2" stickers={stickers} />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="dlm-message" className="text-[#3d2f24]">
+          <Label htmlFor="dlm-message" className="text-[#23434f]">
             Lời nhắn
           </Label>
           <Textarea
@@ -268,9 +290,9 @@ function Album() {
             placeholder="Gửi em của ngày bé…"
             aria-describedby="dlm-message-count"
             onChange={(event) => setMessage(event.target.value)}
-            className="border-[#b9a585] bg-[#fbf5e6] font-hand dark:bg-[#fbf5e6] text-2xl leading-snug md:text-2xl text-[#3d2f24] placeholder:text-[#7a6650]"
+            className="border-[#6d8a86] bg-[#fffaf0] font-hand dark:bg-[#fffaf0] text-2xl leading-snug md:text-2xl text-[#23434f] placeholder:text-[#4f6a6e]"
           />
-          <p id="dlm-message-count" className="text-sm text-[#5b4636]">
+          <p id="dlm-message-count" className="text-sm text-[#3f5a5e]">
             {message.length}/{MAX_MESSAGE} ký tự
           </p>
         </div>
@@ -279,7 +301,7 @@ function Album() {
       {problem ? <FormError>{problem}</FormError> : null}
       {quotaError ? <FormError>{errorMessage(quotaError)}</FormError> : null}
 
-      <section aria-labelledby="dlm-photos" className="grid gap-3 rounded-xl border bg-card p-4">
+      <section aria-labelledby="dlm-photos" className="paper grid gap-3 p-4 sm:p-5">
         <h2 id="dlm-photos" className="text-lg font-semibold">
           Ảnh
         </h2>
@@ -367,13 +389,13 @@ function Album() {
         ) : null}
       </section>
 
-      <section aria-labelledby="dlm-finish" className="grid gap-3 rounded-xl border bg-card p-4">
+      <section aria-labelledby="dlm-finish" className="paper grid gap-3 p-4 sm:p-5">
         <h2 id="dlm-finish" className="text-lg font-semibold">
           Hoàn thiện
         </h2>
         <div className="flex items-center gap-2">
           <Checkbox id="dlm-stickers" checked={stickers} onCheckedChange={(value) => setStickers(value === true)} />
-          <Label htmlFor="dlm-stickers">Trang trí băng keo, ngôi sao, trái tim</Label>
+          <Label htmlFor="dlm-stickers">Trang trí băng keo, sao biển, vỏ sò</Label>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button className="min-h-11" disabled={postcard.isPending} onClick={() => postcard.mutate()}>

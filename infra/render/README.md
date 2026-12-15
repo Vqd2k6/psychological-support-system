@@ -31,7 +31,7 @@ Khi không demo, bấm **Suspend** ở ba dịch vụ để ngừng tính tiền
 
 1. **Gmail App Password**
    - Tài khoản Google phải bật xác minh 2 bước.
-   - Vào myaccount.google.com, mục "App passwords", tạo một mật khẩu tên WorkWell. Đây là `SMTP_PASSWORD`.
+   - Vào myaccount.google.com, mục "App passwords", tạo một mật khẩu tên Seahorses. Đây là `SMTP_PASSWORD`.
    - Gmail gửi được khoảng 500 thư mỗi ngày.
 2. **API key Gemini**
    - Mở [aistudio.google.com/apikey](https://aistudio.google.com/apikey) và bấm **Create API key**.
@@ -49,7 +49,7 @@ Khi không demo, bấm **Suspend** ở ba dịch vụ để ngừng tính tiền
    | `PUBLIC_BASE_URL` | Địa chỉ `https://...onrender.com` của `workwell-web` |
    | `APP_MASTER_KEYS` | Kết quả lệnh ở phần Chuẩn bị |
    | `SMTP_USERNAME` | Địa chỉ Gmail |
-   | `SMTP_FROM` | `WorkWell Demo <địa chỉ Gmail>`. Gmail thay `From` khác bằng địa chỉ đăng nhập. |
+   | `SMTP_FROM` | `Seahorses Demo <địa chỉ Gmail>`. Gmail thay `From` khác bằng địa chỉ đăng nhập. |
    | `SMTP_PASSWORD` | App Password |
    | `GEMINI_API_KEY` | Key ở phần Chuẩn bị |
 

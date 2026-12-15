@@ -6,7 +6,10 @@ import { Link, useNavigate, useParams } from 'react-router'
 
 import { DemoAiNotice } from '@/components/DemoNotice'
 import { FormError } from '@/components/FormAlert'
+import conversationLg from '@/assets/seahorses/scene-conversation-1536.webp'
+import conversationSm from '@/assets/seahorses/scene-conversation-768.webp'
 import { PageTitle } from '@/components/PageTitle'
+import { Scene } from '@/components/Scene'
 import { Button } from '@/components/ui/button'
 import { formatCountdown, useCountdown } from '@/features/auth/countdown'
 import { HotlineList, SosPanel } from '@/features/support/SosPanel'
@@ -24,7 +27,7 @@ const NEW = 'new'
 
 /** FR-EMP-02: banner minh bạch vai trò AI. */
 const AI_NOTICE =
-  'Bạn đang trò chuyện với Trợ lý AI WorkWell — không phải nhà tham vấn chuyên môn và không đưa ra chẩn đoán y khoa.'
+  'Bạn đang trò chuyện với Trợ lý AI Seahorses — không phải nhà tham vấn chuyên môn và không đưa ra chẩn đoán y khoa.'
 
 /** SCR-EMP-02: chat tự vấn với AI, lịch sử phiên, gửi Tâm lý viên, khối SOS. */
 export function ChatPage() {
@@ -128,8 +131,8 @@ export function ChatPage() {
   const title = detail?.title ?? (sessionId ? 'Đang tải…' : 'Cuộc trò chuyện mới')
 
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <Scene image={{ sm: conversationSm, lg: conversationLg }} className="grid gap-4 p-2 sm:gap-6 sm:p-6 lg:p-8">
+      <div className="paper flex flex-wrap items-end justify-between gap-3 p-4 sm:p-5">
         <PageTitle>Trò chuyện với trợ lý AI</PageTitle>
         <Button asChild variant="outline">
           <Link to="/employee/assessment">
@@ -140,8 +143,8 @@ export function ChatPage() {
       </div>
 
       <div className="grid items-start gap-6 md:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside aria-labelledby="chat-history-title" className="grid gap-3">
-          <h2 id="chat-history-title" className="sr-only md:not-sr-only md:text-lg md:font-semibold">
+        <aside aria-labelledby="chat-history-title" className="paper grid gap-3 p-3 sm:p-4">
+          <h2 id="chat-history-title" className="sr-only md:not-sr-only md:text-lg md:font-bold">
             Lịch sử trò chuyện
           </h2>
           <Button
@@ -159,14 +162,16 @@ export function ChatPage() {
           </div>
         </aside>
 
-        <section aria-labelledby="chat-title" className="grid gap-0 overflow-hidden rounded-2xl bg-sky">
+        <section aria-labelledby="chat-title" className="paper grid gap-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-3">
-            <h2 id="chat-title" className="text-lg font-semibold">
+            <h2 id="chat-title" className="text-lg font-bold">
               {title}
             </h2>
             {detail ? (
               <p className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="rounded-full bg-card px-3 py-1">{VISIBILITY_LABEL[detail.visibility]}</span>
+                <span className="rounded-full bg-sky px-3 py-1 text-sky-foreground">
+                  {VISIBILITY_LABEL[detail.visibility]}
+                </span>
                 <span className="text-muted-foreground">
                   {detail.messageCount}/{detail.maxTurns} lượt
                 </span>
@@ -174,7 +179,7 @@ export function ChatPage() {
             ) : null}
           </div>
 
-          <p className="border-b px-4 py-2 text-sm text-sky-foreground">{AI_NOTICE}</p>
+          <p className="border-b bg-sky px-4 py-2 text-sm text-sky-foreground">{AI_NOTICE}</p>
           <DemoAiNotice />
 
           {missing ? (
@@ -295,6 +300,6 @@ export function ChatPage() {
           )}
         </section>
       </div>
-    </div>
+    </Scene>
   )
 }

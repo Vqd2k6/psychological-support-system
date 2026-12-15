@@ -13,8 +13,9 @@ import { cn } from 'cn'
 
 import { ReportDialog, SafetyDialog } from './Dialogs'
 import { formError, isSafetyStop } from './errors'
-import { emojiOf, MAX_TEXT, type PickedFlower } from './flowers'
+import { labelOf, MAX_TEXT, type PickedFlower } from './flowers'
 import { gardenKeys } from './queries'
+import { ReefFlower } from './ReefArt'
 
 type Round = { count: number; after: string | undefined }
 
@@ -105,12 +106,13 @@ export function PickView({ canReport }: { canReport: boolean }) {
   if (!flower) return <Loading />
 
   return (
-    <article className="grid gap-4 rounded-xl border bg-card p-5" aria-label="Bông hoa vừa hái">
+    <article className="paper grid gap-4 p-5" aria-label="Bông hoa vừa hái">
       <div className="flex items-start gap-4">
-        <span aria-hidden className="text-5xl">
-          {emojiOf(flower.flowerType)}
-        </span>
-        <p className="text-lg leading-relaxed whitespace-pre-line">{flower.content}</p>
+        <ReefFlower type={flower.flowerType} className="w-20 shrink-0 sm:w-24" />
+        <div className="grid gap-1">
+          <p className="text-sm font-semibold text-muted-foreground">{labelOf(flower.flowerType)}</p>
+          <p className="text-lg leading-relaxed whitespace-pre-line">{flower.content}</p>
+        </div>
       </div>
       {flower.isSeed ? (
         <p className="rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">

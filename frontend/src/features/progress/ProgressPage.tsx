@@ -6,8 +6,10 @@ import { toast } from 'sonner'
 
 import { FormError } from '@/components/FormAlert'
 import { TextareaField } from '@/components/FormField'
+import supportScene from '@/assets/seahorses/scene-support-768.webp'
 import { PageTitle } from '@/components/PageTitle'
 import { Panel } from '@/components/Panel'
+import { Scene } from '@/components/Scene'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/client'
 import { ApiError, errorMessage, unwrap } from '@/lib/api/errors'
@@ -276,21 +278,26 @@ export function ProgressPage() {
 
   const { current, previous } = query.data
   return (
-    <div className="grid gap-4">
-      <PageTitle>Lịch hẹn & Tiến trình</PageTitle>
-      {current === null ? (
-        <Empty />
-      ) : (
-        <>
+    // Nền bản đồ trên cát của prototype Seahorses; nội dung nằm trên các thẻ giấy đặc.
+    <Scene image={{ sm: supportScene }} className="grid gap-4 p-2 sm:p-6 lg:p-8">
+      <div className="paper grid gap-1 p-4 sm:p-5">
+        <PageTitle>Lịch hẹn & Tiến trình</PageTitle>
+        {current ? (
           <p className="text-muted-foreground">
             Hồ sơ {current.caseCode}
             {current.readOnly ? ' · Đã đóng, chỉ xem lại' : ''}
           </p>
-          {caseId ? (
-            <Link to="/employee/progress" className="w-fit font-medium text-primary underline underline-offset-4">
-              Về đợt gần nhất
-            </Link>
-          ) : null}
+        ) : null}
+        {current && caseId ? (
+          <Link to="/employee/progress" className="w-fit font-medium text-primary underline underline-offset-4">
+            Về đợt gần nhất
+          </Link>
+        ) : null}
+      </div>
+      {current === null ? (
+        <Empty />
+      ) : (
+        <>
           <Advice progress={current} />
           <Appointment progress={current} />
           <Plan progress={current} />
@@ -298,7 +305,7 @@ export function ProgressPage() {
         </>
       )}
       {previous.length > 0 ? (
-        <details className="rounded-xl border bg-card p-4">
+        <details className="paper p-4">
           <summary className="min-h-11 cursor-pointer content-center font-semibold">
             Các đợt khác ({previous.length})
           </summary>
@@ -318,6 +325,6 @@ export function ProgressPage() {
           </ul>
         </details>
       ) : null}
-    </div>
+    </Scene>
   )
 }

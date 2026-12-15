@@ -105,6 +105,6 @@ describe('Phòng ban & Khối', () => {
     const { user, router } = renderRoute('/admin/departments')
     await user.type(await screen.findByRole('textbox', { name: 'Tìm phòng ban' }), 'thu{Enter}')
     await waitFor(() => expect(router.state.location.search).toBe('?q=thu'))
-    expect(calls.some((call) => new URL(call.url).searchParams.get('q') === 'thu')).toBe(true)
+    await waitFor(() => expect(calls.some((call) => new URL(call.url).searchParams.get('q') === 'thu')).toBe(true))
   })
 })

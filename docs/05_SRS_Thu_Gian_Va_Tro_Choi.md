@@ -43,7 +43,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 
 ### `FR-GAME-01`: Trò chơi 1 — "Dear Little Me — Gửi em của ngày bé"
 - **Mục đích:** Tạo cảm giác hoài niệm, tự trân trọng hành trình trưởng thành của bản thân.
-- **Phong cách giao diện:** Phong cách album kỷ niệm hoài cổ, tông giấy cũ ngả vàng (`#F4E9D1`), hiệu ứng ảnh film & nhiễu hạt nhẹ, trang trí băng keo giấy, ngôi sao, trái tim; bố cục gồm **2 khung ảnh Polaroid đặt cạnh nhau** (Trái: *Ảnh lúc nhỏ*; Phải: *Ảnh hiện tại*) và phần **lá thư viết tay** phía dưới.
+- **Phong cách giao diện:** Phong cách album kỷ niệm trên giấy màu cát (`#F8E8C8`) với dải sóng biển ở mép (giao diện Seahorses, D50), nhiễu hạt nhẹ, trang trí băng keo giấy sọc xanh biển, sao biển, vỏ sò; bố cục gồm **2 khung ảnh Polaroid đặt cạnh nhau** (Trái: *Ảnh lúc nhỏ*; Phải: *Ảnh hiện tại*) và phần **lá thư viết tay** phía dưới.
 - **Luồng chức năng & Tích hợp AI Tạo ảnh Lúc nhỏ:**
   0. **Đồng thuận riêng cho tính năng AI (D7 — bắt buộc trước khi gửi ảnh):** Trước lần đầu bấm **"Tạo ảnh lúc nhỏ bằng AI"** (và nhắc lại khi chính sách thay đổi), hiển thị hộp thoại riêng nêu rõ: (a) ảnh khuôn mặt là **dữ liệu nhạy cảm**; (b) ảnh được **gửi tới nhà cung cấp dịch vụ tạo ảnh AI bên ngoài** (ở giai đoạn 1; sau này có thể chuyển sang hạ tầng nội bộ); (c) nhà cung cấp bị ràng buộc **không lưu và không dùng ảnh để huấn luyện**; (d) ảnh trên server WorkWell tự xóa sau tối đa 15 phút; (e) có thể **từ chối** mà vẫn chơi bằng cách tải 2 ảnh thủ công. Có hai nút **"Đồng ý và tiếp tục"** / **"Không đồng ý — tự tải 2 ảnh"**; ghi nhận đồng thuận (thời điểm, phiên bản nội dung) vào Audit Log. **Nếu từ chối: không phát sinh bất kỳ request nào tới nhà cung cấp**, ảnh hiện tại chỉ xử lý trong trình duyệt.
      - Nhân viên **rút lại đồng thuận** được bất cứ lúc nào. Khi nội dung đồng thuận đổi phiên bản, hộp thoại hiện lại trước lần dùng kế tiếp.
@@ -57,7 +57,7 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
      - **Chế độ dự phòng (Fallback):** Nếu nhân viên đã hết 3 lượt AI trong ngày, hoặc muốn dùng ảnh thật hồi nhỏ, hoặc dịch vụ AI tạm thời gián đoạn -> luôn cho phép bấm **"Tải ảnh ngày bé từ thiết bị"** để tự ghép 2 ảnh thủ công (xử lý trực tiếp trên trình duyệt).
   3. **Viết lời nhắn & Trang trí:**
      - Ô nhập *"Gửi em của ngày bé…"* hiển thị bằng **font chữ viết tay**, tối đa **600 ký tự**.
-     - Cho phép bật/tắt họa tiết trang trí mẫu (băng keo giấy, ngôi sao, trái tim).
+     - Cho phép bật/tắt họa tiết trang trí mẫu (băng keo giấy, sao biển, vỏ sò).
   4. **Lưu & Tải về / Làm lại:**
      - Nút **"Tải bưu thiếp PNG"**: Render toàn bộ 2 khung ảnh + lời nhắn + trang trí thành 1 ảnh PNG độ phân giải cao (`1000 × 1100 px`, tên file `dear-little-me.png`) tải về thiết bị.
      - Nút **"Làm lại"**: Xóa sạch phiên hiện tại để thực hiện lại.
@@ -117,13 +117,13 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 - **Phong cách giao diện:** Minh họa 2D vẽ tay nhẹ nhàng trên đồng cỏ hoa nhiều màu sắc pastel (kem ngà, xanh lá mạ, vàng nắng, xanh việt quất) với hiệu ứng hoa đung đưa phát sáng.
 - **Bố cục & Chức năng chi tiết:**
   1. **Màn hình chính:**
-     - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Gửi điều chưa nói vào gió. Không ai biết đó là bạn."*
+     - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Thả điều chưa nói xuống rạn san hô. Không ai biết đó là bạn."* Cảnh nền là rạn san hô dưới nước (giao diện Seahorses, D50).
      - **Bộ đếm số hoa đang nở** (tổng số hoa `VISIBLE` của người còn làm việc), cập nhật mỗi 30 giây khi trang đang mở.
      - Cụm icon quản lý góc phải: **Hộp thư lời đáp** (xem lời đáp ẩn danh người khác gửi cho hoa của mình & lời đáp mình đã gửi) và **Lịch sử hoa đã trồng** (xem lại các bông hoa của chính mình kèm số lượt tim và nút **"Xóa bông hoa này"** cho phép tác giả tự xóa hoa mình đã trồng — D21).
      - 2 nút chính phía dưới: **"Trồng bông hoa"** và **"Hái bông hoa"**.
   2. **Trồng bông hoa (`Plant Flower`) & Chống Spam (D21):**
      - **Giới hạn chống spam:** Mỗi nhân viên trồng tối đa **3 bông hoa/ngày** và gửi tối đa **10 lời đáp/ngày** (cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Khi chạm giới hạn hiển thị thông báo dịu dàng hẹn quay lại ngày mai.
-     - Chọn 1 trong **5 loài hoa** minh họa (🌼 Cúc vàng, 🌷 Tulip đỏ, 🌻 Chuông xanh / Hướng dương, 🪻 Oải hương, 🌸 Hoa anh đào).
+     - Chọn 1 trong **5 loài hoa biển** minh họa: Hoa cát vàng (`DAISY`), San hô hồng (`TULIP`), Sao biển (`SUNFLOWER`), Hải quỳ tím (`LAVENDER`), Hoa bong bóng (`CHERRY`). Mã loài trong API và CSDL giữ tên cũ; chỉ hình và tên hiển thị đổi theo giao diện Seahorses (D50).
      - Nhập lời nhắn ẩn danh (Bắt buộc, tối đa **280 ký tự**).
      - Bấm **"Gieo xuống vườn"** -> Chạy **Bộ lọc Kiểm duyệt Tự động 5 nhóm + Regex thông tin liên hệ** (`FR-AI-06`):
        - Dính **Nhóm 1 (Tự hại)**: Chặn đăng, hiện popup dịu dàng + nút mở **Hỗ trợ ngay (SOS)** (giữ ẩn danh tuyệt đối; **không** gửi cảnh báo cho Tâm lý viên và **không** ghi nhận nội dung/định danh).
@@ -168,9 +168,9 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 ### `FR-GAME-06`: Trò chơi 6 — "Khu vườn nhỏ (Mini Garden)"
 - **Mục đích:** Hoạt động vi tương tác (micro-break) đơn giản, mang lại cảm giác chăm sóc và nuôi dưỡng nhẹ nhàng.
 - **Cơ chế:**
-  - Hiển thị chậu cây đi qua **4 giai đoạn phát triển**:
-    1. 🌱 *Mầm cây đang chờ bạn*
-    2. 🌿 *Cây đã có thêm lá*
-    3. 🪴 *Cây đang lớn lên*
-    4. 🌼 *Cây đã nở hoa*
-  - Nhân viên bấm **"Tưới nước"** để chuyển sang giai đoạn tiếp theo; khi cây nở hoa, nút đổi thành **"Trồng một cây mới"** để bắt đầu chu kỳ mới, kèm nút quay lại góc thư giãn.
+  - Hiển thị một mầm san hô trong hũ thủy tinh (giao diện Seahorses, D50) đi qua **4 giai đoạn phát triển**:
+    1. *Mầm san hô đang chờ bạn*
+    2. *San hô đã nhú thêm nhánh*
+    3. *San hô đang lớn lên*
+    4. *San hô đã nở rực rỡ*
+  - Nhân viên bấm **"Thả bong bóng dinh dưỡng"** để chuyển sang giai đoạn tiếp theo; khi san hô nở, nút đổi thành **"Gieo một mầm mới"** để bắt đầu chu kỳ mới, kèm nút quay lại góc thư giãn.

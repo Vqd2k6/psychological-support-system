@@ -39,7 +39,7 @@ export function RouteError() {
   const stale = isStaleBuild(error)
   return (
     <main id="main" className="mx-auto grid max-w-md gap-4 p-8 text-center">
-      <PageTitle>{stale ? 'WorkWell vừa được cập nhật' : 'Đã có lỗi xảy ra'}</PageTitle>
+      <PageTitle>{stale ? 'Seahorses vừa được cập nhật' : 'Đã có lỗi xảy ra'}</PageTitle>
       <p className="text-muted-foreground">
         {stale
           ? 'Vui lòng tải lại trang để dùng phiên bản mới.'

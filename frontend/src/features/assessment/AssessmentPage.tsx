@@ -4,7 +4,11 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useBlocker } from 'react-router'
 
 import { FormError } from '@/components/FormAlert'
+import shellArt from '@/assets/seahorses/art-shell-800.webp'
+import conversationLg from '@/assets/seahorses/scene-conversation-1536.webp'
+import conversationSm from '@/assets/seahorses/scene-conversation-768.webp'
 import { PageTitle } from '@/components/PageTitle'
+import { Scene } from '@/components/Scene'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -52,9 +56,9 @@ const EMPTY: Answers = { drafts: ['', ''], open: [undefined, undefined], quiz: Q
 /** Khung giống prototype: đầu khung có nhãn tiến độ, thân là nội dung câu hỏi. */
 function QuestionBox({ progress, children }: { progress: string; children: ReactNode }) {
   return (
-    <section aria-label="Câu hỏi" className="grid max-w-3xl gap-0 overflow-hidden rounded-2xl bg-sky">
-      <div className="flex items-center justify-between gap-4 border-b px-4 py-3">
-        <span className="font-semibold">Bài tự đánh giá</span>
+    <section aria-label="Câu hỏi" className="paper grid w-full max-w-3xl gap-0 overflow-hidden">
+      <div className="flex items-center justify-between gap-4 border-b bg-sky px-4 py-3 text-sky-foreground">
+        <span className="font-display font-bold">Bài tự đánh giá</span>
         <span className="rounded-full bg-card px-3 py-1 text-sm">{progress}</span>
       </div>
       <div className="grid gap-4 p-4">{children}</div>
@@ -172,9 +176,9 @@ export function AssessmentPage() {
   let content: ReactNode
   if (sos) {
     content = (
-      <div className="grid max-w-3xl gap-4">
-        <div className="grid gap-2 rounded-xl bg-card p-5">
-          <h2 className="text-lg font-semibold">Mình tạm dừng câu hỏi ở đây</h2>
+      <div className="grid w-full max-w-3xl gap-4">
+        <div className="paper grid gap-2 p-5">
+          <h2 className="text-xl font-bold">Mình tạm dừng câu hỏi ở đây</h2>
           <p>Nếu cần, bạn có thể tìm người hỗ trợ trực tiếp trước khi tiếp tục.</p>
         </div>
         <SosPanel block={sos.block} focusOnMount>
@@ -186,8 +190,9 @@ export function AssessmentPage() {
     )
   } else if (created && !dialogOpen) {
     content = (
-      <div className="grid max-w-3xl gap-3 rounded-xl bg-card p-5">
-        <h2 className="text-lg font-semibold">Bạn đã nộp bài tự đánh giá</h2>
+      <div className="paper grid w-full max-w-3xl gap-3 p-5">
+        <img src={shellArt} alt="" aria-hidden width={800} height={410} className="mx-auto w-full max-w-sm" />
+        <h2 className="text-xl font-bold">Bạn đã nộp bài tự đánh giá</h2>
         <p>
           Tâm lý viên có thể xem bài của bạn trong hồ sơ. Khi lịch trao đổi được ghi nhận, bạn sẽ thấy lịch ở mục Lịch
           hẹn và tiến trình.
@@ -204,8 +209,8 @@ export function AssessmentPage() {
     )
   } else if (step.kind === 'intro') {
     content = (
-      <div className="grid max-w-3xl gap-4 rounded-xl bg-card p-5">
-        <h2 className="text-lg font-semibold">Trước khi bắt đầu</h2>
+      <div className="paper grid w-full max-w-3xl gap-4 p-5">
+        <h2 className="text-xl font-bold">Trước khi bắt đầu</h2>
         <ul className="grid list-disc gap-2 pl-5">
           <li>Bài có 2 câu trả lời tự do và 12 câu trắc nghiệm về trải nghiệm làm việc trong hai tuần qua.</li>
           <li>Khi bạn nộp bài, toàn bộ câu trả lời được chuyển thẳng vào hồ sơ của Tâm lý viên phụ trách.</li>
@@ -230,7 +235,7 @@ export function AssessmentPage() {
     const errorId = `${inputId}-error`
     content = (
       <QuestionBox progress={`Câu mở ${index + 1} / ${OPEN_QUESTIONS.length}`}>
-        <div className="grid gap-2 rounded-2xl bg-card p-4">
+        <div className="grid gap-2 rounded-2xl bg-muted p-4">
           <p>{OPEN_INTROS[index]}</p>
           <p
             id={`${questionId}-question`}
@@ -378,13 +383,13 @@ export function AssessmentPage() {
     const answeredOpen = answers.open.filter((answer) => typeof answer === 'string').length
     const notReady = answers.quiz.filter((choice) => choice === NOT_READY_CHOICE).length
     content = (
-      <div className="grid max-w-3xl gap-4 rounded-xl bg-card p-5">
+      <div className="paper grid w-full max-w-3xl gap-4 p-5">
         <h2
           ref={(element) => {
             questionRef.current = element
           }}
           tabIndex={-1}
-          className="text-lg font-semibold outline-none"
+          className="text-xl font-bold outline-none"
         >
           Bạn đã đi hết các câu hỏi
         </h2>
@@ -414,8 +419,13 @@ export function AssessmentPage() {
   }
 
   return (
-    <div className="grid gap-6">
-      <PageTitle>Bài tự đánh giá</PageTitle>
+    <Scene
+      image={{ sm: conversationSm, lg: conversationLg }}
+      className="grid justify-items-center gap-4 p-2 sm:gap-6 sm:p-6 lg:p-10"
+    >
+      <div className="paper w-full max-w-3xl p-4 sm:p-5">
+        <PageTitle>Bài tự đánh giá</PageTitle>
+      </div>
       {content}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -443,7 +453,7 @@ export function AssessmentPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rời bài tự đánh giá?</DialogTitle>
-            <DialogDescription>Câu trả lời chưa nộp sẽ mất, vì WorkWell không lưu bài làm dở.</DialogDescription>
+            <DialogDescription>Câu trả lời chưa nộp sẽ mất, vì Seahorses không lưu bài làm dở.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => blocker.reset?.()}>
@@ -455,6 +465,6 @@ export function AssessmentPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Scene>
   )
 }
