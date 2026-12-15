@@ -12,6 +12,7 @@ import { cn } from 'cn'
 import { SafetyDialog } from './Dialogs'
 import { formError, isSafetyStop } from './errors'
 import { FLOWERS, MAX_TEXT, type FlowerType } from './flowers'
+import { ReefFlower } from './ReefArt'
 import { gardenKeys } from './queries'
 
 type Props = {
@@ -48,7 +49,7 @@ export function PlantForm({ left, onPlanted }: Props) {
 
   return (
     <form
-      className="grid gap-4 rounded-xl border bg-card p-4"
+      className="paper grid gap-4 p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault()
         if (text.trim()) plant.mutate()
@@ -61,7 +62,7 @@ export function PlantForm({ left, onPlanted }: Props) {
         </p>
       ) : null}
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-medium">Chọn một loài hoa</legend>
+        <legend className="mb-2 text-sm font-medium">Chọn một loài hoa biển</legend>
         <div className="flex flex-wrap gap-2">
           {FLOWERS.map((flower) => (
             <button
@@ -70,13 +71,11 @@ export function PlantForm({ left, onPlanted }: Props) {
               aria-pressed={kind === flower.type}
               onClick={() => setKind(flower.type)}
               className={cn(
-                'flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium',
+                'flex min-h-11 items-center gap-1.5 rounded-full border bg-card py-1 pr-4 pl-2 text-sm font-medium',
                 kind === flower.type ? 'border-primary bg-secondary text-secondary-foreground' : 'hover:bg-accent',
               )}
             >
-              <span aria-hidden className="text-xl">
-                {flower.emoji}
-              </span>
+              <ReefFlower type={flower.type} className="size-8" />
               {flower.label}
             </button>
           ))}

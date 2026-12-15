@@ -117,13 +117,13 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 - **Phong cách giao diện:** Minh họa 2D vẽ tay nhẹ nhàng trên đồng cỏ hoa nhiều màu sắc pastel (kem ngà, xanh lá mạ, vàng nắng, xanh việt quất) với hiệu ứng hoa đung đưa phát sáng.
 - **Bố cục & Chức năng chi tiết:**
   1. **Màn hình chính:**
-     - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Gửi điều chưa nói vào gió. Không ai biết đó là bạn."*
+     - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Thả điều chưa nói xuống rạn san hô. Không ai biết đó là bạn."* Cảnh nền là rạn san hô dưới nước (giao diện Seahorses, D50).
      - **Bộ đếm số hoa đang nở** (tổng số hoa `VISIBLE` của người còn làm việc), cập nhật mỗi 30 giây khi trang đang mở.
      - Cụm icon quản lý góc phải: **Hộp thư lời đáp** (xem lời đáp ẩn danh người khác gửi cho hoa của mình & lời đáp mình đã gửi) và **Lịch sử hoa đã trồng** (xem lại các bông hoa của chính mình kèm số lượt tim và nút **"Xóa bông hoa này"** cho phép tác giả tự xóa hoa mình đã trồng — D21).
      - 2 nút chính phía dưới: **"Trồng bông hoa"** và **"Hái bông hoa"**.
   2. **Trồng bông hoa (`Plant Flower`) & Chống Spam (D21):**
      - **Giới hạn chống spam:** Mỗi nhân viên trồng tối đa **3 bông hoa/ngày** và gửi tối đa **10 lời đáp/ngày** (cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Khi chạm giới hạn hiển thị thông báo dịu dàng hẹn quay lại ngày mai.
-     - Chọn 1 trong **5 loài hoa** minh họa (🌼 Cúc vàng, 🌷 Tulip đỏ, 🌻 Chuông xanh / Hướng dương, 🪻 Oải hương, 🌸 Hoa anh đào).
+     - Chọn 1 trong **5 loài hoa biển** minh họa: Hoa cát vàng (`DAISY`), San hô hồng (`TULIP`), Sao biển (`SUNFLOWER`), Hải quỳ tím (`LAVENDER`), Hoa bong bóng (`CHERRY`). Mã loài trong API và CSDL giữ tên cũ; chỉ hình và tên hiển thị đổi theo giao diện Seahorses (D50).
      - Nhập lời nhắn ẩn danh (Bắt buộc, tối đa **280 ký tự**).
      - Bấm **"Gieo xuống vườn"** -> Chạy **Bộ lọc Kiểm duyệt Tự động 5 nhóm + Regex thông tin liên hệ** (`FR-AI-06`):
        - Dính **Nhóm 1 (Tự hại)**: Chặn đăng, hiện popup dịu dàng + nút mở **Hỗ trợ ngay (SOS)** (giữ ẩn danh tuyệt đối; **không** gửi cảnh báo cho Tâm lý viên và **không** ghi nhận nội dung/định danh).

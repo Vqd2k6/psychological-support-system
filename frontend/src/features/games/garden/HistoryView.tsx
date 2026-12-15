@@ -12,8 +12,9 @@ import { api } from '@/lib/api/client'
 import { errorMessage, unwrap } from '@/lib/api/errors'
 import { formatDateTime } from '@/lib/format'
 
-import { emojiOf, HIDDEN_LABEL, type MyFlower } from './flowers'
+import { HIDDEN_LABEL, type MyFlower } from './flowers'
 import { gardenKeys, myFlowersQuery, PAGE_SIZE } from './queries'
+import { ReefFlower } from './ReefArt'
 
 function DeleteFlower({ flower }: { flower: MyFlower }) {
   const queryClient = useQueryClient()
@@ -51,7 +52,7 @@ export function HistoryView() {
   const { data, error } = useQuery(myFlowersQuery(page))
 
   return (
-    <section className="grid gap-3 rounded-xl border bg-card p-4" aria-labelledby="history-title">
+    <section className="paper grid gap-3 p-4 sm:p-5" aria-labelledby="history-title">
       <h2 id="history-title" className="text-lg font-semibold">
         Hoa bạn đã trồng
       </h2>
@@ -64,9 +65,7 @@ export function HistoryView() {
             {data.data.map((flower) => (
               <li key={flower.id} className="grid gap-2 rounded-lg border p-3">
                 <div className="flex items-start gap-3">
-                  <span aria-hidden className="text-3xl">
-                    {emojiOf(flower.flowerType)}
-                  </span>
+                  <ReefFlower type={flower.flowerType} className="w-12 shrink-0" />
                   <p className="whitespace-pre-line">{flower.content}</p>
                 </div>
                 {flower.status === 'AUTO_HIDDEN' ? (

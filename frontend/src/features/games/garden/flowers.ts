@@ -9,17 +9,20 @@ export type ReportReason = components['schemas']['ReportCreateRequest']['reason'
 
 export const MAX_TEXT = 280
 
-/** 5 loài hoa của docs/05 FR-GAME-04. */
-export const FLOWERS: { type: FlowerType; emoji: string; label: string }[] = [
-  { type: 'DAISY', emoji: '🌼', label: 'Cúc vàng' },
-  { type: 'TULIP', emoji: '🌷', label: 'Tulip đỏ' },
-  { type: 'SUNFLOWER', emoji: '🌻', label: 'Hướng dương' },
-  { type: 'LAVENDER', emoji: '🪻', label: 'Oải hương' },
-  { type: 'CHERRY', emoji: '🌸', label: 'Hoa anh đào' },
+/**
+ * 5 loài hoa biển của docs/05 FR-GAME-04. Mã loài trong API giữ tên cũ (DAISY…);
+ * hình nằm ở ReefArt.tsx.
+ */
+export const FLOWERS: { type: FlowerType; label: string }[] = [
+  { type: 'DAISY', label: 'Hoa cát vàng' },
+  { type: 'TULIP', label: 'San hô hồng' },
+  { type: 'SUNFLOWER', label: 'Sao biển' },
+  { type: 'LAVENDER', label: 'Hải quỳ tím' },
+  { type: 'CHERRY', label: 'Hoa bong bóng' },
 ]
 
-export function emojiOf(type: FlowerType): string {
-  return FLOWERS.find((flower) => flower.type === type)?.emoji ?? '🌼'
+export function labelOf(type: FlowerType): string {
+  return FLOWERS.find((flower) => flower.type === type)?.label ?? 'Hoa biển'
 }
 
 export const REPORT_REASONS: { value: ReportReason; label: string }[] = [

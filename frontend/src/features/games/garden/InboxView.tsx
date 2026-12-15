@@ -20,7 +20,7 @@ export function InboxView({ canReport }: { canReport: boolean }) {
   const { data, error } = useQuery(inboxQuery(box, page))
 
   return (
-    <section className="grid gap-3 rounded-xl border bg-card p-4" aria-labelledby="inbox-title">
+    <section className="paper grid gap-3 p-4 sm:p-5" aria-labelledby="inbox-title">
       <h2 id="inbox-title" className="text-lg font-semibold">
         Hộp thư lời đáp
       </h2>
