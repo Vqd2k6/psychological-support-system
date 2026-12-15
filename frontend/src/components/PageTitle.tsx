@@ -14,8 +14,12 @@ export function PageTitle({ title, children, className }: Props) {
   const text = title ?? (typeof children === 'string' ? children : undefined)
 
   useEffect(() => {
-    document.title = text ? `${text} · WorkWell` : 'WorkWell'
+    document.title = text ? `${text} · Seahorses` : 'Seahorses'
   }, [text])
 
-  return <h1 className={cn('text-2xl font-bold tracking-tight text-foreground', className)}>{children}</h1>
+  return (
+    <h1 className={cn('text-[clamp(1.6rem,2.6vw,2.25rem)] leading-tight font-bold text-heading', className)}>
+      {children}
+    </h1>
+  )
 }

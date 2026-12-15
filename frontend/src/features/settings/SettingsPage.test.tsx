@@ -56,6 +56,28 @@ describe('Cài đặt cá nhân', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('công tắc giảm chuyển động áp ngay cho cả trang', async () => {
+    delete document.documentElement.dataset.motion
+    mockApi({ 'GET /me': me })
+    const { user } = renderRoute('/employee/settings')
+    const toggle = await screen.findByRole('checkbox', { name: 'Giảm chuyển động' })
+
+    await user.click(toggle)
+    expect(document.documentElement.dataset.motion).toBe('reduce')
+    await user.click(toggle)
+    expect(document.documentElement.dataset.motion).toBeUndefined()
+  })
+
+  it('mở được Cài đặt từ nút tài khoản ở đầu trang', async () => {
+    mockApi({ 'GET /me': me })
+    const { user, router } = renderRoute('/employee')
+
+    await user.click(await screen.findByRole('button', { name: /Tài khoản/ }))
+    expect(await screen.findByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Cài đặt' }))
+    expect(router.state.location.pathname).toBe('/employee/settings')
+  })
+
   it('hiện Tâm lý viên phụ trách và điều khoản đã đồng ý', async () => {
     mockApi({ 'GET /me': me })
     renderRoute('/employee/settings')

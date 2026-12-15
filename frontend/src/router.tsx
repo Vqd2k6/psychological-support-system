@@ -110,6 +110,13 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         ),
       },
       {
+        path: 'games',
+        ...page(
+          () => import('@/features/games/GamesPage'),
+          (m) => m.GamesPage,
+        ),
+      },
+      {
         path: 'games/blend-your-mood',
         ...page(
           () => import('@/features/games/BlendPage'),

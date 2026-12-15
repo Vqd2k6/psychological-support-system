@@ -8,6 +8,8 @@ import { FormField } from '@/components/FormField'
 import { PageTitle } from '@/components/PageTitle'
 import { Panel } from '@/components/Panel'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import { CONSENT_ITEMS, CONSENT_VERSION } from '@/features/auth/consent'
 import { PASSWORD_HINT, passwordProblems } from '@/features/auth/password'
 import { meQuery } from '@/features/auth/session'
@@ -17,6 +19,7 @@ import { formLevelError, without } from '@/lib/forms'
 import type { components } from '@/lib/api/schema'
 
 import { emailProblem, phoneProblem } from '@/lib/contact'
+import { setReduceMotion, useReduceMotionChoice } from '@/lib/motion'
 
 type Profile = components['schemas']['UserProfile']
 
@@ -160,7 +163,29 @@ function PasswordForm() {
   )
 }
 
-/** SCR-EMP-12: liên hệ khẩn, đổi mật khẩu, Tâm lý viên phụ trách và điều khoản đã đồng ý. */
+/** Công tắc giảm chuyển động: tắt đung đưa, bong bóng và hiệu ứng lắc trên thiết bị này. */
+function MotionSetting() {
+  const reduce = useReduceMotionChoice()
+  return (
+    <div className="flex items-start gap-3">
+      <Checkbox
+        id="reduce-motion"
+        className="mt-1"
+        checked={reduce}
+        onCheckedChange={(checked) => setReduceMotion(checked === true)}
+        aria-describedby="reduce-motion-hint"
+      />
+      <div className="grid gap-1">
+        <Label htmlFor="reduce-motion">Giảm chuyển động</Label>
+        <p id="reduce-motion-hint" className="text-sm text-muted-foreground">
+          Tắt hiệu ứng đung đưa, bong bóng và lắc. Lựa chọn chỉ lưu trên thiết bị này.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** SCR-EMP-12: liên hệ khẩn, đổi mật khẩu, giao diện, Tâm lý viên phụ trách và điều khoản đã đồng ý. */
 export function SettingsPage() {
   const { data: me } = useQuery(meQuery)
   if (!me) return null
@@ -173,6 +198,9 @@ export function SettingsPage() {
       </Panel>
       <Panel title="Đổi mật khẩu">
         <PasswordForm />
+      </Panel>
+      <Panel title="Giao diện">
+        <MotionSetting />
       </Panel>
       <Panel title="Tâm lý viên phụ trách">
         <dl className="grid gap-2 sm:grid-cols-[12rem_1fr]">

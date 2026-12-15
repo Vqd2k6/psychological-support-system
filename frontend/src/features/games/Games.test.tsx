@@ -115,6 +115,6 @@ describe('Khu vườn nhỏ', () => {
     }
     await user.click(screen.getByRole('button', { name: 'Trồng một cây mới' }))
     expect(screen.getByText('Mầm cây đang chờ bạn')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Về góc thư giãn/ })).toHaveAttribute('href', '/employee/relax')
+    expect(screen.getByRole('link', { name: /Về Trò chơi/ })).toHaveAttribute('href', '/employee/games')
   })
 })

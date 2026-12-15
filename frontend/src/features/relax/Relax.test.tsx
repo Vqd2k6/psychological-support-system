@@ -22,13 +22,20 @@ afterEach(() => {
 })
 
 describe('Thư giãn và trò chơi', () => {
-  it('hiện ba bài tập và mở được mọi trò chơi', async () => {
+  it('hiện ba bài tập và dẫn sang trang Trò chơi', async () => {
     mockApi({ 'GET /me': me })
     renderRoute('/employee/relax')
 
     expect(await screen.findByRole('link', { name: /Thở chậm/ })).toHaveAttribute('href', '/employee/relax/breath')
     expect(screen.getByRole('link', { name: /Chứng chỉ của mình/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Khu vườn bí mật/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Mở Trò chơi' })).toHaveAttribute('href', '/employee/games')
+  })
+
+  it('trang Trò chơi mở được mọi trò chơi', async () => {
+    mockApi({ 'GET /me': me })
+    renderRoute('/employee/games')
+
+    expect(await screen.findByRole('link', { name: /Khu vườn bí mật/ })).toHaveAttribute(
       'href',
       '/employee/games/secret-garden',
     )
