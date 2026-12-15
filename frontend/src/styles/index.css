@@ -8,6 +8,16 @@
  * Sáng/tối: mặc định theo hệ điều hành; chọn tay thì ghi data-theme lên <html> (src/lib/theme.ts).
  */
 
+/* Chữ viết tay của Dear Little Me (giấy phép OFL: src/assets/fonts/PatrickHand-OFL.txt). Chỉ giữ chữ Latin và
+ * tiếng Việt. */
+@font-face {
+  font-family: 'Patrick Hand';
+  src: url('../assets/fonts/PatrickHand-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @custom-variant dark {
   &:where([data-theme='dark'], [data-theme='dark'] *) {
     @slot;
@@ -132,6 +142,7 @@
 
 @theme inline {
   --font-sans: 'Nunito', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-hand: 'Patrick Hand', 'Segoe Print', 'Comic Sans MS', cursive;
 
   --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 2px);
@@ -247,4 +258,18 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Giấy album cũ của Dear Little Me: cùng màu ở cả hai chế độ, có nhiễu hạt nhẹ (FR-GAME-01). */
+.dlm-paper {
+  background-color: #f4e9d1;
+  background-image:
+    radial-gradient(rgb(90 70 50 / 0.08) 1px, transparent 1px),
+    radial-gradient(rgb(255 255 255 / 0.3) 1px, transparent 1px);
+  background-size:
+    7px 7px,
+    11px 11px;
+  background-position:
+    0 0,
+    3px 5px;
 }

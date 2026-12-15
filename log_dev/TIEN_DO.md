@@ -13,7 +13,7 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 | **Milestone 2:** chat AI, tự đánh giá, SOS (backend) | Xong, đã merge | PR #2 |
 | Làm chắc M2: cách ly lỗi vòng quét SOS, giới hạn tần suất AI, nháp quá hạn, thử hỏng giữa ca | Xong, đã merge | PR #3 |
 | **Milestone 3:** cổng Tâm lý viên, dashboard, thông báo (backend) | Xong, đã merge | PR #4 |
-| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò đã merge; Khu vườn bí mật xong ở nhánh `feat/wave3-garden-privacy`, chưa merge; còn Dear Little Me | PR #5 (hợp đồng), #16 |
+| Milestone 4: thư giãn và 6 mini-game | Thư giãn, chứng chỉ và 4/6 trò đã merge; Khu vườn bí mật (nhánh `feat/wave3-garden-privacy`) và Dear Little Me (nhánh `feat/wave4-dear-little-me`) xong, chưa merge | PR #5 (hợp đồng), #16 |
 | Đợt 1 về an toàn: bộ đánh giá AI, báo AI gói miễn phí, thông báo chuyển giao | Xong, đã merge | PR #15 |
 | Đổi frontend sang Vite + React + TypeScript (D47), chỉ tài liệu | Xong | nhánh `docs/frontend-vite` |
 | Frontend: bộ khung Vite + React (đăng nhập, kích hoạt, mật khẩu, hỗ trợ khẩn cấp, khung 4 cổng) | Xong, đã merge | PR #8 (cùng nhánh dưới) |
@@ -46,6 +46,17 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
   - URL ảnh là đường dẫn tương đối `/api/v1/...`, không kèm tên miền.
   - Rút đồng thuận không xóa ảnh đã tạo; ảnh vẫn tự hết hạn sau tối đa 15 phút.
   - Máy chủ sập giữa lúc chờ AI thì lượt đó mất và key bị giữ 24 giờ (giao diện dùng key mới cho mỗi lần bấm).
+
+**Frontend (SCR-EMP-06), route `/employee/games/dear-little-me`:**
+
+- Album nền giấy cũ `#F4E9D1` có nhiễu hạt, 2 khung Polaroid "Ảnh lúc nhỏ" / "Ảnh hiện tại", ô lời nhắn ≤ 600 ký tự bằng phông viết tay Patrick Hand. Phông cắt còn chữ Latin và tiếng Việt (40 KB), kèm giấy phép OFL ở `src/assets/fonts/`.
+- Ảnh tự tải kiểm loại và cỡ ngay trong trình duyệt, hiện bằng `blob:` URL, không gửi đi đâu.
+- Nút "Tạo ảnh lúc nhỏ bằng AI" chỉ có khi `aiEnabled`. Lần đầu (hoặc `consentRequired`) mở hộp thoại 5 ý (a)–(e); bản build có `VITE_FREE_AI_NOTICE` thay ý (c) bằng cảnh báo gói miễn phí "Chỉ dùng ảnh khuôn mặt tổng hợp". Từ chối hay đóng hộp thoại thì không có request nào.
+- Trong lúc tạo: đếm "Còn x/y lượt", thanh tiến trình và nút Hủy (`AbortController`).
+- **Ảnh AI về tới trình duyệt là gọi `DELETE /images/{id}` ngay**, không chờ 15 phút: bưu thiếp vẽ từ bản `blob:`, và Redis dùng chung với phiên đăng nhập.
+- "Tải bưu thiếp PNG" vẽ bằng Canvas 1000×1100, tên tệp `dear-little-me.png`; có công tắc sticker (băng keo, sao, tim). "Làm lại" hủy request đang chạy, thu hồi mọi `blob:` URL và xóa sạch trạng thái.
+- Thẻ Dear Little Me ở trang Thư giãn nay bấm được; cả 6 trò đều đã có.
+- 6 test Vitest mới: không bật AI, từ chối đồng thuận, đồng ý rồi tạo ảnh (đếm lượt, `Idempotency-Key`, GET rồi DELETE), hủy giữa chừng, tệp sai loại, Làm lại. Frontend: 31 tệp, 171 test đạt.
 
 ### 2026-12-15: Đợt 3 (nhánh `feat/wave3-garden-privacy`)
 

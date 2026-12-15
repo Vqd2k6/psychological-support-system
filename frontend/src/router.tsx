@@ -24,6 +24,7 @@ import { EmployeeHome } from '@/features/portals/EmployeeHome'
 import { BlendPage } from '@/features/games/BlendPage'
 import { EnergyMapPage } from '@/features/games/EnergyMapPage'
 import { FortunePage } from '@/features/games/FortunePage'
+import { DearLittleMePage } from '@/features/games/dear-little-me/DearLittleMePage'
 import { SecretGardenPage } from '@/features/games/garden/SecretGardenPage'
 import { MiniGardenPage } from '@/features/games/MiniGardenPage'
 import { ProgressPage } from '@/features/progress/ProgressPage'
@@ -91,6 +92,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       { path: 'games/fortune', element: <FortunePage /> },
       { path: 'games/mini-garden', element: <MiniGardenPage /> },
       { path: 'games/secret-garden', element: <SecretGardenPage /> },
+      { path: 'games/dear-little-me', element: <DearLittleMePage /> },
       { path: 'settings', element: <SettingsPage /> },
     ]),
     portal(queryClient, 'PSYCHOLOGIST', [

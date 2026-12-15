@@ -1491,10 +1491,13 @@ export interface paths {
         put?: never;
         /**
          * Tạo ảnh lúc nhỏ bằng AI
-         * @description Thứ tự kiểm tra: đồng thuận, định dạng (theo nội dung tệp) và dung lượng tối đa 10 MB, giữ chỗ
-         *     một lượt, gọi nhà cung cấp (timeout 60 giây). Lỗi kỹ thuật hoặc ảnh bị từ chối đều hoàn lượt.
-         *     Ảnh gốc không được lưu; ảnh kết quả mã hóa trong Redis tối đa 15 phút (D29).
-         *     Gửi lại cùng `Idempotency-Key` trả kết quả cũ và không trừ thêm lượt.
+         * @description Thứ tự kiểm tra: tính năng đang bật (`aiEnabled`), đồng thuận, định dạng (theo nội dung tệp) và
+         *     dung lượng tối đa 10 MB, giữ chỗ một lượt, gọi nhà cung cấp (timeout 60 giây). Lỗi kỹ thuật,
+         *     ảnh bị từ chối, hay người dùng đóng trang trong lúc chờ đều hoàn lượt.
+         *     Ảnh gốc chỉ xử lý trong RAM, không lưu; ảnh kết quả (cạnh dài tối đa 1024 px, PNG) mã hóa trong
+         *     Redis tối đa 15 phút (D29).
+         *     Gửi lại cùng `Idempotency-Key` trả kết quả cũ và không trừ thêm lượt; gửi lại khi request đầu
+         *     còn đang chờ AI trả 409.
          */
         post: operations["postGamesDearLittleMeImages"];
         delete?: never;
@@ -3091,6 +3094,11 @@ export interface components {
             consentRequired: boolean;
             /** @description Phiên bản hiện hành */
             consentVersion: string;
+            /**
+             * @description Máy chủ có bật tạo ảnh AI không (chưa cấu hình model ảnh thì tắt). Tắt thì giao diện vào thẳng
+             *     chế độ tự tải 2 ảnh, và `POST /games/dear-little-me/images` trả 503 ERR-GAME-003.
+             */
+            aiEnabled: boolean;
         };
         DearLittleMeQuotaResponse: {
             data: components["schemas"]["DearLittleMeQuota"];
@@ -6565,7 +6573,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description ERR-GAME-003 Lỗi kỹ thuật hoặc quá hạn từ nhà cung cấp AI (đã hoàn lượt) */
+            /** @description ERR-GAME-003 Tính năng đang tắt, hoặc lỗi kỹ thuật, quá hạn từ nhà cung cấp AI (đã hoàn lượt) */
             503: {
                 headers: {
                     [name: string]: unknown;
