@@ -7,13 +7,17 @@ import { vnToday } from '@/lib/format'
 import { cn } from 'cn'
 
 import { overviewQuery, type Filters } from './queries'
-import { aiEmployees, improvingRate, lastMonths, monthLabel, niceMax, type Reading } from './trend'
+import { aiEmployees, improvingRate, lastMonths, monthLabel, NO_DATA, niceMax, type Reading } from './trend'
 
 const WIDTH = 320
 const HEIGHT = 156
 const PAD = { top: 14, right: 40, bottom: 24, left: 34 }
 const PLOT_W = WIDTH - PAD.left - PAD.right
 const PLOT_H = HEIGHT - PAD.top - PAD.bottom
+// Tháng đầu và cuối lùi vào trong lưới, để chấm và chữ "ẩn" không chạm nhãn trục.
+const INSET = 12
+const X0 = PAD.left + INSET
+const X_SPAN = PLOT_W - 2 * INSET
 const number = new Intl.NumberFormat('vi-VN')
 
 type Point = { label: string; longLabel: string; reading: Reading }
@@ -45,7 +49,7 @@ type ChartProps = {
 function LineChart({ title, points, max, tick }: ChartProps) {
   const [active, setActive] = useState<number | null>(null)
   const last = points.length - 1
-  const x = (index: number) => PAD.left + (last === 0 ? PLOT_W / 2 : (index * PLOT_W) / last)
+  const x = (index: number) => X0 + (last === 0 ? X_SPAN / 2 : (index * X_SPAN) / last)
   const y = (value: number) => PAD.top + PLOT_H * (1 - value / max)
   const at = (index: number) => y(points[index]?.reading.value ?? 0)
   const runs = runsOf(points)
@@ -56,7 +60,7 @@ function LineChart({ title, points, max, tick }: ChartProps) {
     const box = event.currentTarget.getBoundingClientRect()
     if (box.width === 0 || last === 0) return
     const position = ((event.clientX - box.left) / box.width) * WIDTH
-    setActive(Math.min(last, Math.max(0, Math.round(((position - PAD.left) / PLOT_W) * last))))
+    setActive(Math.min(last, Math.max(0, Math.round(((position - X0) / X_SPAN) * last))))
   }
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const current = active ?? last
@@ -155,7 +159,7 @@ function LineChart({ title, points, max, tick }: ChartProps) {
                 textAnchor="middle"
                 className="fill-muted-foreground text-[10px]"
               >
-                ẩn
+                {point.reading.gap}
               </text>
             ) : (
               <circle
@@ -231,8 +235,8 @@ export function TrendPanel({ filters }: { filters: Filters }) {
       return {
         label: monthLabel(month.from),
         longLabel: monthLabel(month.from, true),
-        employees: data ? aiEmployees(data) : { value: null, text: '—' },
-        rate: data ? improvingRate(data) : { value: null, text: '—' },
+        employees: data ? aiEmployees(data) : NO_DATA,
+        rate: data ? improvingRate(data) : NO_DATA,
       }
     })
     const top = niceMax(Math.max(0, ...rows.map((row) => row.employees.value ?? 0)), 10)
@@ -253,8 +257,8 @@ export function TrendPanel({ filters }: { filters: Filters }) {
           />
         </div>
         <p className="text-sm text-muted-foreground">
-          Đường đứt ở tháng có số bị ẩn để bảo vệ riêng tư, hoặc tháng chưa có phiếu đánh giá. Tỷ lệ tính trên phiếu mới
-          nhất của mỗi hồ sơ trong tháng.
+          Đường đứt ở tháng không vẽ được: “ẩn” là số bị che để bảo vệ riêng tư, “—” là tháng chưa có phiếu đánh giá. Tỷ
+          lệ tính trên phiếu mới nhất của mỗi hồ sơ trong tháng.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

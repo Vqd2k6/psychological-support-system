@@ -244,7 +244,9 @@ describe('Dashboard ẩn danh', () => {
             progressDistributionLatestPerCase:
               from === '2026-11-01'
                 ? [cell('NEW', '<5'), cell('IMPROVING', 'Ẩn bảo mật'), cell('STABILIZED', 6)]
-                : [cell('NEW', 10), cell('IMPROVING', 5), cell('STABILIZED', 5)],
+                : from === '2026-07-01'
+                  ? [cell('NEW', 0), cell('IMPROVING', 0), cell('STABILIZED', 0)]
+                  : [cell('NEW', 10), cell('IMPROVING', 5), cell('STABILIZED', 5)],
           },
         })
       },
@@ -254,6 +256,7 @@ describe('Dashboard ẩn danh', () => {
     const trend = await screen.findByRole('region', { name: 'Xu hướng 6 tháng' })
     const table = await within(trend).findByRole('table', { name: 'Số liệu từng tháng' })
     const row = (month: string) => within(table).getByRole('row', { name: new RegExp(`^${month} `) })
+    expect(row('Tháng 7/2026')).toHaveTextContent('Chưa có phiếu')
     expect(row('Tháng 9/2026')).toHaveTextContent('<5')
     expect(row('Tháng 11/2026')).toHaveTextContent('Có ô bị ẩn')
     expect(row('Tháng 12/2026')).toHaveTextContent('40')
@@ -262,8 +265,10 @@ describe('Dashboard ẩn danh', () => {
     const [people, rate] = within(trend).getAllByRole('slider')
     // Tháng 9 bị che: hai đoạn Tháng 7–8 và Tháng 10–12, không nối qua.
     expect(people?.querySelectorAll('[data-segment]')).toHaveLength(2)
-    // Tháng 11 có ô bị che: một đoạn Tháng 7–10, Tháng 12 chỉ còn một điểm.
+    // Tháng 7 chưa có phiếu, Tháng 11 có ô bị che: một đoạn Tháng 8–10, Tháng 12 chỉ còn một điểm.
     expect(rate?.querySelectorAll('[data-segment]')).toHaveLength(1)
+    const gaps = [...(rate?.querySelectorAll('svg text') ?? [])].map((text) => text.textContent)
+    expect(gaps).toEqual(expect.arrayContaining(['—', 'ẩn']))
     expect(people).toHaveAttribute('aria-valuetext', 'Tháng 12/2026: 40')
 
     people?.focus()

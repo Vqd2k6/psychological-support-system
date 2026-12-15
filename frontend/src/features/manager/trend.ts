@@ -5,8 +5,13 @@ import type { Overview } from './queries'
 const number = new Intl.NumberFormat('vi-VN')
 const percent = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
 
-/** Một tháng trên đường xu hướng. `value` là `null` khi không vẽ được; `text` là chữ cho bảng và tooltip. */
-export type Reading = { value: number | null; text: string }
+/**
+ * Một tháng trên đường xu hướng; `text` là chữ cho bảng và tooltip. Tháng không vẽ được có `value` là `null`
+ * và `gap` là chữ ngắn đặt trên trục: "ẩn" khi số bị che, "—" khi chưa có số liệu.
+ */
+export type Reading = { value: number; text: string } | { value: null; text: string; gap: 'ẩn' | '—' }
+
+export const NO_DATA: Reading = { value: null, text: '—', gap: '—' }
 
 export const TREND_MONTHS = 6
 
@@ -30,7 +35,7 @@ export function monthLabel(from: string, long = false): string {
 /** Số nhân viên dùng trợ lý AI. Số bị che (`<5`, `Ẩn bảo mật`) không vẽ, bảng ghi nguyên nhãn. */
 export function aiEmployees(overview: Overview): Reading {
   const value = overview.summary.uniqueAiEmployees
-  return typeof value === 'number' ? { value, text: number.format(value) } : { value: null, text: value }
+  return typeof value === 'number' ? { value, text: number.format(value) } : { value: null, text: value, gap: 'ẩn' }
 }
 
 /**
@@ -41,11 +46,11 @@ export function improvingRate(overview: Overview): Reading {
   const cells = overview.progressDistributionLatestPerCase
   const counts = new Map<string, number>()
   for (const cell of cells) {
-    if (typeof cell.count !== 'number') return { value: null, text: 'Có ô bị ẩn' }
+    if (typeof cell.count !== 'number') return { value: null, text: 'Có ô bị ẩn', gap: 'ẩn' }
     counts.set(cell.code, cell.count)
   }
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0)
-  if (total === 0) return { value: null, text: 'Chưa có phiếu' }
+  if (total === 0) return { value: null, text: 'Chưa có phiếu', gap: '—' }
   const good = (counts.get('IMPROVING') ?? 0) + (counts.get('STABILIZED') ?? 0)
   const value = Math.round((good * 1000) / total) / 10
   return { value, text: `${percent.format(value)}%` }
