@@ -59,6 +59,14 @@ Cập nhật lần cuối: 2026-12-15. Mỗi khi xong một giai đoạn, thêm 
 - Lấy bài của mọi hồ sơ mình là Tâm lý viên chính: đang mở, đã lưu trữ, đóng băng. Thứ tự: có SOS và chưa đọc, rồi chờ đọc, rồi đã đọc; mới nhất trước. Bài đã thu hồi không có. Tâm lý viên dự phòng nhận danh sách rỗng.
 - Giao diện: tab nằm giữa "Hồ sơ đang mở" và "Kế hoạch hỗ trợ", có bộ lọc Tất cả / Chờ đọc / Đã đọc; bấm một dòng mở trang đọc bài.
 
+**Đường xu hướng 6 tháng trên dashboard Quản lý (C2, FR-MGR-01 nhóm 1 và 4):**
+
+- Chỉ sửa frontend. Gọi `overview` kỳ Tháng cho 6 tháng gần nhất của phạm vi đang chọn; tháng là kỳ rời nhau nên không mở lỗ trừ chéo. Mỗi tháng ghi một dòng audit `DASHBOARD_VIEWED`.
+- Hai biểu đồ đường riêng, mỗi cái một trục: số nhân viên dùng trợ lý AI; tỷ lệ hồ sơ "Đang cải thiện" + "Đã ổn định" trên cả dãy tiến triển. Tháng có số bị che (hoặc dãy tiến triển có ô bị che) làm đứt đường, có chữ "ẩn" ở trục; bảng "Số liệu từng tháng" ghi đúng nhãn.
+- Rê chuột có đường dọc và tooltip; bàn phím dùng mũi tên (vai trò `slider`, đọc giá trị qua `aria-valuetext`).
+- Màu đường mới `--chart-line` (xanh lá `#2f7d4a` sáng, `#3fb873` tối): màu `--primary` quá nhạt so với ngưỡng độ bão hòa của bộ kiểm màu dataviz; màu mới đạt cả 5 kiểm ở hai chế độ.
+- Bỏ ý "không có trendline" trong ghi chú lệch ở docs/07 mục 2.4.
+
 ### 2026-12-15: Đợt 2, M4 phần 1 (nhánh `feat/m4-wave2`)
 
 **Nền móng (G1):**

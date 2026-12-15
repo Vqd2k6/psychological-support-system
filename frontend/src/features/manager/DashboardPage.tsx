@@ -30,6 +30,7 @@ import {
   type ScopeOptions,
   type SensitiveMaskedCount,
 } from './queries'
+import { TrendPanel } from './TrendCharts'
 
 function label<T extends string>(labels: Record<T, string>) {
   return (code: string) => (code in labels ? labels[code as T] : code)
@@ -192,7 +193,7 @@ function Kpis({ overview }: { overview: Overview }) {
   )
 }
 
-function Overview({ overview, onMonth }: { overview: Overview; onMonth: () => void }) {
+function Overview({ overview, filters, onMonth }: { overview: Overview; filters: Filters; onMonth: () => void }) {
   return (
     <>
       <Kpis overview={overview} />
@@ -221,6 +222,7 @@ function Overview({ overview, onMonth }: { overview: Overview; onMonth: () => vo
           </div>
         </div>
       )}
+      <TrendPanel filters={filters} />
       <Panel title="Thư giãn & Trò chơi">
         <dl className="grid grid-cols-2 gap-3">
           <div>
@@ -305,6 +307,7 @@ export function ManagerDashboardPage() {
           </p>
           <Overview
             overview={overview.data}
+            filters={filters}
             onMonth={() =>
               setParams(writeFilters({ ...filters, periodType: 'MONTH', ...rangeFor('MONTH', filters.from) }), {
                 replace: true,

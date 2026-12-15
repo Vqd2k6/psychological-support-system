@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
 
-import type { Cell, Overview, ScopeOptions } from './queries'
+import type { Cell, MaskedCount, Overview, ScopeOptions } from './queries'
 
 const DEPT = '00000000-0000-4000-8000-0000000000d1'
 const GROUP = '00000000-0000-4000-8000-0000000000e1'
@@ -209,15 +209,66 @@ describe('Dashboard ẩn danh', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('Tệp của kỳ này chỉ có số sử dụng.')
     await user.click(screen.getByRole('button', { name: 'Để sau' }))
 
+    // Đường xu hướng vẫn gọi theo từng tháng: kỳ Tháng không bị giới hạn.
+    const months = calls
+      .map((call) => new URL(call.url).searchParams)
+      .filter((query) => query.get('periodType') === 'MONTH')
+      .map((query) => query.get('from'))
+    expect(months).toEqual(['2026-07-01', '2026-08-01', '2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01'])
+
     await user.click(within(notice).getByRole('button', { name: 'Xem theo tháng' }))
     expect(await screen.findByRole('region', { name: 'Nhóm vấn đề' })).toBeInTheDocument()
-    const last = new URL(calls.filter((call) => call.url.includes('/overview')).at(-1)?.url ?? '').searchParams
-    expect(Object.fromEntries(last)).toEqual({
-      periodType: 'MONTH',
-      from: '2026-12-01',
-      to: '2026-12-31',
-      scopeType: 'COMPANY',
+    expect(screen.getByRole('combobox', { name: 'Loại kỳ' })).toHaveValue('MONTH')
+    expect(screen.getByRole('combobox', { name: 'Kỳ' })).toHaveValue('2026-12-01')
+  })
+
+  it('xu hướng 6 tháng: tháng bị che làm đứt đường, bảng ghi đúng nhãn', async () => {
+    const employees: Record<string, MaskedCount> = {
+      '2026-07-01': 10,
+      '2026-08-01': 12,
+      '2026-09-01': '<5',
+      '2026-10-01': 15,
+      '2026-11-01': 20,
+      '2026-12-01': 40,
+    }
+    mockApi({
+      'GET /me': manager,
+      'GET /manager/scopes': () => json(200, { data: scopes() }),
+      'GET /manager/dashboard/overview': (request) => {
+        const from = new URL(request.url).searchParams.get('from') ?? ''
+        const data = overview()
+        return json(200, {
+          data: {
+            ...data,
+            summary: { ...data.summary, uniqueAiEmployees: employees[from] ?? 0 },
+            progressDistributionLatestPerCase:
+              from === '2026-11-01'
+                ? [cell('NEW', '<5'), cell('IMPROVING', 'Ẩn bảo mật'), cell('STABILIZED', 6)]
+                : [cell('NEW', 10), cell('IMPROVING', 5), cell('STABILIZED', 5)],
+          },
+        })
+      },
     })
+    const { user } = renderRoute('/manager/dashboard')
+
+    const trend = await screen.findByRole('region', { name: 'Xu hướng 6 tháng' })
+    const table = await within(trend).findByRole('table', { name: 'Số liệu từng tháng' })
+    const row = (month: string) => within(table).getByRole('row', { name: new RegExp(`^${month} `) })
+    expect(row('Tháng 9/2026')).toHaveTextContent('<5')
+    expect(row('Tháng 11/2026')).toHaveTextContent('Có ô bị ẩn')
+    expect(row('Tháng 12/2026')).toHaveTextContent('40')
+    expect(row('Tháng 12/2026')).toHaveTextContent('50%')
+
+    const [people, rate] = within(trend).getAllByRole('slider')
+    // Tháng 9 bị che: hai đoạn Tháng 7–8 và Tháng 10–12, không nối qua.
+    expect(people?.querySelectorAll('[data-segment]')).toHaveLength(2)
+    // Tháng 11 có ô bị che: một đoạn Tháng 7–10, Tháng 12 chỉ còn một điểm.
+    expect(rate?.querySelectorAll('[data-segment]')).toHaveLength(1)
+    expect(people).toHaveAttribute('aria-valuetext', 'Tháng 12/2026: 40')
+
+    people?.focus()
+    await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}')
+    expect(people).toHaveAttribute('aria-valuetext', 'Tháng 9/2026: <5')
   })
 
   it('chưa được gán phạm vi nào thì báo liên hệ Quản trị', async () => {
