@@ -46,7 +46,10 @@ describe('Khung cổng: header một hàng, thanh bên trái', () => {
     expect(sidebar()).toHaveAttribute('data-collapsed', 'true')
     expect(localStorage.getItem('ww-sidebar')).toBe('collapsed')
     // Nhãn vẫn còn cho trình đọc màn hình; rê chuột hoặc Tab vào icon thì hiện tooltip tên tính năng.
-    within(sidebar()).getByRole('link', { name: 'Nhân sự' }).focus()
+    const link = within(sidebar()).getByRole('link', { name: 'Nhân sự' })
+    // Tooltip bọc link nhưng lớp của link vẫn là ô vuông 44 px (không bị gộp hỏng).
+    expect(link).toHaveClass('h-11', 'w-11')
+    link.focus()
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Nhân sự')
     await user.hover(reopen)
     await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Mở rộng thanh điều hướng'))

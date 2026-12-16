@@ -28,15 +28,17 @@ function NavIcon({ item, className }: { item: NavItem; className?: string }) {
   )
 }
 
+/**
+ * Lớp của một mục điều hướng, là chuỗi chứ không là hàm: Tooltip (Radix `asChild`) gộp className
+ * thành chuỗi nên hàm `({ isActive })` của NavLink sẽ hỏng. Mục đang mở nhận diện qua `aria-current`.
+ */
 function navClass(collapsed: boolean) {
-  return ({ isActive }: { isActive: boolean }) =>
-    cn(
-      'flex h-11 items-center gap-2.5 rounded-lg font-display font-semibold whitespace-nowrap',
-      collapsed ? 'w-11 justify-center' : 'px-3',
-      isActive
-        ? 'bg-primary text-primary-foreground shadow-[0_3px_0_0_rgb(0_0_0/0.25)]'
-        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-    )
+  return cn(
+    'flex h-11 shrink-0 items-center gap-2.5 rounded-lg font-display font-semibold whitespace-nowrap text-muted-foreground',
+    '[&:not([aria-current=page])]:hover:bg-accent [&:not([aria-current=page])]:hover:text-accent-foreground',
+    'aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:shadow-[0_3px_0_0_rgb(0_0_0/0.25)]',
+    collapsed ? 'w-11 justify-center' : 'w-full px-3',
+  )
 }
 
 /** Khi thanh bên thu gọn: rê chuột hoặc Tab vào icon thì hiện tên tính năng ở bên phải. */
@@ -95,7 +97,7 @@ function SideNav({ items, collapsed, onToggle }: { items: NavItem[]; collapsed: 
           <Hint label={label} show={collapsed}>
             <button
               type="button"
-              className={cn(navClass(collapsed)({ isActive: false }), !collapsed && 'w-full')}
+              className={navClass(collapsed)}
               aria-expanded={!collapsed}
               aria-controls="portal-sidebar"
               aria-label={label}
