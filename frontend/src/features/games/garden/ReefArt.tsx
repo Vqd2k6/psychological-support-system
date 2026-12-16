@@ -3,16 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from 'cn'
 
 import type { FlowerType } from './flowers'
-
-/** Sao biển năm cánh, bo tròn đầu cánh bằng nét viền cùng màu. */
-function starPath(cx: number, cy: number, outer: number, inner: number): string {
-  const points = Array.from({ length: 10 }, (_, index) => {
-    const radius = index % 2 === 0 ? outer : inner
-    const angle = -Math.PI / 2 + (index * Math.PI) / 5
-    return `${(cx + radius * Math.cos(angle)).toFixed(1)} ${(cy + radius * Math.sin(angle)).toFixed(1)}`
-  })
-  return `M${points.join('L')}Z`
-}
+import { starPath } from './shapes'
 
 /**
  * Hình từng loài trong khu vườn dưới biển, khung 96×92 (vẽ theo prototype Seahorses).
@@ -98,6 +89,115 @@ const ART: Record<FlowerType, ReactNode> = {
       <path d="M34 24q2-6 7-7m21 16q1-4 5-5" fill="none" stroke="#fffaf0" strokeWidth="2" strokeLinecap="round" />
     </>
   ),
+  // Rong biển xanh
+  KELP: (
+    <>
+      <g fill="none" strokeLinecap="round">
+        <path d="M38 78C30 64 44 54 36 40S40 18 32 9" stroke="#4f8d68" strokeWidth="8" />
+        <path d="M50 78c6-14-4-24 4-38s0-22 8-32" stroke="#6fae7c" strokeWidth="8" />
+        <path d="M44 78c-2-10 4-16 0-26" stroke="#3f7a5a" strokeWidth="6" />
+      </g>
+      <g fill="#a6d6a4">
+        <ellipse cx="37" cy="48" rx="3" ry="6" transform="rotate(-20 37 48)" />
+        <ellipse cx="57" cy="34" rx="3" ry="6" transform="rotate(20 57 34)" />
+        <ellipse cx="34" cy="24" rx="2.5" ry="5" transform="rotate(-25 34 24)" />
+        <ellipse cx="59" cy="58" rx="2.5" ry="5" transform="rotate(15 59 58)" />
+      </g>
+    </>
+  ),
+  // Quạt biển cam
+  SEA_FAN: (
+    <>
+      <path d="M47 77V58" stroke="#c9694b" strokeWidth="5" strokeLinecap="round" />
+      <path
+        d="M47 60C22 58 12 38 20 22 30 8 64 8 74 22c8 16-2 36-27 38Z"
+        fill="#f4a77c"
+        stroke="#dc7a52"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <g fill="none" stroke="#dc7a52" strokeWidth="2" strokeLinecap="round">
+        <path d="M47 60 24 26m23 34-8-44m8 44 8-44m-8 44 23-34" />
+        <path d="M25 44q22-9 44 0M29 30q18-8 36 0M36 19q11-4 22 0" />
+      </g>
+      <g fill="#ffe1c9">
+        <circle cx="31" cy="36" r="1.6" />
+        <circle cx="62" cy="36" r="1.6" />
+        <circle cx="47" cy="22" r="1.6" />
+      </g>
+    </>
+  ),
+  // San hô nấm
+  MUSHROOM: (
+    <>
+      <path d="M40 77q3-13 7-20 4 7 7 20Z" fill="#f3cdb6" stroke="#d99f86" strokeWidth="2" />
+      <path
+        d="M17 56c0-22 13-34 30-34s30 12 30 34c-20 8-40 8-60 0Z"
+        fill="#f3a39c"
+        stroke="#d6766f"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M27 56q4-16 12-24M47 58V30m20 26q-4-16-12-24"
+        fill="none"
+        stroke="#e48a83"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <g fill="#fde4d7">
+        <circle cx="34" cy="38" r="3" />
+        <circle cx="58" cy="35" r="2.5" />
+        <circle cx="47" cy="27" r="2" />
+      </g>
+    </>
+  ),
+  // Huệ biển: cánh như lông vũ, vẽ nét nhạt rồi nét đứt đậm lên trên.
+  SEA_LILY: (
+    <>
+      <path d="M47 77q-3-12 0-26" stroke="#c48d3a" strokeWidth="5" fill="none" strokeLinecap="round" />
+      {['#f7d98a', '#e0a43a'].map((color, layer) => (
+        <path
+          key={color}
+          d="M47 50Q22 46 18 26q-2-8 6-8M47 50Q34 34 39 15q2-6 8-4M47 50Q60 34 55 15q-2-6-8-4M47 50Q72 46 76 26q2-8-6-8"
+          fill="none"
+          stroke={color}
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeDasharray={layer ? '1.5 3.5' : undefined}
+        />
+      ))}
+      <circle cx="47" cy="50" r="6" fill="#e9b04c" />
+    </>
+  ),
+  // Sò ngọc trai
+  PEARL: (
+    <>
+      <path
+        d="M17 64q30 16 60 0-6-10-30-10t-30 10Z"
+        fill="#c9b5d9"
+        stroke="#9b82b3"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M19 58c-4-24 10-36 28-38 18 2 32 14 28 38-18-8-38-8-56 0Z"
+        fill="#e0d0ea"
+        stroke="#9b82b3"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M47 22v30M35 25l4 27M59 25l-4 27M25 36l9 18M69 36l-9 18"
+        fill="none"
+        stroke="#b9a2cf"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <circle cx="47" cy="60" r="8" fill="#fffaf0" stroke="#d8cbe2" strokeWidth="1.5" />
+      <circle cx="44" cy="57" r="2.4" fill="#fff" />
+    </>
+  ),
 }
 
 /** Một loài hoa biển trên ụ cát nhỏ. Chỉ để trang trí. */
@@ -120,75 +220,5 @@ export function ReefFlower({
       <ellipse cx="47" cy="78" rx="27" ry="7" fill="#d6b885" />
       {ART[type]}
     </svg>
-  )
-}
-
-/** Vị trí (phần trăm) của hoa trên rạn. */
-const PLOTS: { type: FlowerType; x: number; y: number }[] = [
-  { type: 'TULIP', x: 12, y: 66 },
-  { type: 'CHERRY', x: 31, y: 50 },
-  { type: 'DAISY', x: 50, y: 72 },
-  { type: 'LAVENDER', x: 68, y: 56 },
-  { type: 'SUNFLOWER', x: 87, y: 68 },
-]
-
-/** Cảnh rạn san hô dưới nước của Khu vườn bí mật (vẽ theo prototype Seahorses). */
-export function ReefScene({ children }: { children?: ReactNode }) {
-  return (
-    <div className="relative isolate h-52 overflow-hidden rounded-paper border border-[#81aab4] bg-[#c8e9eb] shadow-paper sm:h-72">
-      <svg
-        viewBox="0 0 840 330"
-        preserveAspectRatio="none"
-        aria-hidden
-        className="absolute inset-0 size-full dark:brightness-[.62] dark:saturate-[.8]"
-      >
-        <path fill="#bee3e8" d="M0 0h840v330H0Z" />
-        <path
-          fill="#d9f0ed"
-          d="m100 0 56 0 124 201-66 13Zm200 0h68l135 187-59 28Zm250 0h43l105 158-43 21Z"
-          opacity=".53"
-        />
-        <path fill="#8fbecb" d="M0 186q86-70 185-34t232 6 219 8 204-14v178H0Z" />
-        <path fill="#649aa9" d="M0 221q112-60 229-33t243 5 200 4 168-16v149H0Z" />
-        <path fill="#c9ceaa" d="M0 249q116-35 232-15t258-9 350 14v91H0Z" />
-        <path fill="#e8c893" d="M0 276q173-50 325-10t340-10q74-17 175 2v72H0Z" />
-        <path fill="#f6e2b2" d="M0 299q142-32 333-9t326-6q95-21 181 3v43H0Z" />
-        <g fill="none" strokeLinecap="round">
-          <path
-            d="M47 270q18-50 3-102m3 61q28-28 24-62m-24 82q-26-40-23-65M793 269q-14-46 5-94m-8 66q-23-28-21-53m24 53q25-32 26-59"
-            stroke="#729e87"
-            strokeWidth="10"
-          />
-          <path
-            d="M120 287q-9-23-1-48m0 24q-20-6-26-22m25 32q18-8 24-24M702 287q8-26 3-48m-2 29q-19-9-24-21m25 11q18-8 19-22"
-            stroke="#df968a"
-            strokeWidth="7"
-          />
-        </g>
-        <g fill="#f4d8a4">
-          <ellipse cx="185" cy="287" rx="9" ry="5" />
-          <ellipse cx="757" cy="288" rx="14" ry="6" />
-          <ellipse cx="569" cy="303" rx="10" ry="4" />
-        </g>
-        <g fill="#ebf9f3" fillOpacity=".78" stroke="#79adba">
-          <circle cx="90" cy="104" r="8" />
-          <circle cx="107" cy="77" r="5" />
-          <circle cx="431" cy="72" r="8" />
-          <circle cx="444" cy="49" r="4" />
-          <circle cx="722" cy="83" r="7" />
-          <circle cx="740" cy="59" r="4" />
-        </g>
-      </svg>
-      {PLOTS.map((plot, index) => (
-        <ReefFlower
-          key={plot.type}
-          type={plot.type}
-          className="absolute w-[clamp(3.25rem,11%,5.5rem)] -translate-x-1/2 -translate-y-1/2 origin-[50%_86%] animate-sway motion-reduce:animate-none"
-          // Độ trễ âm để các bông không đung đưa cùng nhịp ngay khi mở trang.
-          style={{ left: `${plot.x}%`, top: `${plot.y}%`, animationDelay: `-${index * 0.6}s` }}
-        />
-      ))}
-      {children}
-    </div>
   )
 }

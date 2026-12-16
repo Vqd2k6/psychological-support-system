@@ -41,7 +41,7 @@ Giá trị mặc định và giới hạn của từng tham số nằm ở `back
 | `dear_little_me_image_ttl_seconds` | `900` | TTL tối đa 15 phút |
 | `secret_garden_daily_flower_limit` | `3` | `D21` |
 | `secret_garden_daily_reply_limit` | `10` | `D21` |
-| `secret_garden_auto_hide_reports` | `3` | `D12` |
+| `secret_garden_daily_pick_limit` | `3` | `D51` |
 | `secret_garden_abuse_same_author_24h` | `3` | `D24` |
 | `secret_garden_abuse_total_1h` | `5` | `D24` |
 | `secret_garden_abuse_lock_days` | `7` | `D15`, `D24` |

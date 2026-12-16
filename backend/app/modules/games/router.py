@@ -28,6 +28,8 @@ from app.modules.games.schemas import (
     InboxQuery,
     InboxReply,
     MyFlower,
+    MyPick,
+    Reef,
     RelaxCertificateRequest,
     ReplyCreate,
     ReportCreate,
@@ -211,18 +213,38 @@ async def plant_flower(
 
 
 @router.get(
-    f"{GARDEN}/flowers/random",
+    f"{GARDEN}/reef",
     tags=["Games"],
-    operation_id="getGamesSecretGardenFlowersRandom",
-    responses=error_responses(401, 403, 422),
+    operation_id="getGamesSecretGardenReef",
+    responses=error_responses(401, 403),
+)
+async def garden_reef(actor: Employee, db: DbSession, games: Games) -> Envelope[Reef]:
+    return Envelope(data=await games.garden.reef(db, actor.user_id))
+
+
+@router.post(
+    f"{GARDEN}/flowers/{{id}}/pick",
+    tags=["Games"],
+    operation_id="postGamesSecretGardenFlowersByIdPick",
+    responses=error_responses(401, 403, 404, 422, 429),
 )
 async def pick_flower(
-    actor: Employee,
-    db: DbSession,
-    games: Games,
-    after: Annotated[UUID | None, Query(description="Id bông vừa xem")] = None,
+    actor: Employee, db: DbSession, games: Games, id: UUID
 ) -> Envelope[GardenFlower]:
-    return Envelope(data=await games.garden.pick(db, actor.user_id, after))
+    return Envelope(data=await games.garden.pick(db, actor.user_id, id))
+
+
+@router.get(
+    f"{GARDEN}/my-picks",
+    tags=["Games"],
+    operation_id="getGamesSecretGardenMyPicks",
+    responses=error_responses(401, 403, 422),
+)
+async def my_picks(
+    actor: Employee, db: DbSession, games: Games, query: Annotated[PageQuery, Query()]
+) -> PageEnvelope[MyPick]:
+    page = await games.garden.my_picks(db, actor.user_id, query)
+    return page_envelope(page.items, page.total, query)
 
 
 @router.get(

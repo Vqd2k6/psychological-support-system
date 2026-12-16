@@ -265,9 +265,9 @@ sequenceDiagram
    - **Dính Nhóm 1 (Tự hại):** Chặn lưu vào vườn, hiện popup dịu dàng *"Có vẻ bạn đang trải qua khoảng thời gian khó khăn. Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!"* kèm nút mở màn hình **Hỗ trợ ngay (SOS)**. **Không định danh và không gửi cảnh báo từ trò chơi.**
    - **Dính Nhóm 2–5 hoặc Regex liên hệ:** Chặn lưu, hiện nhắc nhở nhẹ *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"*.
    - **Hợp lệ:** Lưu bông hoa/lời đáp vào CSDL dưới dạng ẩn danh (chỉ lưu `author_user_id` ở backend để quản lý *Lịch sử hoa đã trồng*, *Hộp thư lời đáp* và chặn báo cáo trùng; **không bao giờ trả danh tính ra API hiển thị; không vai trò nào có chức năng tra ngược tác giả** — D9).
-2. Khi một nhân viên khác hái hoa và thấy nội dung không phù hợp (lách luật từ cấm), nhân viên có thể bấm **"Báo cáo (Report)"**:
+2. Mỗi bông hoa chỉ **một** nhân viên khác hái và đọc (bông đã hái rời rạn với mọi người — D51); lời đáp chỉ tác giả bông hoa đọc. Khi người đọc thấy nội dung không phù hợp (lách luật từ cấm), họ có thể bấm **"Báo cáo (Report)"**:
    - Hệ thống kiểm tra nhân viên này chưa từng báo cáo mục này trước đó (giới hạn **1 lượt báo cáo/nhân viên/mục**).
-   - Tăng bộ đếm `report_count`. Ngay khi `report_count >= 3` (từ 3 nhân viên khác nhau), hệ thống **tự động ẩn vĩnh viễn** bông hoa/lời đáp khỏi khu vườn chung (không cần hàng đợi duyệt thủ công, không có khiếu nại — D12 rủi ro đã chấp nhận). **Tác giả vẫn thấy bài của mình ở trạng thái "Đã bị ẩn"** trong *Lịch sử hoa đã trồng* (không nêu ai báo cáo).
+   - Tăng bộ đếm `report_count`. Vì chỉ một người đọc được, **một báo cáo là đủ**: hệ thống **tự động ẩn vĩnh viễn** bông hoa/lời đáp khỏi khu vườn chung (D48, D51) (không cần hàng đợi duyệt thủ công, không có khiếu nại — D12 rủi ro đã chấp nhận). **Tác giả vẫn thấy bài của mình ở trạng thái "Đã bị ẩn"** trong *Lịch sử hoa đã trồng* (không nêu ai báo cáo).
 3. **Chống lạm dụng báo cáo (D15, D24):** Nếu một tài khoản chạm một trong hai ngưỡng mặc định (cấu hình được): **(a) gửi $\ge 3$ lượt báo cáo nhắm vào các mục của cùng một tác giả trong 24 giờ**, HOẶC **(b) gửi tổng $\ge 5$ lượt báo cáo bất kỳ trong 1 giờ**, hệ thống **tự động tạm khóa quyền Báo cáo của tài khoản đó 7 ngày** (cấu hình được), hiển thị *"Tính năng báo cáo tạm thời không khả dụng"*; các báo cáo hợp lệ trước khi khóa vẫn được tính; **không** gửi cờ cho bất kỳ vai trò nào, không tiết lộ tác giả bài.
 
 ```mermaid
@@ -277,7 +277,7 @@ flowchart TD
     Mod -->|"Dính Nhóm 2-5 / Liên hệ"| Pop2["Chặn đăng + Nhắc nhở nhẹ điều chỉnh nội dung"]
     Mod -->|"Hợp lệ"| Save["Lưu DB ẩn danh -> Xuất hiện trong Khu vườn chung"]
 
-    Save --> Pick["Nhân viên khác hái hoa & đọc lời nhắn"]
+    Save --> Pick["Một nhân viên khác chọn bông trên rạn, hái & đọc lời nhắn (bông rời rạn với mọi người)"]
     Pick --> Act{"Hành động tương tác"}
     Act -->|"Thả tim / Viết lời đáp"| Interact["Cập nhật lượt tim / Lưu lời đáp vào Hộp thư tác giả"]
     Act -->|"Bấm Báo cáo (Report)"| Lock{"Quyền Báo cáo đang bị tạm khóa?"}
@@ -285,11 +285,9 @@ flowchart TD
     Lock -->|"Không"| Dup{"NV này đã báo cáo mục này chưa?"}
     Dup -->|"Rồi"| Ignore["Thông báo đã ghi nhận báo cáo trước đó"]
     Dup -->|"Chưa"| Inc["Ghi nhận báo cáo & tăng report_count (+1)"]
-    Inc --> Check3{"report_count >= 3?"}
-    Check3 -->|"Có"| Hide["Tự động ẨN VĨNH VIỄN khỏi Khu vườn chung (tác giả vẫn thấy bài bị ẩn)"]
+    Inc --> Hide["Tự động ẨN VĨNH VIỄN khỏi Khu vườn chung (tác giả vẫn thấy bài bị ẩn)"]
     Inc --> Abuse{"Mẫu báo cáo bất thường?"}
     Abuse -->|"Có"| AutoLock["Tự khóa quyền Báo cáo 7 ngày (không báo vai trò nào)"]
-    Check3 -->|"Chưa"| Keep["Giữ hiển thị tạm thời (ẩn riêng với người vừa báo cáo)"]
 ```
 
 ---

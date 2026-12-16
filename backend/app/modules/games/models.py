@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, SmallInteger, String, Text, UniqueConstraint, func
+from sqlalchemy import REAL, ForeignKey, SmallInteger, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -46,6 +46,12 @@ class GardenFlower(Base):
     report_count: Mapped[int] = mapped_column(server_default="0", default=0)
     status: Mapped[str] = mapped_column(String(25), server_default="VISIBLE", default="VISIBLE")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Vị trí trên rạn, theo phần của cả dải rạn (ngang) và của lớp đáy cát (dọc), 0..1 (D51).
+    pos_x: Mapped[float] = mapped_column(REAL)
+    pos_y: Mapped[float] = mapped_column(REAL)
+    # Người đã hái: chỉ dùng để lọc như `author_id`, không bao giờ trả ra (D51).
+    picked_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    picked_at: Mapped[datetime | None]
 
 
 class GardenReply(Base):

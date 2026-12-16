@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api/client'
 import { errorMessage, unwrap } from '@/lib/api/errors'
 import { formatDateTime } from '@/lib/format'
+import { cn } from 'cn'
 
 import { HIDDEN_LABEL, type MyFlower } from './flowers'
 import { gardenKeys, myFlowersQuery, PAGE_SIZE } from './queries'
@@ -66,7 +67,19 @@ export function HistoryView() {
               <li key={flower.id} className="grid gap-2 rounded-lg border p-3">
                 <div className="flex items-start gap-3">
                   <ReefFlower type={flower.flowerType} className="w-12 shrink-0" />
-                  <p className="whitespace-pre-line">{flower.content}</p>
+                  <div className="grid gap-1">
+                    <p className="whitespace-pre-line">{flower.content}</p>
+                    {flower.status === 'VISIBLE' ? (
+                      <span
+                        className={cn(
+                          'w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                          flower.picked ? 'bg-secondary text-secondary-foreground' : 'bg-sky text-sky-foreground',
+                        )}
+                      >
+                        {flower.picked ? 'Đã có đồng nghiệp hái' : 'Đang nở trên rạn'}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
                 {flower.status === 'AUTO_HIDDEN' ? (
                   <p className="rounded-md bg-muted px-3 py-2 text-sm font-medium">{HIDDEN_LABEL}</p>

@@ -587,16 +587,30 @@ CREATE TABLE ai_generation_quotas (
 CREATE TABLE secret_garden_flowers (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     author_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    flower_type  VARCHAR(20) NOT NULL CHECK (flower_type IN ('DAISY', 'TULIP', 'SUNFLOWER', 'LAVENDER', 'CHERRY')),
+    flower_type  VARCHAR(20) NOT NULL CHECK (flower_type IN ('DAISY', 'TULIP', 'SUNFLOWER', 'LAVENDER', 'CHERRY',
+                                                         'KELP', 'SEA_FAN', 'MUSHROOM', 'SEA_LILY', 'PEARL')),
     content      VARCHAR(280) NOT NULL,
+    -- Vị trí trên rạn (D51): x theo cả dải 4 khu, y theo lớp đáy cát.
+    pos_x        REAL NOT NULL,
+    pos_y        REAL NOT NULL,
+    -- Người hái (D51): mỗi bông một người đọc; không API nào trả cột này.
+    picked_by    UUID REFERENCES users(id) ON DELETE SET NULL,
+    picked_at    TIMESTAMPTZ,
     heart_count  INTEGER NOT NULL DEFAULT 0,
     report_count INTEGER NOT NULL DEFAULT 0,
     status       VARCHAR(25) NOT NULL DEFAULT 'VISIBLE'
                  CHECK (status IN ('VISIBLE', 'AUTO_HIDDEN', 'DELETED_BY_AUTHOR')),
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_flower_position CHECK (pos_x BETWEEN 0 AND 1 AND pos_y BETWEEN 0 AND 1),
+    CONSTRAINT chk_flower_picked CHECK (picked_by IS NULL OR picked_at IS NOT NULL)
 );
 
 CREATE INDEX idx_flowers_visible ON secret_garden_flowers (status, created_at);
+-- Đếm lượt hái trong ngày và Giỏ hoa đã hái.
+CREATE INDEX idx_flowers_picked_by ON secret_garden_flowers (picked_by, picked_at);
+-- Bông còn trên rạn.
+CREATE INDEX idx_flowers_on_reef ON secret_garden_flowers (created_at)
+    WHERE status = 'VISIBLE' AND picked_at IS NULL;
 
 CREATE TABLE secret_garden_replies (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -63,7 +63,7 @@ flowchart TD
 | `SCR-EMP-06` | `/employee/games/dear-little-me` | Album giấy màu cát viền sóng biển, 2 khung ảnh Polaroid + lời nhắn viết tay ($\le 600$ ký tự); phần *Hoàn thiện* hiện khi có ít nhất 1 ảnh, gồm **"Trang trí"** (cửa sổ hiện đúng bưu thiếp, kéo sticker giấy cắt từ khay vào thiệp hoặc bấm để thêm, tối đa 12, phím mũi tên để dời, × / *Delete* để gỡ, chọn màu băng keo, **"Trang trí mẫu"** / **"Bỏ hết trang trí"**) và **"Xem trước bưu thiếp"**; **Modal đồng thuận riêng trước lần đầu dùng AI** (D7); hiển thị số lượt AI còn lại (`x/3`), thanh tiến trình sinh ảnh, fallback *"Tải ảnh ngày bé thủ công"*, nút **"Tải bưu thiếp PNG"** & **"Làm lại"**. | Nếu từ chối đồng thuận AI: không gọi bất kỳ API AI nào, chuyển thẳng chế độ tự tải 2 ảnh; hiện nhãn *"Ảnh tự động xóa trên máy chủ sau tối đa 15 phút"*. Máy chủ chưa bật tạo ảnh (`aiEnabled=false`) thì không có nút AI, chỉ còn tự tải 2 ảnh. **Giai đoạn thử** dùng khóa API AI Studio (gói miễn phí) như chat: bản build có `VITE_FREE_AI_NOTICE` thêm cảnh báo trong modal đồng thuận rằng Google có thể lưu và xem ảnh, chỉ dùng ảnh khuôn mặt tổng hợp. |
 | `SCR-EMP-07` | `/employee/games/blend-your-mood` | 6 thẻ trái cây + ô nhập cảm xúc ($\le 50$ ký tự) + cối giấy tương tác trên nền cát biển + đồng hồ 60s + nút START / Dầm tiếp -> thành phẩm ly sinh tố. | Nút START `disabled` khi chưa chọn trái cây; hỗ trợ click/touch/phím Space. |
 | `SCR-EMP-08` | `/employee/games/fortune` | 4 màn hình nối tiếp (Mở đầu -> Nhập tên, ngày sinh tự tính Cung hoàng đạo & Con giáp, tâm trạng, nỗi lo -> Lắc ống xăm 3 lần nút bấm / cảm biến `DeviceMotion` -> Thẻ quẻ giấy kết quả + Tải PNG / Gieo lại); Thầy Mèo ngồi dưới mái chùa màu biển. | Xin quyền cảm biến trên iOS Safari; fallback mượt sang nút *"Lắc!"* nếu không có cảm biến. |
-| `SCR-EMP-09` | `/employee/games/secret-garden` | Rạn san hô dưới nước vẽ SVG, bộ đếm hoa nở real-time, icon *Hộp thư lời đáp* & *Lịch sử hoa đã trồng* (có nút *"Xóa bông hoa"* & nhãn *"Bài này đã bị ẩn khỏi khu vườn chung"*), 2 nút *Trồng bông hoa* (5 loài hoa biển, $\le 280$ ký tự, hiện lượt còn lại `x/3`) và *Hái bông hoa* (Thả tim, Gửi lời đáp tối đa 1 lần/hoa & 10 lần/ngày, Hái bông khác, Báo cáo). | Bộ lọc 5 nhóm + Regex liên hệ; dính Nhóm 1 hiện popup dịu dàng + SOS (ẩn danh); bị khóa báo cáo 7 ngày hiện *"Tính năng báo cáo tạm thời không khả dụng"*. |
+| `SCR-EMP-09` | `/employee/games/secret-garden` | Rạn san hô SVG gồm 4 khu cuộn ngang (*Rạn san hô*, *Rừng rong biển*, *Bãi cát vàng*, *Hang đá ngầm*; nút *Khu trước/Khu tiếp theo*, chấm chỉ khu) với cá, cua, tôm, sứa, cá ngựa và bong bóng chuyển động; bộ đếm hoa nở; mỗi bông nằm đúng vị trí đã trồng. *Trồng bông hoa*: khay 10 loài hoa biển, kéo thả vào rạn (hoặc bấm để đặt vào chỗ trống), hộp thoại lời nhắn $\le 280$ ký tự, lượt còn lại `x/3`; loài mang sang từ *Khu vườn nhỏ* đứng đầu khay. *Hái bông hoa*: bông hái được phát sáng, chạm một bông -> hỏi lại -> thẻ lời nhắn (Thả tim, Gửi lời đáp tối đa 1 lần/hoa & 10 lần/ngày, Báo cáo), bông rời rạn với mọi người, tối đa 3 bông/ngày (D51). Nút phụ *Giỏ hoa đã hái*, *Hộp thư lời đáp*, *Lịch sử hoa đã trồng* (nút *"Xóa bông hoa"*, nhãn *"Đang nở trên rạn"* / *"Đã có đồng nghiệp hái"* / *"Bài này đã bị ẩn khỏi khu vườn chung"*). | Bộ lọc 5 nhóm + Regex liên hệ; dính Nhóm 1 hiện popup dịu dàng + SOS (ẩn danh); bị khóa báo cáo 7 ngày hiện *"Tính năng báo cáo tạm thời không khả dụng"*. |
 | `SCR-EMP-10` | `/employee/games/energy-map` | Khung ngang 16:9 (dọc trên Mobile): bản đồ vòng nước (bãi cát ở giữa ra biển sâu) + avatar chibi + tối đa 12 bong bóng bấm sửa/xóa; bảng điều khiển thêm bong bóng ($\le 24$ ký tự, 6 màu), modal *Gợi ý ngẫu nhiên*, nút *Lưu bản đồ PNG* & *Làm lại*. | Khóa nút `+ Thổi bong bóng` khi đủ 12 bong bóng. |
 | `SCR-EMP-11` | `/employee/games/mini-garden` | Mầm san hô trong hũ thủy tinh, 4 giai đoạn (Mầm -> Nhú nhánh -> Lớn lên -> Nở) + nút *Thả bong bóng dinh dưỡng* / *Gieo một mầm mới*. | Tối giản, phản hồi tức thì client-side. |
 | `SCR-EMP-12` | `/employee/settings` (mở từ nút tài khoản, nhãn *Thông tin cá nhân*) | Hồ sơ chỉ đọc (Họ tên, Email công việc, Phòng ban); **Tâm lý viên chính** & **Tâm lý viên dự phòng** (kèm chú thích quyền TLV dự phòng, không có nút đổi); công tắc **Giảm chuyển động**; cập nhật **Số điện thoại liên hệ** & **Email liên hệ riêng (tùy chọn)** (ghi chú chỉ hiển thị cho Tâm lý viên khi cần liên lạc khẩn/ca nặng); Đổi mật khẩu; Xem lại Điều khoản bảo mật đã đồng thuận. | Validate định dạng SĐT Việt Nam/quốc tế; đổi MK hủy phiên thiết bị khác. |
@@ -244,15 +244,17 @@ Giao diện theo prototype tranh giấy cắt dưới biển của khách hàng.
 | `POST` | `/api/v1/games/dear-little-me/images` | `EMPLOYEE` | Upload ảnh (`multipart/form-data`, $\le 10$MB, `Idempotency-Key`) -> đồng thuận -> định dạng -> giữ một lượt -> `ImageGenerationProvider` (không kèm PII) -> URL ký **TTL $\le 15$ phút**. **Lỗi kỹ thuật, quá hạn, ảnh bị từ chối hoặc người dùng đóng trang trong lúc chờ không trừ lượt (D21).** Tính năng tắt -> `503 ERR-GAME-003`. Ảnh gốc chỉ xử lý trong RAM; ảnh kết quả (PNG, cạnh dài $\le 1024$ px) mã hóa trong Redis. |
 | `GET/DELETE` | `/api/v1/games/dear-little-me/images/:id` | `EMPLOYEE` | Tải ảnh bằng URL đã ký (mọi trường hợp không hợp lệ -> `404`) / xóa ngay khi đã tải xuống hoặc hủy. |
 | `GET` | `/api/v1/games/fortune/quotes` | `EMPLOYEE` | Mọi câu đang bật theo 4 nhóm, không phân trang. |
-| `GET` | `/api/v1/games/secret-garden/stats` | `EMPLOYEE` | `bloomingCount`, `flowersLeftToday`, `repliesLeftToday`, `canReport`. Giao diện gọi lại mỗi 30 giây. |
-| `POST` | `/api/v1/games/secret-garden/flowers` | `EMPLOYEE` | Trồng hoa (`Idempotency-Key`): bộ lọc 5 nhóm + Regex liên hệ trước, rồi hạn mức 3 hoa/ngày. Bài bị chặn không tốn lượt. |
-| `GET` | `/api/v1/games/secret-garden/flowers/random` | `EMPLOYEE` | Một hoa `VISIBLE` của người khác còn làm việc, chưa bị mình báo cáo (`?after` để tránh lặp); hết thì trả hoa mầm. **Không trường nào cho biết tác giả.** |
-| `GET` | `/api/v1/games/secret-garden/my-flowers` | `EMPLOYEE` | Hoa của mình (gồm `AUTO_HIDDEN`, không gồm đã tự xóa). |
+| `GET` | `/api/v1/games/secret-garden/stats` | `EMPLOYEE` | `bloomingCount` (bông chưa ai hái), `flowersLeftToday`, `picksLeftToday`, `repliesLeftToday`, `canReport`. Giao diện gọi lại mỗi 30 giây. |
+| `POST` | `/api/v1/games/secret-garden/flowers` | `EMPLOYEE` | Trồng hoa (`Idempotency-Key`; `flowerType`, `content`, vị trí `x`, `y` trong 0..1): bộ lọc 5 nhóm + Regex liên hệ trước, rồi hạn mức 3 hoa/ngày. Bài bị chặn không tốn lượt. |
+| `GET` | `/api/v1/games/secret-garden/reef` | `EMPLOYEE` | Rạn hoa (D51): tối đa 60 bông hái được (`VISIBLE`, chưa ai hái, của người khác còn làm việc, chưa bị mình báo cáo; cũ trước) và 20 bông còn nở của mình (`mine`). Mỗi bông chỉ có `id`, `flowerType`, `x`, `y`, `mine`, `isSeed`, **không có lời nhắn hay tác giả**. Không còn bông hái được thì có 3 hoa mầm. |
+| `POST` | `/api/v1/games/secret-garden/flowers/:id/pick` | `EMPLOYEE` | Hái bông (D51, đổi trạng thái nên không cần `Idempotency-Key`): bông rời rạn với mọi người, trả lời nhắn. 3 bông/ngày (`ERR-GAME-004`, `detail.code` là `DAILY_PICK_LIMIT`). Hái lại bông của mình đã hái trả `200`, không tốn lượt; hoa mầm không tốn lượt. Người khác hái trước, bông của mình hoặc đã bị ẩn -> `404`. **Không trường nào cho biết tác giả hay người hái.** |
+| `GET` | `/api/v1/games/secret-garden/my-picks` | `EMPLOYEE` | Giỏ hoa đã hái, mới nhất trước, phân trang (bông bị ẩn hoặc tác giả đã nghỉ thì không còn). |
+| `GET` | `/api/v1/games/secret-garden/my-flowers` | `EMPLOYEE` | Hoa của mình (gồm `AUTO_HIDDEN`, không gồm đã tự xóa), kèm `picked` cho biết đã có người hái chưa (không nói ai). |
 | `GET` | `/api/v1/games/secret-garden/my-inbox` | `EMPLOYEE` | Lời đáp, `?box=RECEIVED|SENT`, phân trang. |
 | `DELETE` | `/api/v1/games/secret-garden/flowers/:id` | `EMPLOYEE` | Tác giả tự xóa hoa (`DELETED_BY_AUTHOR`, D21). Không phải của mình -> `404`. |
-| `PUT/DELETE` | `/api/v1/games/secret-garden/flowers/:id/heart` | `EMPLOYEE` | Thả tim / bỏ tim (tối đa 1 tim/người/hoa); gọi lại không đảo ngược kết quả. |
-| `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Lời đáp ẩn danh (`Idempotency-Key`; 1 lần/người/hoa, 10 lời/ngày, cùng bộ lọc; D21). |
-| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục; hoa đủ 3 người thì `AUTO_HIDDEN`, lời đáp ẩn ngay ở báo cáo đầu tiên của người nhận (D48). |
+| `PUT/DELETE` | `/api/v1/games/secret-garden/flowers/:id/heart` | `EMPLOYEE` | Thả tim / bỏ tim bông mình đã hái (tối đa 1 tim/người/hoa); gọi lại không đảo ngược kết quả. |
+| `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Lời đáp ẩn danh cho bông mình đã hái (`Idempotency-Key`; 1 lần/người/hoa, 10 lời/ngày, cùng bộ lọc; D21, D51). |
+| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục; bông hoa ẩn ngay ở báo cáo của người hái (D51), lời đáp ẩn ngay ở báo cáo đầu tiên của người nhận (D48). |
 | `POST` | `/api/v1/games/plays` | `EMPLOYEE` | Ghi một lượt chơi cho thống kê ẩn danh (mỗi trò mỗi ngày một lượt), trả `204`. |
 
 ---
@@ -363,7 +365,7 @@ Với phiên chat, `messages` và `aiSignalSummary` có dữ liệu còn `openAn
 }
 ```
 
-#### 5. Hái một bông hoa (`GET /api/v1/games/secret-garden/flowers/random`)
+#### 5. Hái một bông hoa (`POST /api/v1/games/secret-garden/flowers/:id/pick`)
 ```json
 {
   "data": {
@@ -378,7 +380,17 @@ Với phiên chat, `messages` và `aiSignalSummary` có dữ liệu còn `openAn
   }
 }
 ```
-Không có tác giả, phòng ban hay thời điểm trồng.
+Không có tác giả, người hái, phòng ban hay thời điểm trồng. Rạn (`GET …/reef`) chỉ trả vị trí, chưa có lời nhắn:
+```json
+{
+  "data": {
+    "flowers": [
+      { "id": "6f1b6a3e-2c4d-4f6a-9b1e-0d7a5c2e8f10", "flowerType": "TULIP", "x": 0.41, "y": 0.62, "mine": false, "isSeed": false },
+      { "id": "0c9e2f4a-7b1d-4e3a-8f6c-5d2b1a0e9c87", "flowerType": "KELP", "x": 0.18, "y": 0.3, "mine": true, "isSeed": false }
+    ]
+  }
+}
+```
 
 #### 6. Hạn mức *Dear Little Me* (`GET /api/v1/games/dear-little-me/quota`)
 ```json
@@ -439,7 +451,7 @@ Không có tác giả, phòng ban hay thời điểm trồng.
 | `ERR-GAME-001` | `403` | Gọi AI *Dear Little Me* khi chưa bấm đồng thuận riêng (D7) | *"Vui lòng xác nhận đồng thuận xử lý ảnh trước khi dùng tính năng AI, hoặc chọn tự tải 2 ảnh thủ công."* |
 | `ERR-GAME-002` | `429` | Hết hạn mức 3 lượt tạo ảnh AI/ngày (*Dear Little Me*) | *"Bạn đã dùng hết 3 lượt tạo ảnh AI hôm nay. Bạn vẫn có thể tự tải ảnh ngày bé thủ công hoặc quay lại vào ngày mai."* |
 | `ERR-GAME-003` | `503` | Lỗi kỹ thuật/timeout từ nhà cung cấp AI tạo ảnh (đã hoàn quota, D21) | *"Dịch vụ tạo ảnh tạm thời bận. Lượt sử dụng của bạn không bị trừ; bạn có thể thử lại hoặc tự tải 2 ảnh thủ công."* |
-| `ERR-GAME-004` | `429` | Vượt hạn mức *Khu vườn bí mật*: `detail.code` là `DAILY_LIMIT` (3 hoa/ngày, 10 lời đáp/ngày) hoặc `ALREADY_REPLIED` | *"Bạn đã đạt giới hạn chia sẻ hôm nay (hoặc đã gửi lời đáp cho bông hoa này). Hẹn gặp lại bạn vào ngày mai nhé!"* |
+| `ERR-GAME-004` | `429` | Vượt hạn mức *Khu vườn bí mật*: `detail.code` là `DAILY_LIMIT` (3 hoa/ngày, 10 lời đáp/ngày), `DAILY_PICK_LIMIT` (hái 3 bông/ngày, D51) hoặc `ALREADY_REPLIED` | *"Bạn đã đạt giới hạn chia sẻ hôm nay (hoặc đã gửi lời đáp cho bông hoa này). Hẹn gặp lại bạn vào ngày mai nhé!"* |
 | `ERR-GAME-005` | `403` | Tài khoản đang bị tự động tạm khóa quyền Báo cáo 7 ngày (D15) | *"Tính năng báo cáo tạm thời không khả dụng."* |
 | `ERR-GAME-006` | `422` | Hoa/lời đáp dính từ cấm Nhóm 2–5 hoặc thông tin liên hệ | *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* |
 | `ERR-GAME-007` | `422` | Hoa/lời đáp dính Nhóm 1; giao diện mở khối SOS, không định danh | *"Có vẻ bạn đang trải qua khoảng thời gian khó khăn. Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!"* |

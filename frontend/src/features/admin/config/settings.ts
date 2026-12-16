@@ -83,12 +83,12 @@ export const SETTINGS: Record<string, Setting> = {
   ),
   secret_garden_daily_flower_limit: int('Số hoa được trồng mỗi ngày', 'Mỗi nhân viên.', 1, 50, 'bông'),
   secret_garden_daily_reply_limit: int('Số lời đáp mỗi ngày', 'Mỗi nhân viên.', 1, 100, 'lời đáp'),
-  secret_garden_auto_hide_reports: int(
-    'Số báo cáo để tự ẩn bài',
-    'Bông hoa hoặc lời đáp bị ẩn khi đủ số người khác nhau báo cáo.',
+  secret_garden_daily_pick_limit: int(
+    'Số hoa được hái mỗi ngày',
+    'Mỗi nhân viên. Bông đã hái rời khu vườn với mọi người.',
     1,
     50,
-    'báo cáo',
+    'bông',
   ),
   secret_garden_abuse_same_author_24h: int(
     'Báo cáo nhắm vào cùng một tác giả trong 24 giờ',
@@ -136,7 +136,7 @@ export const SETTING_GROUPS: { title: string; keys: string[] }[] = [
     keys: [
       'secret_garden_daily_flower_limit',
       'secret_garden_daily_reply_limit',
-      'secret_garden_auto_hide_reports',
+      'secret_garden_daily_pick_limit',
       'secret_garden_abuse_same_author_24h',
       'secret_garden_abuse_total_1h',
       'secret_garden_abuse_lock_days',

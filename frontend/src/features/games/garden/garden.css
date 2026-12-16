@@ -1,0 +1,196 @@
+/*
+ * Hoạt ảnh của Khu vườn bí mật và Khu vườn nhỏ, dùng qua animate-[garden-…] của Tailwind.
+ * Quy tắc giảm chuyển động chung (styles/index.css) cắt mọi hoạt ảnh xuống 0.01ms một lần, nên
+ * kiểu gốc của mỗi phần tử phải là một tư thế đứng yên đẹp.
+ */
+
+/* Cá bơi ngang qua cả dải rạn; `left` tính theo dải rạn. */
+@keyframes garden-swim {
+  from {
+    left: -6%;
+  }
+  to {
+    left: 104%;
+  }
+}
+
+@keyframes garden-swim-back {
+  from {
+    left: 104%;
+  }
+  to {
+    left: -6%;
+  }
+}
+
+@keyframes garden-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+/* Cua bò ngang qua lại; quãng đường đặt bằng --garden-range. */
+@keyframes garden-scuttle {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  45%,
+  55% {
+    transform: translateX(var(--garden-range, 48px));
+  }
+}
+
+@keyframes garden-hop {
+  0%,
+  60%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  70% {
+    transform: translate(5px, -14px) rotate(-12deg);
+  }
+  80% {
+    transform: translate(9px, -2px) rotate(4deg);
+  }
+  90% {
+    transform: translate(4px, -8px) rotate(-6deg);
+  }
+}
+
+@keyframes garden-drift {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-16px) scaleY(0.92);
+  }
+  70% {
+    transform: translateY(-8px) scaleY(1.04);
+  }
+}
+
+/* Bong bóng nổi lên rồi tan; độ cao đặt bằng --garden-rise. */
+@keyframes garden-rise {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(calc(-1 * var(--garden-rise, 180px))) scale(1);
+    opacity: 0;
+  }
+}
+
+/* Bông hái được: luôn có viền sáng vàng (cả khi giảm chuyển động), sáng mạnh dần theo nhịp. */
+.garden-glow {
+  filter: drop-shadow(0 0 3px rgb(255 206 84 / 0.95)) drop-shadow(0 0 8px rgb(255 250 225 / 0.7));
+  animation: garden-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes garden-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px rgb(255 206 84 / 0.95)) drop-shadow(0 0 8px rgb(255 250 225 / 0.7));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgb(255 190 50)) drop-shadow(0 0 18px rgb(255 245 200 / 0.95));
+  }
+}
+
+@keyframes garden-sprout {
+  0% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes garden-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes garden-shimmer {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+/* Vụn dinh dưỡng rơi xuống; quãng rơi đặt bằng --garden-fall. */
+@keyframes garden-fall {
+  0% {
+    transform: translateY(0) rotate(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--garden-fall, 120px)) rotate(160deg);
+    opacity: 0;
+  }
+}
+
+@keyframes garden-pop {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes garden-sparkle {
+  0%,
+  100% {
+    transform: scale(0.4) rotate(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+/* Đèn ấm của hũ sáng lên, giữ một lúc rồi tắt. */
+@keyframes garden-lamp {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

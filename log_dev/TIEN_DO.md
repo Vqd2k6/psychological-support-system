@@ -27,6 +27,15 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Khu vườn bí mật thành rạn hoa: kéo thả để trồng, tự chọn bông để hái (D51, nhánh `dev`)
+
+Theo góp ý của khách: vườn đơn điệu, trống, hái ngẫu nhiên không có ý nghĩa. Quyết định mới **D51**: mỗi bông chỉ một người đọc, hái tối đa 3 bông/ngày, vị trí hoa lưu ở server.
+
+- **Backend:** migration `0006_garden_reef` thêm `pos_x`, `pos_y` (hoa cũ rải ngẫu nhiên), `picked_by`, `picked_at`, 5 loài mới (`KELP`, `SEA_FAN`, `MUSHROOM`, `SEA_LILY`, `PEARL`), 2 chỉ mục; bỏ khóa `secret_garden_auto_hide_reports`, thêm `secret_garden_daily_pick_limit` (3). Bỏ `GET /flowers/random`, thêm `GET /reef` (60 bông hái được, cũ trước, cùng 20 bông của mình; không có lời nhắn), `POST /flowers/{id}/pick` (giành bông bằng `UPDATE … WHERE picked_at IS NULL`, hai người hái cùng lúc chỉ một người được; hái lại không tốn lượt; hoa mầm miễn phí), `GET /my-picks`. Tim, lời đáp, báo cáo chỉ cho người đã hái; một báo cáo của người hái là bông ẩn. `wipe` xóa `picked_by`. `GardenStats` thêm `picksLeftToday`, `MyFlower` thêm `picked`.
+- **Frontend:** rạn 4 khu cuộn ngang (Rạn san hô, Rừng rong biển, Bãi cát vàng, Hang đá ngầm) có nút và chấm chỉ khu, cảnh nền SVG riêng từng khu; cá, cá ngựa, sứa, cua, tôm, ốc, bong bóng chuyển động (`garden.css`, tắt khi giảm chuyển động). Khay 10 loài: kéo vào rạn (tự cuộn khi tới mép) hoặc bấm để trồng ở chỗ trống; hộp thoại lời nhắn; bông mọc lên tại chỗ. Hái: bông phát sáng, hỏi lại, bông bay lên rồi rời rạn, thẻ lời nhắn; Giỏ hoa đã hái; lịch sử ghi "Đang nở trên rạn" / "Đã có đồng nghiệp hái". Tách hook kéo thả `components/useTrayDrag.tsx` dùng chung với Dear Little Me. Nhận `state.plant` từ Khu vườn nhỏ: khay mở sẵn, loài đó đứng đầu.
+- **Tài liệu:** D51 ở 01, luồng 7 ở 02, FR-GAME-04 ở 05, SCR-EMP-09 + bảng API + mã lỗi ở 07, DDL ở 08, bảng cấu hình ở 09, `openapi.yaml`.
+- **Kiểm thử:** viết lại `test_secret_garden.py` (rạn, hái tranh nhau, 3 bông/ngày, chỉ người hái tương tác, một báo cáo là ẩn, không lộ người hái) và `Garden.test.tsx` (12 test: 4 khu, kéo thả gửi đúng `x`/`y`, chỗ trống, hái, hết lượt, bị hái trước, hoa mầm, giỏ, lịch sử, nhận loài từ Khu vườn nhỏ). Toàn bộ backend và frontend xanh; đã kéo thả và hái thật bằng Chrome headless ở 1440×816 và 390×844. Sau khi chụp: làm vầng sáng bông hái được đậm hơn (giữ cả khi giảm chuyển động), khay 5 cột ở mọi cỡ và tự cuộn vừa đủ để thấy cả rạn lẫn khay trên điện thoại.
+
 ### 2026-12-16: Trang trí bưu thiếp Dear Little Me (nhánh `dev`)
 
 Chỉ đổi frontend, API giữ nguyên. Thay ô "Trang trí băng keo, sao biển, vỏ sò" (bật/tắt bộ cố định) bằng phần trang trí thật.

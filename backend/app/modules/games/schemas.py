@@ -12,6 +12,8 @@ GroupNumber = Annotated[int, Field(ge=1, le=4)]
 QuoteText = Annotated[CleanText, Field(min_length=1, max_length=300)]
 GardenText = Annotated[CleanText, Field(min_length=1, max_length=280)]
 Count = Annotated[int, Field(ge=0)]
+# Vị trí trên rạn của Khu vườn bí mật: phần của cả dải rạn (ngang) và của lớp đáy cát (dọc).
+Fraction = Annotated[float, Field(ge=0, le=1)]
 
 
 class RelaxActivity(StrEnum):
@@ -81,6 +83,11 @@ class FlowerType(StrEnum):
     SUNFLOWER = "SUNFLOWER"
     LAVENDER = "LAVENDER"
     CHERRY = "CHERRY"
+    KELP = "KELP"
+    SEA_FAN = "SEA_FAN"
+    MUSHROOM = "MUSHROOM"
+    SEA_LILY = "SEA_LILY"
+    PEARL = "PEARL"
 
 
 class GardenPostStatus(StrEnum):
@@ -110,6 +117,8 @@ class InboxBox(StrEnum):
 class FlowerCreate(RequestModel):
     flower_type: FlowerType
     content: GardenText
+    x: Fraction
+    y: Fraction
 
 
 class ReplyCreate(RequestModel):
@@ -135,6 +144,7 @@ class _Anonymous(ResponseModel):
 class GardenStats(ResponseModel):
     blooming_count: Count
     flowers_left_today: Count
+    picks_left_today: Count
     replies_left_today: Count
     can_report: bool
 
@@ -146,6 +156,7 @@ class MyFlower(_Anonymous):
     heart_count: Count
     reply_count: Count
     status: GardenPostStatus
+    picked: bool
     created_at: UtcDatetime
 
 
@@ -158,6 +169,33 @@ class GardenFlower(_Anonymous):
     replied_by_me: bool
     is_seed: bool
     sample_reply: str | None
+
+
+class ReefItem(_Anonymous):
+    """Một bông trên rạn: chưa có lời nhắn, lời nhắn chỉ hiện khi hái."""
+
+    id: UUID
+    flower_type: FlowerType
+    x: Fraction
+    y: Fraction
+    mine: bool
+    is_seed: bool
+
+
+class Reef(_Anonymous):
+    flowers: list[ReefItem]
+
+
+class MyPick(_Anonymous):
+    """Bông hoa mình đã hái, còn trong giỏ để đọc lại và gửi lời đáp."""
+
+    id: UUID
+    flower_type: FlowerType
+    content: str
+    heart_count: Count
+    liked_by_me: bool
+    replied_by_me: bool
+    picked_at: UtcDatetime
 
 
 class InboxReply(_Anonymous):

@@ -1,11 +1,11 @@
 import { Eraser, WandSparkles, X } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 
 import { SeaIcon } from '@/components/SeaIcon'
 import { SEA_ICONS, type SeaIconName } from '@/components/seaIcons'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { capturePointer, useTrayDrag } from '@/components/useTrayDrag'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { motionReduced } from '@/lib/motion'
 import { cn } from 'cn'
@@ -29,8 +29,6 @@ import {
 
 const HELP_ID = 'dlm-sticker-help'
 const STEP = 0.02
-/** Kéo quá chừng này (px) mới tính là kéo sticker từ khay, ít hơn là bấm. */
-const DRAG_START = 6
 
 const KEY_MOVES: Record<string, [number, number]> = {
   ArrowLeft: [-STEP, 0],
@@ -42,14 +40,6 @@ const KEY_MOVES: Record<string, [number, number]> = {
 type Point = { x: number; y: number }
 
 /** Giữ con trỏ cho nút đang kéo. Con trỏ vừa nhả hoặc môi trường không hỗ trợ thì bỏ qua. */
-function capture(event: PointerEvent<HTMLElement>) {
-  try {
-    event.currentTarget.setPointerCapture(event.pointerId)
-  } catch {
-    // Không giữ được thì vẫn kéo được trong phạm vi nút.
-  }
-}
-
 /** Vị trí con trỏ theo tỷ lệ 0..1 của khung; `null` khi nằm ngoài khung. */
 function relative(target: HTMLElement | null, clientX: number, clientY: number, clampInside = false): Point | null {
   const box = target?.getBoundingClientRect()
@@ -125,7 +115,7 @@ function PlacedSticker({
         className="size-full cursor-grab touch-none rounded-full outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/60 active:cursor-grabbing"
         onPointerDown={(event) => {
           if (event.button !== 0) return
-          capture(event)
+          capturePointer(event)
         }}
         onPointerMove={drag}
         onKeyDown={keys}
@@ -213,14 +203,14 @@ function TrayItem({
   onAdd: () => void
   onDrop: (position: Point) => void
 }) {
-  const start = useRef<Point | null>(null)
-  const dragged = useRef(false)
-  const [ghost, setGhost] = useState<{ x: number; y: number; size: number } | null>(null)
-
-  const stop = () => {
-    start.current = null
-    setGhost(null)
-  }
+  const drag = useTrayDrag({
+    size: () => Math.max(40, (dropTarget.current?.getBoundingClientRect().width ?? 0) * STICKER_SCALE),
+    onDrop: (clientX, clientY) => {
+      const position = relative(dropTarget.current, clientX, clientY)
+      if (position) onDrop(position)
+    },
+    onClick: onAdd,
+  })
 
   return (
     <>
@@ -230,60 +220,17 @@ function TrayItem({
         aria-label={`Thêm sticker ${label}`}
         title={label}
         disabled={disabled}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return
-          start.current = { x: event.clientX, y: event.clientY }
-          dragged.current = false
-          capture(event)
-        }}
-        onPointerMove={(event) => {
-          if (!start.current) return
-          const distance = Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y)
-          if (!dragged.current && distance < DRAG_START) return
-          dragged.current = true
-          const width = dropTarget.current?.getBoundingClientRect().width ?? 0
-          setGhost({ x: event.clientX, y: event.clientY, size: Math.max(40, width * STICKER_SCALE) })
-        }}
-        onPointerUp={(event) => {
-          if (start.current && dragged.current) {
-            const position = relative(dropTarget.current, event.clientX, event.clientY)
-            if (position) onDrop(position)
-          }
-          stop()
-        }}
-        onPointerCancel={() => {
-          dragged.current = false
-          stop()
-        }}
-        onClick={() => {
-          // Vừa kéo xong thì không tính là bấm.
-          if (dragged.current) {
-            dragged.current = false
-            return
-          }
-          onAdd()
-        }}
+        {...drag.handlers}
       >
         <SeaIcon name={name} className="size-full" />
       </Button>
-      {ghost
-        ? createPortal(
-            <img
-              src={SEA_ICONS[name]}
-              alt=""
-              aria-hidden
-              className="pointer-events-none fixed z-[100] object-contain opacity-90 drop-shadow-[2px_4px_0_rgb(120_95_60/0.35)]"
-              style={{
-                left: ghost.x,
-                top: ghost.y,
-                width: ghost.size,
-                height: ghost.size,
-                transform: 'translate(-50%, -50%) rotate(-8deg)',
-              }}
-            />,
-            document.body,
-          )
-        : null}
+      {drag.ghost(
+        <img
+          src={SEA_ICONS[name]}
+          alt=""
+          className="size-full object-contain drop-shadow-[2px_4px_0_rgb(120_95_60/0.35)]"
+        />,
+      )}
     </>
   )
 }

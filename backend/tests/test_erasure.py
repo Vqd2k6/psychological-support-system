@@ -125,13 +125,17 @@ async def test_purge_also_removes_relax_garden_and_image_quota_data(scene: CareS
     other = await world.employee()
     colleague = await world.login_as(other)
     flower = await colleague.create(
-        "/games/secret-garden/flowers", json={"flowerType": "DAISY", "content": "Chào cả nhà."}
+        "/games/secret-garden/flowers",
+        json={"flowerType": "DAISY", "content": "Chào cả nhà.", "x": 0.2, "y": 0.4},
     )
     flower_id = flower.json()["data"]["id"]
     planted = await scene.worker.create(
-        "/games/secret-garden/flowers", json={"flowerType": "TULIP", "content": "Mình ổn."}
+        "/games/secret-garden/flowers",
+        json={"flowerType": "TULIP", "content": "Mình ổn.", "x": 0.6, "y": 0.3},
     )
     assert planted.status_code == 201, planted.text
+    picked = await scene.worker.post(f"/games/secret-garden/flowers/{flower_id}/pick")
+    assert picked.status_code == 200, picked.text
     await scene.worker.put(f"/games/secret-garden/flowers/{flower_id}/heart")
     await deactivate(await admin_client(world), scene.employee)
 
@@ -139,9 +143,13 @@ async def test_purge_also_removes_relax_garden_and_image_quota_data(scene: CareS
     await purge(world)
 
     assert await world.database.value("SELECT count(*) FROM relax_certificates") == 0
-    rows = await world.database.run("SELECT author_id, heart_count FROM secret_garden_flowers")
-    # Chỉ còn hoa của đồng nghiệp, và tim của người đã xóa không còn được đếm.
-    assert [(r["author_id"], r["heart_count"]) for r in rows] == [(other.id, 0)]
+    rows = await world.database.run(
+        "SELECT author_id, heart_count, picked_by FROM secret_garden_flowers"
+    )
+    # Chỉ còn hoa của đồng nghiệp; tim và dấu người hái của người đã xóa không còn.
+    assert [(r["author_id"], r["heart_count"], r["picked_by"]) for r in rows] == [
+        (other.id, 0, None)
+    ]
     assert await world.database.value("SELECT count(*) FROM secret_garden_hearts") == 0
     assert await world.database.value("SELECT count(*) FROM ai_generation_quotas") == 0
 

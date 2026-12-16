@@ -53,11 +53,11 @@ async def max_chat_turns(db: AsyncSession) -> int:
 
 @dataclass(frozen=True, slots=True)
 class GardenRules:
-    """Hạn mức và ngưỡng kiểm duyệt của Khu vườn bí mật (D15, D21, D24)."""
+    """Hạn mức và ngưỡng kiểm duyệt của Khu vườn bí mật (D15, D21, D24, D51)."""
 
     daily_flowers: int
     daily_replies: int
-    auto_hide_reports: int
+    daily_picks: int
     abuse_same_author_24h: int
     abuse_total_1h: int
     abuse_lock_days: int
@@ -71,7 +71,7 @@ async def garden_rules(db: AsyncSession) -> GardenRules:
     return GardenRules(
         daily_flowers=await get("daily_flower_limit"),
         daily_replies=await get("daily_reply_limit"),
-        auto_hide_reports=await get("auto_hide_reports"),
+        daily_picks=await get("daily_pick_limit"),
         abuse_same_author_24h=await get("abuse_same_author_24h"),
         abuse_total_1h=await get("abuse_total_1h"),
         abuse_lock_days=await get("abuse_lock_days"),

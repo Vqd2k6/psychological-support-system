@@ -1575,9 +1575,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Trồng một bông hoa ẩn danh
+         * Trồng một bông hoa ẩn danh tại một chỗ trên rạn
          * @description Bộ lọc từ cấm chạy trước hạn mức ngày; bài bị chặn không tốn lượt. Dính Nhóm 1 thì không lưu gì,
-         *     không cảnh báo Tâm lý viên, giao diện mở khối SOS.
+         *     không cảnh báo Tâm lý viên, giao diện mở khối SOS. `x`, `y` là chỗ người trồng thả bông trên rạn.
          */
         post: operations["postGamesSecretGardenFlowers"];
         delete?: never;
@@ -1586,7 +1586,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/games/secret-garden/flowers/random": {
+    "/games/secret-garden/reef": {
         parameters: {
             query?: never;
             header?: never;
@@ -1594,12 +1594,56 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Hái ngẫu nhiên một bông hoa
-         * @description Chỉ hoa VISIBLE của người khác còn làm việc, chưa bị mình báo cáo; tránh trả lại bông `after`.
-         *     Không còn hoa phù hợp thì trả một hoa mầm của hệ thống (`isSeed`), không thả tim, trả lời hay báo cáo được.
-         *     Không trường nào cho biết tác giả.
+         * Hoa trên rạn, chưa kèm lời nhắn
+         * @description Tối đa 60 bông người xem hái được (VISIBLE, chưa ai hái, của người khác còn làm việc, chưa bị mình
+         *     báo cáo; chờ lâu nhất trước) và tối đa 20 bông còn nở của chính mình (`mine`). Không còn bông nào để
+         *     hái thì thêm các hoa mầm của hệ thống (`isSeed`). Giao diện gọi lại mỗi 30 giây.
          */
-        get: operations["getGamesSecretGardenFlowersRandom"];
+        get: operations["getGamesSecretGardenReef"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/secret-garden/flowers/{id}/pick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hái một bông hoa trên rạn và đọc lời nhắn (D51)
+         * @description Bông được hái rời rạn với mọi người; chỉ người hái đọc, thả tim, trả lời hay báo cáo được.
+         *     Hai người cùng hái thì chỉ một người được, người kia nhận 404. Hái lại bông mình đã hái trả về
+         *     bông đó và không tốn thêm lượt (chuyển trạng thái, không dùng `Idempotency-Key`).
+         *     Hoa mầm (`isSeed`) trả lời nhắn và lời đáp mẫu, không tốn lượt. Không trường nào cho biết tác giả.
+         */
+        post: operations["postGamesSecretGardenFlowersByIdPick"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/secret-garden/my-picks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Giỏ hoa: bông mình đã hái, mới nhất trước
+         * @description Để đọc lại và gửi lời đáp sau khi đóng thẻ. Bông đã bị ẩn, tác giả đã xóa hoặc tác giả đã nghỉ việc
+         *     không còn trong giỏ.
+         */
+        get: operations["getGamesSecretGardenMyPicks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1671,7 +1715,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Thả tim; gọi lại vẫn là 1 tim */
+        /** Thả tim bông mình đã hái; gọi lại vẫn là 1 tim */
         put: operations["putGamesSecretGardenFlowersByIdHeart"];
         post?: never;
         /** Bỏ tim; gọi lại vẫn là không có tim */
@@ -1693,7 +1737,7 @@ export interface paths {
         /**
          * Gửi lời đáp ẩn danh (D21)
          * @description Một lời đáp mỗi người mỗi hoa. Cùng bộ lọc và thứ tự kiểm tra như khi trồng hoa.
-         *     Không trả lời được hoa của chính mình.
+         *     Chỉ người đã hái bông hoa trả lời được (D51); bông khác trả 404.
          */
         post: operations["postGamesSecretGardenFlowersByIdReplies"];
         delete?: never;
@@ -1713,9 +1757,10 @@ export interface paths {
         put?: never;
         /**
          * Báo cáo một bông hoa hoặc lời đáp
-         * @description Mục bị báo cáo ẩn ngay với người báo cáo. Bông hoa đủ số báo cáo cấu hình (mặc định 3 người
-         *     khác nhau) thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được,
-         *     và một báo cáo là lời đáp chuyển `AUTO_HIDDEN`; người gửi thấy nhãn bị ẩn trong hộp thư (D48).
+         * @description Bông hoa chỉ người hái đọc được nên chỉ người đó báo cáo được, và một báo cáo là bông chuyển
+         *     `AUTO_HIDDEN` (D51); tác giả thấy nhãn bị ẩn trong lịch sử. Lời đáp chỉ tác giả bông hoa thấy nên
+         *     chỉ người đó báo cáo được, và một báo cáo là lời đáp chuyển `AUTO_HIDDEN`; người gửi thấy nhãn bị
+         *     ẩn trong hộp thư (D48).
          *     Vượt ngưỡng lạm dụng (D24) thì báo cáo đó vẫn được tính, từ lượt sau bị khóa.
          */
         post: operations["postGamesSecretGardenReports"];
@@ -3155,12 +3200,14 @@ export interface components {
             isActive?: boolean;
         };
         /** @enum {string} */
-        FlowerType: "DAISY" | "TULIP" | "SUNFLOWER" | "LAVENDER" | "CHERRY";
+        FlowerType: "DAISY" | "TULIP" | "SUNFLOWER" | "LAVENDER" | "CHERRY" | "KELP" | "SEA_FAN" | "MUSHROOM" | "SEA_LILY" | "PEARL";
         /** @enum {string} */
         GardenPostStatus: "VISIBLE" | "AUTO_HIDDEN";
         GardenStats: {
+            /** @description Hoa còn nở trên rạn: chưa ai hái */
             bloomingCount: number;
             flowersLeftToday: number;
+            picksLeftToday: number;
             repliesLeftToday: number;
             /** @description false khi đang bị tạm khóa quyền báo cáo */
             canReport: boolean;
@@ -3168,9 +3215,44 @@ export interface components {
         GardenStatsResponse: {
             data: components["schemas"]["GardenStats"];
         };
+        /** @description x: phần của cả dải rạn tính từ trái; y: phần của lớp đáy cát tính từ trên */
+        ReefPosition: number;
         FlowerCreateRequest: {
             flowerType: components["schemas"]["FlowerType"];
             content: string;
+            x: components["schemas"]["ReefPosition"];
+            y: components["schemas"]["ReefPosition"];
+        };
+        /** @description Một bông trên rạn. Không có lời nhắn và không có trường nào cho biết tác giả */
+        ReefItem: {
+            id: components["schemas"]["Uuid"];
+            flowerType: components["schemas"]["FlowerType"];
+            x: components["schemas"]["ReefPosition"];
+            y: components["schemas"]["ReefPosition"];
+            /** @description Hoa của chính mình: hiện trên rạn, không hái được */
+            mine: boolean;
+            isSeed: boolean;
+        };
+        Reef: {
+            flowers: components["schemas"]["ReefItem"][];
+        };
+        ReefResponse: {
+            data: components["schemas"]["Reef"];
+        };
+        /** @description Bông hoa mình đã hái. Không có trường nào cho biết tác giả */
+        MyPick: {
+            id: components["schemas"]["Uuid"];
+            flowerType: components["schemas"]["FlowerType"];
+            content: string;
+            heartCount: number;
+            likedByMe: boolean;
+            repliedByMe: boolean;
+            /** Format: date-time */
+            pickedAt: string;
+        };
+        MyPickListResponse: {
+            data: components["schemas"]["MyPick"][];
+            meta: components["schemas"]["PageMeta"];
         };
         /** @description Không có trường nào cho biết tác giả */
         GardenFlower: {
@@ -3194,6 +3276,8 @@ export interface components {
             heartCount: number;
             replyCount: number;
             status: components["schemas"]["GardenPostStatus"];
+            /** @description Đã có đồng nghiệp hái; không cho biết là ai */
+            picked: boolean;
             /** Format: date-time */
             createdAt: string;
         };
@@ -6729,11 +6813,76 @@ export interface operations {
             };
         };
     };
-    getGamesSecretGardenFlowersRandom: {
+    getGamesSecretGardenReef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hoa trên rạn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReefResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    postGamesSecretGardenFlowersByIdPick: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bông hoa vừa hái */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GardenFlowerResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description ERR-COMMON-404 Không còn trên rạn: người khác vừa hái, đã bị ẩn, hoặc là hoa của mình */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description ERR-GAME-004 Đã hái đủ số hoa trong ngày (detail.code DAILY_PICK_LIMIT) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getGamesSecretGardenMyPicks: {
         parameters: {
             query?: {
-                /** @description Id bông vừa xem */
-                after?: string;
+                page?: components["parameters"]["Page"];
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;
@@ -6741,13 +6890,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Một bông hoa */
+            /** @description Bông mình đã hái */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GardenFlowerResponse"];
+                    "application/json": components["schemas"]["MyPickListResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

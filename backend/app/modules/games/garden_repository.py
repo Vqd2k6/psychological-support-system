@@ -1,4 +1,4 @@
-"""Truy vấn của Khu vườn bí mật. `author_id` và `reporter_id` chỉ dùng để lọc, không trả ra."""
+"""Truy vấn của Khu vườn bí mật. `author_id`, `picked_by` và `reporter_id` chỉ dùng để lọc."""
 
 from collections.abc import Sequence
 from datetime import datetime
@@ -44,21 +44,35 @@ def _reported_by(user_id: UUID, target_type: str, target: Any) -> Any:
     )
 
 
-def _pickable(viewer_id: UUID) -> list[Any]:
-    """Hoa người xem được hái: đang hiện, của người khác còn làm việc, chưa bị mình báo cáo."""
+def _blooming() -> list[Any]:
+    """Hoa còn nở trên rạn: đang hiện, chưa ai hái, tác giả còn làm việc."""
     return [
         GardenFlower.status == VISIBLE,
-        GardenFlower.author_id != viewer_id,
+        GardenFlower.picked_at.is_(None),
         GardenFlower.author_id.in_(active_user_ids()),
+    ]
+
+
+def _pickable(viewer_id: UUID) -> list[Any]:
+    """Hoa người xem được hái: còn nở, của người khác, chưa bị mình báo cáo."""
+    return [
+        *_blooming(),
+        GardenFlower.author_id != viewer_id,
         ~_reported_by(viewer_id, FLOWER, GardenFlower.id),
     ]
 
 
+def _picked_by(viewer_id: UUID) -> list[Any]:
+    """Hoa người xem đã hái. Chỉ người hái đọc được lời nhắn nên chỉ họ tương tác (D51)."""
+    return [
+        GardenFlower.status == VISIBLE,
+        GardenFlower.picked_by == viewer_id,
+        GardenFlower.author_id.in_(active_user_ids()),
+    ]
+
+
 async def blooming_count(db: AsyncSession) -> int:
-    query = select(func.count()).where(
-        GardenFlower.status == VISIBLE, GardenFlower.author_id.in_(active_user_ids())
-    )
-    return await db.scalar(query) or 0
+    return await db.scalar(select(func.count()).where(*_blooming())) or 0
 
 
 async def flowers_since(db: AsyncSession, author_id: UUID, since: datetime) -> int:
@@ -81,25 +95,73 @@ async def add_flower(db: AsyncSession, flower: GardenFlower) -> None:
     await db.flush()
 
 
-async def random_flower(
-    db: AsyncSession, viewer_id: UUID, after: UUID | None
-) -> GardenFlower | None:
-    """Một hoa ngẫu nhiên; tránh bông vừa xem, trừ khi chỉ còn đúng bông đó."""
-    base = select(GardenFlower).where(*_pickable(viewer_id)).order_by(func.random()).limit(1)
-    if after is not None:
-        found = await fetch_one(db, base.where(GardenFlower.id != after))
-        if found is not None:
-            return found
-    return await fetch_one(db, base)
+async def reef(
+    db: AsyncSession, viewer_id: UUID, *, others: int, mine: int
+) -> tuple[Sequence[GardenFlower], Sequence[GardenFlower]]:
+    """Hoa người xem hái được (chờ lâu nhất trước, để bông nào cũng tới lượt) và hoa của mình."""
+    pickable = (
+        select(GardenFlower)
+        .where(*_pickable(viewer_id))
+        .order_by(GardenFlower.created_at, GardenFlower.id)
+        .limit(others)
+    )
+    own = (
+        select(GardenFlower)
+        .where(
+            GardenFlower.author_id == viewer_id,
+            GardenFlower.status == VISIBLE,
+            GardenFlower.picked_at.is_(None),
+        )
+        .order_by(GardenFlower.created_at.desc(), GardenFlower.id)
+        .limit(mine)
+    )
+    return (await db.scalars(pickable)).all(), (await db.scalars(own)).all()
 
 
-async def visible_flower(
+async def claim(db: AsyncSession, flower_id: UUID, viewer_id: UUID, now: datetime) -> bool:
+    """Hái một bông còn nở. Một câu lệnh: hai người cùng chạm thì chỉ một người được."""
+    claimed = await db.scalar(
+        update(GardenFlower)
+        .where(GardenFlower.id == flower_id, *_pickable(viewer_id))
+        .values(picked_by=viewer_id, picked_at=now)
+        .returning(GardenFlower.id)
+        .execution_options(synchronize_session=False)
+    )
+    return claimed is not None
+
+
+async def picks_since(db: AsyncSession, viewer_id: UUID, since: datetime) -> int:
+    query = select(func.count()).where(
+        GardenFlower.picked_by == viewer_id, GardenFlower.picked_at >= since
+    )
+    return await db.scalar(query) or 0
+
+
+async def picked_flower(
     db: AsyncSession, flower_id: UUID, viewer_id: UUID, *, lock: bool = False
 ) -> GardenFlower | None:
-    query = select(GardenFlower).where(GardenFlower.id == flower_id, *_pickable(viewer_id))
+    query = select(GardenFlower).where(GardenFlower.id == flower_id, *_picked_by(viewer_id))
     if lock:
         query = query.with_for_update(of=GardenFlower)
     return await fetch_one(db, query.execution_options(populate_existing=True))
+
+
+async def my_picks(
+    db: AsyncSession, viewer_id: UUID, page: PageQuery
+) -> Page[tuple[GardenFlower, bool, bool]]:
+    """Giỏ hoa: bông mình đã hái, mới nhất trước, kèm mình đã thả tim hay gửi lời đáp chưa."""
+    liked = exists().where(
+        GardenHeart.flower_id == GardenFlower.id, GardenHeart.user_id == viewer_id
+    )
+    replied = exists().where(
+        GardenReply.flower_id == GardenFlower.id, GardenReply.author_id == viewer_id
+    )
+    query = (
+        select(GardenFlower, liked.correlate(GardenFlower), replied.correlate(GardenFlower))
+        .where(*_picked_by(viewer_id))
+        .order_by(GardenFlower.picked_at.desc(), GardenFlower.id)
+    )
+    return await _page(db, query, page)
 
 
 async def own_flower(db: AsyncSession, flower_id: UUID, author_id: UUID) -> GardenFlower | None:
@@ -277,13 +339,6 @@ async def add_report(db: AsyncSession, report: GardenReport) -> bool:
     return added is not None
 
 
-async def reporters_of(db: AsyncSession, target_type: str, target_id: UUID) -> int:
-    query = select(func.count(func.distinct(GardenReport.reporter_id))).where(
-        GardenReport.target_type == target_type, GardenReport.target_id == target_id
-    )
-    return await db.scalar(query) or 0
-
-
 async def reports_since(
     db: AsyncSession, reporter_id: UUID, since: datetime, *, target_author_id: UUID | None = None
 ) -> int:
@@ -312,11 +367,6 @@ async def hide(db: AsyncSession, target: GardenFlower | GardenReply) -> None:
     await db.flush()
 
 
-async def count_report(db: AsyncSession, target: GardenFlower | GardenReply) -> None:
-    target.report_count += 1
-    await db.flush()
-
-
 # ---- xóa dữ liệu người nghỉ việc ----
 
 
@@ -332,6 +382,13 @@ async def wipe(db: AsyncSession, user_id: UUID) -> None:
         )
     )
     await db.execute(delete(GardenReply).where(GardenReply.author_id == user_id))
+    # Bông họ đã hái vẫn là đã hái, chỉ không còn biết ai hái.
+    await db.execute(
+        update(GardenFlower)
+        .where(GardenFlower.picked_by == user_id)
+        .values(picked_by=None)
+        .execution_options(synchronize_session=False)
+    )
     await db.execute(delete(GardenFlower).where(GardenFlower.author_id == user_id))
     await db.execute(delete(ReportRestriction).where(ReportRestriction.user_id == user_id))
     if hearted:
