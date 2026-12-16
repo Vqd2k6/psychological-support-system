@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Trash2 } from 'lucide-react'
+import { Download, Eye, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { FormError } from '@/components/FormAlert'
 import { PageTitle } from '@/components/PageTitle'
+import { SeaFireworks } from '@/components/SeaFireworks'
 import { Pagination } from '@/components/Pagination'
 import { Loading } from '@/components/RouteStatus'
 import { Button } from '@/components/ui/button'
@@ -16,14 +17,24 @@ import { formatDate } from '@/lib/format'
 
 import { activityTitle, type Certificate } from './activities'
 import { downloadCertificate } from './certificate'
+import { CertificateViewer } from './CertificateViewer'
 import { CERTIFICATE_PAGE_SIZE, certificateKeys, certificatesQuery } from './queries'
+
+/** Trang bài thư giãn chuyển sang đây kèm chứng chỉ vừa nhận, để chúc mừng và mở xem ngay. */
+export type CertificatesState = { celebrate?: Certificate }
 
 function download(certificate: Certificate) {
   downloadCertificate(certificate).catch(() => toast.error('Không tạo được ảnh trên trình duyệt này.'))
 }
 
-/** SCR-EMP-05: chứng chỉ thư giãn của mình. */
+/** SCR-EMP-05: chứng chỉ thư giãn của mình, xem ngay trên web hoặc tải về. */
 export function CertificatesPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Đọc một lần khi mở trang: tải lại trang hay quay lại sau đó không chúc mừng lần nữa.
+  const [celebrated] = useState(() => (location.state as CertificatesState | null)?.celebrate ?? null)
+  const [viewing, setViewing] = useState<Certificate | null>(celebrated)
+  const [fireworks, setFireworks] = useState(celebrated !== null)
   const [page, setPage] = useState(1)
   const queryClient = useQueryClient()
   const { data, error } = useQuery(certificatesQuery(page))
@@ -36,9 +47,21 @@ export function CertificatesPage() {
     },
   })
 
+  function closeViewer() {
+    setViewing(null)
+    // Bỏ state khỏi lịch sử để tải lại trang không bắn pháo hoa lần nữa.
+    if (celebrated) void navigate('.', { replace: true, state: null })
+  }
+
   return (
     <div className="grid gap-4">
       <PageTitle>Chứng chỉ của mình</PageTitle>
+      {fireworks ? <SeaFireworks onDone={() => setFireworks(false)} /> : null}
+      <CertificateViewer
+        certificate={viewing}
+        celebrate={viewing !== null && viewing.id === celebrated?.id}
+        onClose={closeViewer}
+      />
       {error ? <FormError>{errorMessage(error)}</FormError> : null}
       {!data && !error ? <Loading /> : null}
 
@@ -62,10 +85,16 @@ export function CertificatesPage() {
                     Hoàn thành ngày {formatDate(certificate.completedDate)}
                   </span>
                 </span>
-                <Button variant="outline" onClick={() => download(certificate)}>
-                  <Download aria-hidden />
-                  Tải chứng chỉ PNG
-                </Button>
+                <span className="flex flex-wrap gap-2">
+                  <Button onClick={() => setViewing(certificate)}>
+                    <Eye aria-hidden />
+                    Xem chứng chỉ
+                  </Button>
+                  <Button variant="outline" onClick={() => download(certificate)}>
+                    <Download aria-hidden />
+                    Tải chứng chỉ PNG
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>

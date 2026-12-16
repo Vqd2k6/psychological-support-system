@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import * as download from '@/lib/download'
@@ -16,6 +16,22 @@ const certificate: Certificate = {
 }
 const list = (items: Certificate[]) => () =>
   json(200, { data: items, meta: { page: 1, limit: 10, total: items.length } })
+
+/** jsdom không vẽ canvas và không có URL.createObjectURL: giả lập đủ để chứng chỉ "vẽ" được. */
+function mockCanvas() {
+  const context = new Proxy(
+    { measureText: () => ({ width: 1 }) },
+    { get: (target, key) => (key in target ? target[key as 'measureText'] : () => {}), set: () => true },
+  )
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(new Blob(['png'])))
+  URL.createObjectURL = vi.fn<(object: Blob | MediaSource) => string>(() => 'blob:chung-chi')
+  URL.revokeObjectURL = vi.fn<(url: string) => void>()
+  return {
+    save: vi.spyOn(download, 'saveBlob').mockImplementation(() => {}),
+    frame: vi.spyOn(images, 'loadImage').mockResolvedValue({} as never),
+  }
+}
 
 afterEach(() => {
   vi.useRealTimers()
@@ -47,7 +63,8 @@ describe('Thư giãn và trò chơi', () => {
     expect(screen.queryByText('Sắp có')).not.toBeInTheDocument()
   })
 
-  it('chỉ cho xác nhận khi đếm về 0, rồi mở danh sách chứng chỉ', async () => {
+  it('chỉ cho xác nhận khi đếm về 0, rồi chúc mừng và mở ngay chứng chỉ vừa nhận', async () => {
+    mockCanvas()
     const { calls } = mockApi({
       'GET /me': me,
       'POST /relax/certificates': () => json(201, { data: certificate }),
@@ -68,8 +85,19 @@ describe('Thư giãn và trò chơi', () => {
     vi.useRealTimers()
 
     fireEvent.click(confirm)
-    expect(await screen.findByText('Hoàn thành ngày 15/12/2026')).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: 'Chúc mừng! Bạn đã hoàn thành bài Thở chậm' })
     expect(router.state.location.pathname).toBe('/employee/certificates')
+    expect(
+      await within(dialog).findByRole('img', {
+        name: 'Chứng chỉ Seahorses: hoàn thành bài Thở chậm, ngày 15/12/2026.',
+      }),
+    ).toHaveAttribute('src', 'blob:chung-chi')
+    expect(screen.getByText('Hoàn thành ngày 15/12/2026')).toBeInTheDocument()
+
+    // Đóng rồi thì bỏ state: tải lại trang không chúc mừng lần nữa.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(router.state.location.state).toBeNull()
     const sent = calls.find((call) => call.method === 'POST')
     expect(sent?.headers.get('Idempotency-Key')).toBeTruthy()
     expect(await sent?.json()).toEqual({ activityType: 'BREATH' })
@@ -90,6 +118,21 @@ describe('Thư giãn và trò chơi', () => {
     expect(await screen.findByRole('textbox', { name: 'Trang giấy của bạn' })).toHaveValue('')
   })
 
+  it('xem chứng chỉ ngay trên web, tải từ cửa sổ xem dùng lại ảnh đã vẽ', async () => {
+    const { save, frame } = mockCanvas()
+    mockApi({ 'GET /me': me, 'GET /relax/certificates': list([certificate]) })
+    const { user } = renderRoute('/employee/certificates')
+
+    await user.click(await screen.findByRole('button', { name: 'Xem chứng chỉ' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Chứng chỉ: Thở chậm' })
+    expect(await within(dialog).findByRole('img', { name: /hoàn thành bài Thở chậm, ngày 15\/12\/2026/ })).toBeVisible()
+    await user.click(within(dialog).getByRole('button', { name: 'Tải về PNG' }))
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.any(Blob), `seahorses-${certificate.id}-2026-12-15.png`),
+    )
+    expect(frame).toHaveBeenCalledOnce()
+  })
+
   it('tải chứng chỉ PNG đúng tên và xóa sau khi xác nhận', async () => {
     let items = [certificate]
     const { calls } = mockApi({
@@ -100,14 +143,7 @@ describe('Thư giãn và trò chơi', () => {
         return new Response(null, { status: 204 })
       },
     })
-    const context = new Proxy(
-      { measureText: () => ({ width: 1 }) },
-      { get: (target, key) => (key in target ? target[key as 'measureText'] : () => {}), set: () => true },
-    )
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(new Blob(['png'])))
-    const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {})
-    const frame = vi.spyOn(images, 'loadImage').mockResolvedValue({} as never)
+    const { save, frame } = mockCanvas()
     const { user } = renderRoute('/employee/certificates')
 
     await user.click(await screen.findByRole('button', { name: 'Tải chứng chỉ PNG' }))

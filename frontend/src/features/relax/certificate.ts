@@ -1,5 +1,6 @@
 import frameUrl from '@/assets/seahorses/cert-breath-1200.webp'
-import { CANVAS_FONT, drawWrapped, savePng } from '@/lib/canvas'
+import { CANVAS_FONT, drawWrapped, renderPng } from '@/lib/canvas'
+import { saveBlob } from '@/lib/download'
 import { formatDate } from '@/lib/format'
 import * as images from '@/lib/image'
 
@@ -9,14 +10,16 @@ const WIDTH = 1200
 const HEIGHT = 900
 const DISPLAY = `"Baloo 2", ${CANVAS_FONT}`
 
+export const CERTIFICATE_SIZE = { width: WIDTH, height: HEIGHT }
+
 /**
  * Chứng chỉ PNG 1200×900 (FR-RLX-02) trên khung cá ngựa của Seahorses. Ảnh luôn dùng màu sáng để in ra được.
- * Không nạp được khung thì vẽ trên nền giấy trơn có viền, chứng chỉ vẫn tải được.
+ * Không nạp được khung thì vẽ trên nền giấy trơn có viền, chứng chỉ vẫn xem và tải được.
+ * Ảnh xem trên web và ảnh tải về là cùng một ảnh.
  */
-export async function downloadCertificate(certificate: Certificate): Promise<void> {
-  const fileName = `seahorses-${certificate.id}-${certificate.completedDate}.png`
+export async function renderCertificate(certificate: Certificate): Promise<Blob> {
   const frame = await images.loadImage(frameUrl).catch(() => null)
-  return savePng(fileName, WIDTH, HEIGHT, (context) => {
+  return renderPng(WIDTH, HEIGHT, (context) => {
     if (frame) {
       context.drawImage(frame, 0, 0, WIDTH, HEIGHT)
     } else {
@@ -44,4 +47,12 @@ export async function downloadCertificate(certificate: Certificate): Promise<voi
     context.font = `400 30px ${CANVAS_FONT}`
     context.fillText(`Ngày hoàn thành: ${formatDate(certificate.completedDate)}`, WIDTH / 2, 620)
   })
+}
+
+export function certificateFileName(certificate: Certificate): string {
+  return `seahorses-${certificate.id}-${certificate.completedDate}.png`
+}
+
+export async function downloadCertificate(certificate: Certificate, blob?: Blob): Promise<void> {
+  saveBlob(blob ?? (await renderCertificate(certificate)), certificateFileName(certificate))
 }

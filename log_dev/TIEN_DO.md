@@ -27,6 +27,15 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Xem chứng chỉ trên web, pháo hoa cá ngựa khi xong bài thư giãn (nhánh `dev`)
+
+Chỉ đổi frontend, API giữ nguyên.
+
+- **Xem chứng chỉ:** mỗi dòng ở `/employee/certificates` có nút *Xem chứng chỉ*, mở cửa sổ hiện đúng ảnh PNG (vẽ bằng canvas, `renderCertificate` trong `relax/certificate.ts`), có nút *Tải về PNG* dùng lại ảnh đã vẽ. `lib/canvas.ts` tách `renderPng` khỏi `savePng`.
+- **Chúc mừng:** xác nhận hoàn thành bất kỳ bài nào thì chuyển sang trang chứng chỉ kèm chứng chỉ vừa nhận (router state), bắn pháo hoa và mở ngay cửa sổ xem với tiêu đề "Chúc mừng! Bạn đã hoàn thành bài …". Đóng cửa sổ thì xóa state, tải lại trang không chúc mừng lần nữa.
+- **Pháo hoa** (`components/SeaFireworks.tsx`): 5 quả, bong bóng bay lên rồi nổ thành icon giấy cắt có sẵn (cá ngựa nhiều nhất, san hô, vỏ sò, sao biển, cá, mỏ neo, rong) xen kim tuyến SVG (sao 4 cánh, bong bóng). Web Animations API, không thêm thư viện, khoảng 3,6 giây. Không chạy khi giảm chuyển động; lớp phủ `aria-hidden`, không nhận chuột.
+- **Kiểm thử:** 3 test mới (xem và tải từ cửa sổ, pháo hoa chạy và dọn sạch, tắt khi giảm chuyển động); test xác nhận hoàn thành kiểm lời chúc mừng, ảnh chứng chỉ và state được xóa. Đã chụp bằng Chrome headless ở 1440×816 và 390×844.
+
 ### 2026-12-16: Nút thu gọn vào thanh bên, cân lại ảnh Trang chủ (nhánh `dev`)
 
 Chỉ đổi frontend.
