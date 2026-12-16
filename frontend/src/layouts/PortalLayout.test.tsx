@@ -1,0 +1,73 @@
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+
+import { admin, page } from '@/test/fixtures/admin'
+import { json, mockApi, profile, renderRoute } from '@/test/utils'
+
+const employee = () => json(200, { data: profile() })
+const adminConfig = { 'GET /me': admin, 'GET /admin/banned-keywords': () => page([]) }
+
+function sidebar() {
+  return document.getElementById('portal-sidebar') as HTMLElement
+}
+
+describe('Khung cổng: header một hàng, thanh bên trái', () => {
+  it('thanh bên có đủ mục của cổng và đánh dấu trang đang mở', async () => {
+    mockApi(adminConfig)
+    renderRoute('/admin/config')
+
+    await screen.findByRole('button', { name: 'Thu gọn thanh điều hướng' })
+    const current = within(sidebar()).getByRole('link', { name: 'Cấu hình' })
+    expect(current).toHaveAttribute('aria-current', 'page')
+    expect(within(sidebar()).getAllByRole('link')).toHaveLength(7)
+    expect(within(sidebar()).getByRole('link', { name: 'Nhân sự' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('thu gọn thanh bên chỉ còn icon, nhớ lựa chọn khi mở lại', async () => {
+    mockApi(adminConfig)
+    const { user } = renderRoute('/admin/config')
+
+    const toggle = await screen.findByRole('button', { name: 'Thu gọn thanh điều hướng' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(toggle).toHaveAttribute('aria-controls', 'portal-sidebar')
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'false')
+
+    await user.click(toggle)
+    const reopen = screen.getByRole('button', { name: 'Mở rộng thanh điều hướng' })
+    expect(reopen).toHaveAttribute('aria-expanded', 'false')
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true')
+    expect(localStorage.getItem('ww-sidebar')).toBe('collapsed')
+    // Nhãn vẫn còn cho trình đọc màn hình, kèm title khi rê chuột.
+    const link = within(sidebar()).getByRole('link', { name: 'Nhân sự' })
+    expect(link).toHaveAttribute('title', 'Nhân sự')
+
+    cleanup()
+    mockApi(adminConfig)
+    renderRoute('/admin/config')
+    expect(await screen.findByRole('button', { name: 'Mở rộng thanh điều hướng' })).toBeInTheDocument()
+    expect(sidebar()).toHaveAttribute('data-collapsed', 'true')
+  })
+
+  it('trên điện thoại, cổng không có thanh dưới mở ngăn kéo điều hướng và đóng khi chọn mục', async () => {
+    mockApi(adminConfig)
+    const { user, router } = renderRoute('/admin/config')
+
+    await user.click(await screen.findByRole('button', { name: 'Mở menu điều hướng' }))
+    const drawer = await screen.findByRole('dialog', { name: 'Điều hướng' })
+    await user.click(within(drawer).getByRole('link', { name: 'Nhân sự' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/users'))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Điều hướng' })).not.toBeInTheDocument())
+  })
+
+  it('cổng Nhân viên dùng thanh dưới thay cho ngăn kéo, Trang chủ không còn thẻ Tâm lý viên', async () => {
+    mockApi({ 'GET /me': employee })
+    renderRoute('/employee')
+
+    expect(await screen.findByRole('heading', { name: /Chào Nguyễn An/ })).toBeInTheDocument()
+    expect(within(sidebar()).getByRole('link', { name: 'Trang chủ' })).toHaveAttribute('aria-current', 'page')
+    expect(within(sidebar()).getAllByRole('link')).toHaveLength(6)
+    expect(screen.queryByRole('button', { name: 'Mở menu điều hướng' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Tâm lý viên của bạn')).not.toBeInTheDocument()
+  })
+})

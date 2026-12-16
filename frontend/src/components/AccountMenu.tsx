@@ -1,4 +1,4 @@
-import { CircleUserRound, LogOut, Settings } from 'lucide-react'
+import { CircleUserRound, LogOut, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -10,7 +10,7 @@ import { ROLE_LABEL, type Role } from '@/lib/roles'
 const ITEM =
   'flex h-11 w-full items-center gap-2 rounded-md px-3 text-left font-display font-semibold hover:bg-accent hover:text-accent-foreground disabled:opacity-50'
 
-/** Nút tài khoản ở đầu trang: tên, vai trò, Cài đặt (Nhân viên) và Đăng xuất. */
+/** Nút tài khoản ở đầu trang: tên, vai trò, Thông tin cá nhân (Nhân viên) và Đăng xuất. */
 export function AccountMenu({ role, fullName, email }: { role: Role; fullName: string; email: string }) {
   const [open, setOpen] = useState(false)
   const logout = useLogout()
@@ -35,8 +35,8 @@ export function AccountMenu({ role, fullName, email }: { role: Role; fullName: s
           {role === 'EMPLOYEE' ? (
             <li>
               <Link to="/employee/settings" className={ITEM} onClick={() => setOpen(false)}>
-                <Settings aria-hidden className="size-4" />
-                Cài đặt
+                <UserRound aria-hidden className="size-4" />
+                Thông tin cá nhân
               </Link>
             </li>
           ) : null}

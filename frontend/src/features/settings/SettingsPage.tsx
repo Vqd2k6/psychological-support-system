@@ -185,22 +185,26 @@ function MotionSetting() {
   )
 }
 
-/** SCR-EMP-12: liên hệ khẩn, đổi mật khẩu, giao diện, Tâm lý viên phụ trách và điều khoản đã đồng ý. */
+/**
+ * SCR-EMP-12 Thông tin cá nhân: hồ sơ, Tâm lý viên phụ trách, liên hệ khẩn, đổi mật khẩu, giao diện
+ * và điều khoản đã đồng ý. Route vẫn là /employee/settings để không gãy link cũ.
+ */
 export function SettingsPage() {
   const { data: me } = useQuery(meQuery)
   if (!me) return null
 
   return (
     <div className="grid gap-4">
-      <PageTitle>Cài đặt cá nhân</PageTitle>
-      <Panel title="Thông tin liên hệ">
-        <ContactForm me={me} />
-      </Panel>
-      <Panel title="Đổi mật khẩu">
-        <PasswordForm />
-      </Panel>
-      <Panel title="Giao diện">
-        <MotionSetting />
+      <PageTitle>Thông tin cá nhân</PageTitle>
+      <Panel title="Hồ sơ">
+        <dl className="grid gap-2 sm:grid-cols-[12rem_1fr]">
+          <dt className="font-semibold">Họ và tên</dt>
+          <dd>{me.fullName}</dd>
+          <dt className="font-semibold">Email công việc</dt>
+          <dd className="break-all">{me.email}</dd>
+          <dt className="font-semibold">Phòng ban</dt>
+          <dd>{me.department?.name ?? 'Chưa phân công'}</dd>
+        </dl>
       </Panel>
       <Panel title="Tâm lý viên phụ trách">
         <dl className="grid gap-2 sm:grid-cols-[12rem_1fr]">
@@ -209,6 +213,18 @@ export function SettingsPage() {
           <dt className="font-semibold">Tâm lý viên dự phòng</dt>
           <dd>{me.backupPsychologist?.fullName ?? 'Chưa phân công'}</dd>
         </dl>
+        <p className="text-sm text-muted-foreground">
+          Tâm lý viên dự phòng chỉ thấy phiên khẩn cấp được chuyển tới mình, trừ khi công ty chính thức chuyển giao.
+        </p>
+      </Panel>
+      <Panel title="Thông tin liên hệ">
+        <ContactForm me={me} />
+      </Panel>
+      <Panel title="Đổi mật khẩu">
+        <PasswordForm />
+      </Panel>
+      <Panel title="Giao diện">
+        <MotionSetting />
       </Panel>
       <Panel title="Điều khoản bảo mật bạn đã đồng ý">
         <p className="text-sm text-muted-foreground">Phiên bản {CONSENT_VERSION}</p>

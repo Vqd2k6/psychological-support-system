@@ -7,7 +7,6 @@ import { PageTitle } from '@/components/PageTitle'
 import { Scene } from '@/components/Scene'
 import { SeaIcon, type SeaIconName } from '@/components/SeaIcon'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { meQuery } from '@/features/auth/session'
 
 const AREAS: { to: string; title: string; text: string; art: SeaIconName; tone: string }[] = [
@@ -41,7 +40,7 @@ const AREAS: { to: string; title: string; text: string; art: SeaIconName; tone: 
   },
 ]
 
-/** SCR-EMP-01: lời chào trên cảnh biển, bốn khu vực chính và Tâm lý viên phụ trách. */
+/** SCR-EMP-01: lời chào trên cảnh biển và bốn khu vực chính. Tâm lý viên phụ trách nằm ở Thông tin cá nhân. */
 export function EmployeeHome() {
   const { data: me } = useQuery(meQuery)
   if (!me) return null
@@ -74,25 +73,6 @@ export function EmployeeHome() {
           </li>
         ))}
       </ul>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-xl">Tâm lý viên của bạn</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2">
-          <p>
-            Tâm lý viên chính: <strong>{me.primaryPsychologist?.fullName ?? 'Chưa được phân công'}</strong>
-          </p>
-          <p>
-            Tâm lý viên dự phòng: <strong>{me.backupPsychologist?.fullName ?? 'Chưa được phân công'}</strong>
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Tâm lý viên dự phòng chỉ thấy phiên khẩn cấp được chuyển tới mình, trừ khi công ty chính thức chuyển giao.
-          </p>
-        </CardContent>
-      </Card>
     </div>
   )
 }
