@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactElement, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 
 import { AccountMenu } from '@/components/AccountMenu'
@@ -12,6 +12,7 @@ import { SupportButton } from '@/components/SupportButton'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { IdleTimeoutDialog } from '@/features/auth/IdleTimeoutDialog'
 import { meQuery } from '@/features/auth/session'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
@@ -38,6 +39,17 @@ function navClass(collapsed: boolean) {
     )
 }
 
+/** Khi thanh bên thu gọn: rê chuột hoặc Tab vào icon thì hiện tên tính năng ở bên phải. */
+function Hint({ label, show, children }: { label: string; show: boolean; children: ReactElement }) {
+  if (!show) return children
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="right">{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 /** Danh sách mục theo chiều dọc, dùng chung cho thanh bên và ngăn kéo trên điện thoại. */
 function NavList({
   items,
@@ -52,17 +64,13 @@ function NavList({
     <ul className="grid gap-1">
       {items.map((item) => (
         <li key={item.to}>
-          {/* NavLink tự gắn aria-current="page" cho mục đang mở. */}
-          <NavLink
-            to={item.to}
-            end={item.end ?? false}
-            className={navClass(collapsed)}
-            title={collapsed ? item.label : undefined}
-            onClick={onNavigate}
-          >
-            <NavIcon item={item} className={item.art ? 'size-6' : 'size-5'} />
-            <span className={collapsed ? 'sr-only' : undefined}>{item.label}</span>
-          </NavLink>
+          <Hint label={item.label} show={collapsed}>
+            {/* NavLink tự gắn aria-current="page" cho mục đang mở. */}
+            <NavLink to={item.to} end={item.end ?? false} className={navClass(collapsed)} onClick={onNavigate}>
+              <NavIcon item={item} className={item.art ? 'size-6' : 'size-5'} />
+              <span className={collapsed ? 'sr-only' : undefined}>{item.label}</span>
+            </NavLink>
+          </Hint>
         </li>
       ))}
     </ul>
@@ -70,19 +78,41 @@ function NavList({
 }
 
 /** Thanh bên trái từ 768 px: mở rộng có nhãn, hoặc thu gọn chỉ còn icon. */
-function SideNav({ items, collapsed }: { items: NavItem[]; collapsed: boolean }) {
+function SideNav({ items, collapsed, onToggle }: { items: NavItem[]; collapsed: boolean; onToggle: () => void }) {
+  const label = collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'
   return (
-    <nav
-      id="portal-sidebar"
-      aria-label="Điều hướng chính"
-      data-collapsed={collapsed}
-      className={cn(
-        'sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-x-hidden overflow-y-auto border-r bg-header px-3 py-3 transition-[width] duration-200 motion-reduce:transition-none md:block',
-        collapsed ? 'w-[4.25rem]' : 'w-56',
-      )}
-    >
-      <NavList items={items} collapsed={collapsed} />
-    </nav>
+    <TooltipProvider>
+      <nav
+        id="portal-sidebar"
+        aria-label="Điều hướng chính"
+        data-collapsed={collapsed}
+        className={cn(
+          'sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 overflow-x-hidden overflow-y-auto border-r bg-header px-3 py-3 transition-[width] duration-200 motion-reduce:transition-none md:block',
+          collapsed ? 'w-[4.25rem]' : 'w-56',
+        )}
+      >
+        <div className="mb-2 border-b pb-2">
+          <Hint label={label} show={collapsed}>
+            <button
+              type="button"
+              className={cn(navClass(collapsed)({ isActive: false }), !collapsed && 'w-full')}
+              aria-expanded={!collapsed}
+              aria-controls="portal-sidebar"
+              aria-label={label}
+              onClick={onToggle}
+            >
+              {collapsed ? (
+                <PanelLeftOpen aria-hidden className="size-5" />
+              ) : (
+                <PanelLeftClose aria-hidden className="size-5" />
+              )}
+              {collapsed ? null : <span aria-hidden>Thu gọn</span>}
+            </button>
+          </Hint>
+        </div>
+        <NavList items={items} collapsed={collapsed} />
+      </nav>
+    </TooltipProvider>
   )
 }
 
@@ -185,22 +215,6 @@ export function PortalLayout({ role }: { role: Role }) {
       <header className="sticky top-0 z-30 border-b bg-header">
         <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="hidden md:inline-flex"
-              aria-expanded={!collapsed}
-              aria-controls="portal-sidebar"
-              aria-label={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-              onClick={toggleSidebar}
-            >
-              {collapsed ? (
-                <PanelLeftOpen aria-hidden className="size-5" />
-              ) : (
-                <PanelLeftClose aria-hidden className="size-5" />
-              )}
-            </Button>
             {employee ? null : (
               <Button
                 type="button"
@@ -226,7 +240,7 @@ export function PortalLayout({ role }: { role: Role }) {
         </div>
       </header>
       <div className="flex flex-1">
-        <SideNav items={items} collapsed={collapsed} />
+        <SideNav items={items} collapsed={collapsed} onToggle={toggleSidebar} />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 outline-none">
           <Outlet />
         </main>

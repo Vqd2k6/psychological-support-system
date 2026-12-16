@@ -47,8 +47,13 @@ export function EmployeeHome() {
 
   return (
     <div className="grid gap-6">
-      <Scene image={{ sm: welcomeSm, lg: welcomeLg }} className="grid px-3 pt-36 pb-3 sm:px-6 sm:pb-6 md:p-10 lg:p-14">
-        <div className="paper grid max-w-md gap-3 p-5 sm:p-6">
+      {/* Ảnh 3:2. Từ 1024 px khung 2:1 chỉ cắt bớt mép trên dưới nên cá ngựa còn nguyên, và thẻ chào
+          nằm trên tờ giấy trống bên trái ảnh (tới khoảng 70% chiều ngang). Nội dung dài thì khung tự cao thêm. */}
+      <Scene
+        image={{ sm: welcomeSm, lg: welcomeLg }}
+        className="grid px-3 pt-36 pb-3 sm:px-6 sm:pb-6 md:p-10 md:[background-position:center_22%] lg:aspect-[2/1] lg:items-center lg:p-0 lg:pl-[7%]"
+      >
+        <div className="paper grid max-w-md gap-3 p-5 sm:p-6 lg:max-w-[min(30rem,52%)] lg:gap-4 lg:p-8">
           <PageTitle title="Trang chủ">Chào {me.fullName}, hôm nay bạn thế nào?</PageTitle>
           <p className="text-muted-foreground">
             Dành vài phút nhìn lại ngày làm việc, hoặc chỉ cần một khoảng nghỉ nhỏ cho mình.

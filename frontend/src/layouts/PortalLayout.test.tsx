@@ -28,6 +28,14 @@ describe('Khung cổng: header một hàng, thanh bên trái', () => {
     const { user } = renderRoute('/admin/config')
 
     const toggle = await screen.findByRole('button', { name: 'Thu gọn thanh điều hướng' })
+    // Nút nằm ở đầu thanh bên, không còn trên Header.
+    expect(sidebar()).toContainElement(toggle)
+    expect(
+      within(screen.getByRole('banner')).queryByRole('button', { name: /thanh điều hướng/ }),
+    ).not.toBeInTheDocument()
+    // Đang mở rộng: nhãn đã hiện nên không có tooltip.
+    within(sidebar()).getByRole('link', { name: 'Nhân sự' }).focus()
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(toggle).toHaveAttribute('aria-controls', 'portal-sidebar')
     expect(sidebar()).toHaveAttribute('data-collapsed', 'false')
@@ -37,9 +45,11 @@ describe('Khung cổng: header một hàng, thanh bên trái', () => {
     expect(reopen).toHaveAttribute('aria-expanded', 'false')
     expect(sidebar()).toHaveAttribute('data-collapsed', 'true')
     expect(localStorage.getItem('ww-sidebar')).toBe('collapsed')
-    // Nhãn vẫn còn cho trình đọc màn hình, kèm title khi rê chuột.
-    const link = within(sidebar()).getByRole('link', { name: 'Nhân sự' })
-    expect(link).toHaveAttribute('title', 'Nhân sự')
+    // Nhãn vẫn còn cho trình đọc màn hình; rê chuột hoặc Tab vào icon thì hiện tooltip tên tính năng.
+    within(sidebar()).getByRole('link', { name: 'Nhân sự' }).focus()
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Nhân sự')
+    await user.hover(reopen)
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Mở rộng thanh điều hướng'))
 
     cleanup()
     mockApi(adminConfig)

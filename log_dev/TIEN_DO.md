@@ -27,6 +27,14 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Nút thu gọn vào thanh bên, cân lại ảnh Trang chủ (nhánh `dev`)
+
+Chỉ đổi frontend.
+
+- **Thanh bên:** nút thu gọn/mở rộng chuyển từ Header xuống đầu thanh bên, trên Trang chủ. Khi thu gọn, rê chuột hoặc Tab vào icon thì tooltip (Radix, `components/ui/tooltip.tsx`) hiện tên tính năng bên phải; bỏ `title` cũ.
+- **Trang chủ Nhân viên:** ảnh 3:2 trước bị `cover` cắt mất đầu và đuôi cá ngựa vì khung chỉ khoảng 3:1. Từ 1024 px khung thành 2:1, ảnh căn `center 22%`, thẻ chào nằm trên tờ giấy trống bên trái ảnh; khung cao hơn nên phần trống dưới trang cũng hết.
+- **Kiểm thử:** test khung cổng kiểm nút nằm trong thanh bên, tooltip hiện khi thu gọn và không hiện khi mở rộng.
+
 ### 2026-12-16: Trang Trò chuyện vừa một màn hình (nhánh `dev`)
 
 Ô nhập bị đẩy xuống dưới màn hình bởi thẻ tiêu đề, hai banner và hàng 3 nút. Chỉ đổi frontend.
