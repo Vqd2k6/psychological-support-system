@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { EMPTY, parseJar, reduce, type Action, type Jar } from './state'
+import { careProgress, EMPTY, parseJar, reduce, type Action, type Jar } from './state'
 
 const run = (actions: Action[], from: Jar = EMPTY) => actions.reduce(reduce, from)
 const careOnce: Action[] = [
@@ -36,6 +36,24 @@ describe('hũ của Khu vườn nhỏ', () => {
     expect(bloomed).toMatchObject({ stage: 3, step: 'blow', bubbles: 0 })
     expect(run(careOnce, bloomed)).toBe(bloomed)
     expect(reduce(bloomed, { type: 'reset' })).toBe(EMPTY)
+  })
+
+  it('tính phần trăm tiến độ liên tục từ 0 tới 100 qua từng bước nhỏ và lúc sưởi đèn', () => {
+    expect(careProgress(EMPTY)).toBe(0)
+    const sown = run([{ type: 'sow', species: 'KELP' }])
+    expect(careProgress(sown)).toBe(0)
+    const b1 = run([{ type: 'bubble' }], sown)
+    expect(careProgress(b1)).toBe(6.7)
+    const feed = run([{ type: 'bubble' }, { type: 'bubble' }, { type: 'bubble' }], sown)
+    expect(careProgress(feed)).toBe(20)
+    const light = run([{ type: 'feed' }], feed)
+    expect(careProgress(light, 0)).toBe(26.7)
+    expect(careProgress(light, 0.5)).toBe(30)
+    expect(careProgress(light, 1)).toBe(33.3)
+    const stage1 = run([{ type: 'light' }], light)
+    expect(careProgress(stage1)).toBe(33.3)
+    const bloomed = run([...careOnce, ...careOnce, ...careOnce], sown)
+    expect(careProgress(bloomed)).toBe(100)
   })
 
   it('đọc lại hũ đã lưu, dữ liệu hỏng thì bắt đầu hũ trống', () => {

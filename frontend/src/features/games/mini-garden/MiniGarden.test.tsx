@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { setReduceMotion } from '@/lib/motion'
 import { apiError, json, mockApi, profile, renderRoute } from '@/test/utils'
 
 import { HOLD_MS, holdClock } from './useHold'
@@ -26,7 +27,10 @@ beforeEach(() => {
   now = 0
   vi.spyOn(holdClock, 'now').mockImplementation(() => now)
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  setReduceMotion(false)
+  vi.restoreAllMocks()
+})
 
 function hold(button: HTMLElement, ms: number) {
   fireEvent.pointerDown(button, { button: 0, pointerId: 1 })
@@ -41,7 +45,7 @@ async function careOnce(user: UserEvent) {
 }
 
 describe('Khu vườn nhỏ', () => {
-  it('chọn một trong 10 hạt giống, hũ nhận hạt và chỉ ra bước đầu tiên', async () => {
+  it('chọn một trong 10 hạt giống, hiện 1 thanh tiến độ gộp và bảng kể chuyện', async () => {
     api()
     const { user } = renderRoute(URL)
 
@@ -53,12 +57,17 @@ describe('Khu vườn nhỏ', () => {
     expect(screen.getByText('Mầm Rong biển xanh đang chờ bạn')).toBeInTheDocument()
     expect(screen.getByText('Hạt Rong biển xanh đã nằm trong cát.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: BLOW })).toHaveFocus()
-    const steps = within(screen.getByRole('list', { name: 'Các bước chăm mầm' })).getAllByRole('listitem')
-    expect(steps.map((step) => step.getAttribute('aria-current'))).toEqual(['step', null, null])
+
+    // Gộp 3 đoạn thành 1 thanh <progress> và thay checklist cũ bằng lời kể sắp tới bạn Ốc sên ghé thăm.
+    const progress = screen.getByRole('progressbar')
+    expect(progress).toHaveAttribute('value', '0')
+    expect(screen.getByText('Lần chăm 1/3 · 0%')).toBeInTheDocument()
+    expect(screen.getByText(/Sắp tới bạn Ốc sên nhỏ sẽ ghé thăm/)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Các bước chăm mầm' })).not.toBeInTheDocument()
     expect(saved()).toEqual({ version: 1, species: 'KELP', stage: 0, step: 'blow', bubbles: 0 })
   })
 
-  it('giữ quá ngắn thì bong bóng vỡ, giữ đủ thì bay lên; Enter thổi một bong bóng đầy', async () => {
+  it('thổi đủ nổi 3 bọt khí khác cỡ, hộp đồ ăn kéo thả rắc, đèn nhắc rồi tự tắt và tiến độ tăng dần', async () => {
     api()
     const { user } = renderRoute(URL)
     await user.click(await screen.findByRole('button', { name: 'Gieo hạt Rong biển xanh' }))
@@ -69,31 +78,82 @@ describe('Khu vườn nhỏ', () => {
     expect(screen.getByText('Đã thổi 0/3 bong bóng')).toBeInTheDocument()
 
     hold(button, HOLD_MS)
-    expect(screen.getByText('Bong bóng 1/3 đã bay lên.')).toBeInTheDocument()
+    expect(screen.getByText('3 bọt khí đợt 1/3 đã bay lên.')).toBeInTheDocument()
+    const bubbles = screen.getAllByTestId('floated-bubble')
+    expect(bubbles).toHaveLength(3)
+    expect(bubbles.map((el) => el.className)).toEqual([
+      expect.stringContaining('w-[7.5%]'),
+      expect.stringContaining('w-[11.5%]'),
+      expect.stringContaining('w-[15.5%]'),
+    ])
+    expect(screen.getByText('Lần chăm 1/3 · 7%')).toBeInTheDocument()
+
     button.focus()
     await user.keyboard('{Enter}')
-    expect(screen.getByText('Bong bóng 2/3 đã bay lên.')).toBeInTheDocument()
+    expect(screen.getByText('3 bọt khí đợt 2/3 đã bay lên.')).toBeInTheDocument()
     expect(screen.getByText('Đã thổi 2/3 bong bóng')).toBeInTheDocument()
 
-    // Thả tay ở bong bóng thứ 3: nút đổi thành bước sau, cú click đi kèm cú thả không được tính.
+    // Thả tay ở lượt thổi thứ 3: hộp đồ ăn xuất hiện Tada! cùng lời nhắc cho ăn.
     hold(button, HOLD_MS + 200)
-    expect(screen.getByText('Đủ 3 bong bóng rồi! Giờ rắc dinh dưỡng nhé.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Rắc dinh dưỡng' }), { detail: 1 })
-    expect(screen.getByRole('button', { name: 'Rắc dinh dưỡng' })).toBeInTheDocument()
+    expect(screen.getByText('Đủ 3 lượt bong bóng rồi! Hộp đồ ăn đã xuất hiện bên hũ đó.')).toBeInTheDocument()
+    const foodBox = screen.getByRole('button', { name: 'Hộp đồ ăn dinh dưỡng: chạm hoặc kéo vào hũ để rắc' })
+    expect(screen.getByText('Cho mầm ăn nhé! Kéo hoặc chạm')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Rắc dinh dưỡng' }))
+    // Kéo thả hộp đồ ăn vào vùng đích của hũ thủy tinh để rắc dinh dưỡng.
+    vi.spyOn(screen.getByTestId('jar-drop-zone'), 'getBoundingClientRect').mockReturnValue({
+      left: 50,
+      top: 50,
+      right: 300,
+      bottom: 350,
+      width: 250,
+      height: 300,
+      x: 50,
+      y: 50,
+      toJSON: () => ({}),
+    })
+    fireEvent.pointerDown(foodBox, { button: 0, pointerId: 1, clientX: 20, clientY: 20 })
+    fireEvent.pointerMove(foodBox, { pointerId: 1, clientX: 160, clientY: 160 })
+    expect(screen.getByText('Thả để rắc vào hũ!')).toBeInTheDocument()
+    fireEvent.pointerUp(foodBox, { pointerId: 1, clientX: 160, clientY: 160 })
+
     expect(screen.getByText('Vụn dinh dưỡng đang rơi xuống. Giờ bật đèn ấm nhé!')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Bật đèn ấm' }))
+    expect(screen.getAllByTestId('fed-flake').length).toBeGreaterThan(0)
+    expect(screen.getByText('Lần chăm 1/3 · 27%')).toBeInTheDocument()
 
-    expect(screen.getByText('Rong biển xanh đã nhú mầm')).toBeInTheDocument()
+    // Bóng đèn hiện lời nhắc sau một nhịp chờ, bấm đèn trực tiếp để sưởi ấm rồi đèn tự tắt.
+    expect(await screen.findByText('Hãy bật đèn cho cây mau lớn nhé', {}, { timeout: 2000 })).toBeInTheDocument()
+    const valueBeforeLight = Number(screen.getByRole('progressbar').getAttribute('value'))
+    await user.click(screen.getByRole('button', { name: 'Bật đèn trên hũ cho cây mau lớn' }))
+
+    expect(screen.getByTestId('jar-warm-glow')).toHaveAttribute('data-lit', 'true')
+    await waitFor(() =>
+      expect(Number(screen.getByRole('progressbar').getAttribute('value'))).toBeGreaterThan(valueBeforeLight),
+    )
+    await waitFor(() => expect(screen.getByText('Rong biển xanh đã nhú mầm')).toBeInTheDocument(), { timeout: 3500 })
+
+    expect(screen.getByTestId('jar-warm-glow')).toHaveAttribute('data-lit', 'false')
     expect(screen.getByText('Một chú ốc sên đã dọn tới ở cùng!')).toBeInTheDocument()
-    const friends = screen.getByRole('region', { name: 'Bạn trong hũ' })
+    expect(screen.getByText(/sắp tới bạn Cua đỏ tinh nghịch sẽ ghé thăm/i)).toBeInTheDocument()
+    expect(screen.getByText('Lần chăm 2/3 · 33%')).toBeInTheDocument()
+    const friends = screen.getByRole('list', { name: 'Bạn đồng hành trong hũ' })
     expect(within(friends).getByText('Ốc sên nhỏ').parentElement).toHaveTextContent('Đã dọn tới')
-    expect(within(friends).getByText('Cua đỏ').parentElement).toHaveTextContent('Tới khi mầm lớn')
+    expect(within(friends).getByText('Cua đỏ').parentElement).toHaveTextContent('Sắp ghé thăm')
     expect(saved()).toMatchObject({ stage: 1, step: 'blow', bubbles: 0 })
   })
 
+  it('click trực tiếp vào hộp đồ ăn cũng tự rắc dinh dưỡng', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ version: 1, species: 'PEARL', stage: 0, step: 'feed', bubbles: 3 }))
+    api()
+    const { user } = renderRoute(URL)
+
+    const foodBox = await screen.findByRole('button', { name: 'Hộp đồ ăn dinh dưỡng: chạm hoặc kéo vào hũ để rắc' })
+    await user.click(foodBox)
+    expect(screen.getByText('Vụn dinh dưỡng đang rơi xuống. Giờ bật đèn ấm nhé!')).toBeInTheDocument()
+    expect(saved()).toMatchObject({ step: 'light' })
+  })
+
   it('chăm đủ 3 lần thì hoa nở, rồi mang sang Khu vườn bí mật', async () => {
+    setReduceMotion(true)
     api({
       'GET /games/secret-garden/stats': () =>
         json(200, {
@@ -112,6 +172,8 @@ describe('Khu vườn nhỏ', () => {
     await careOnce(user)
 
     expect(screen.getByText('Rong biển xanh đã nở rực rỡ')).toBeInTheDocument()
+    expect(screen.getByText('Đã nở rực rỡ · 100%')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '100')
     expect(screen.getByText('Cá ngựa và cá vàng đã dọn tới. Hoa đã nở!')).toBeInTheDocument()
     const handoff = screen.getByRole('button', { name: 'Trồng sang Khu vườn bí mật' })
     expect(handoff).toHaveFocus()

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Lamp, Sparkles, Sprout, Wind } from 'lucide-react'
-import { useRef, useState, type ReactNode, type RefCallback } from 'react'
+import { Lamp, Sparkles, Sprout, Wind } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefCallback } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,7 @@ import { Jar, type Effects } from './Jar'
 import {
   BLOOMED,
   BUBBLES,
+  careProgress,
   EMPTY,
   growing,
   parseJar,
@@ -27,27 +28,39 @@ import {
 } from './state'
 import { useHold } from './useHold'
 
+import './miniGarden.css'
+
 const STORAGE = 'mini-garden'
 const NO_EFFECTS: Effects = { blowing: 0, floated: 0, popped: 0, fed: 0, lit: 0 }
 
-const STEPS: { step: Step; title: string; hint: string }[] = [
-  { step: 'blow', title: 'Thổi bong bóng', hint: 'Giữ nút tới khi bong bóng đầy rồi thả tay, đủ 3 bong bóng.' },
-  { step: 'feed', title: 'Rắc dinh dưỡng', hint: 'Một nhúm vụn dinh dưỡng cho mầm khỏe.' },
-  { step: 'light', title: 'Bật đèn ấm', hint: 'Ánh đèn ấm giúp mầm lớn thêm một chút.' },
-]
+/** Thời gian đèn sưởi ấm cho mầm rồi tự tắt, đồng bộ với tốc độ thanh tiến độ (ms). */
+const LIGHT_MS = 2200
+const LAMP_FIRST_HINT_MS = 900
+const LAMP_HINT_CYCLE_MS = 5200
+const LAMP_HINT_SHOW_MS = 3200
+
+const LAMP_REMINDERS = [
+  'Hãy bật đèn cho cây mau lớn nhé',
+  'Mầm đang chờ chút nắng ấm nè!',
+  'Chạm vào bóng đèn hoặc bấm nút bên dưới nha',
+] as const
 
 const ACTIONS: Record<Step, { label: string; hint: string; icon: ReactNode }> = {
   blow: {
     label: 'Giữ để thổi bong bóng',
-    hint: 'Giữ nút tới khi bong bóng đầy rồi thả tay. Dùng bàn phím thì nhấn Enter.',
+    hint: 'Giữ nút tới khi bong bóng đầy rồi thả tay. Mỗi lần nổi 3 bọt khí. Bàn phím dùng Enter.',
     icon: <Wind aria-hidden />,
   },
   feed: {
     label: 'Rắc dinh dưỡng',
-    hint: 'Mầm đã no bong bóng. Rắc một nhúm dinh dưỡng nhé.',
+    hint: 'Hộp đồ ăn đã xuất hiện trên hũ — chạm, kéo thả vào hũ hoặc bấm nút để rắc nhé.',
     icon: <Sparkles aria-hidden />,
   },
-  light: { label: 'Bật đèn ấm', hint: 'Bật đèn ấm để mầm lớn lên.', icon: <Lamp aria-hidden /> },
+  light: {
+    label: 'Bật đèn ấm',
+    hint: 'Bật đèn cho mầm tắm nắng một lát, đèn sẽ tự tắt khi mầm lớn thêm.',
+    icon: <Lamp aria-hidden />,
+  },
 }
 
 /** Ai dọn tới ở cùng, từ giai đoạn nào. */
@@ -80,6 +93,36 @@ function stageText(jar: JarState): string {
   return [`Mầm ${label} đang chờ bạn`, `${label} đã nhú mầm`, `${label} đang lớn lên`, `${label} đã nở rực rỡ`][
     jar.stage
   ]!
+}
+
+function storyOf(jar: JarState, lighting: boolean): { chapter: string; upcoming: string; cue: string } {
+  const name = jar.species ? labelOf(jar.species) : 'mầm hoa'
+  const chapter = [
+    `Hạt ${name} đã ngủ yên dưới lớp cát biển mịn, chỉ chờ một hơi thở dịu dàng để tỉnh giấc.`,
+    `Chú Ốc sên nhỏ đã dọn tới nằm cạnh gốc ${name}, nghe từng nhịp bọt nước trong hũ.`,
+    `Bạn Cua đỏ đã ghé gõ càng chào Ốc sên! Cả khu vườn nhỏ bắt đầu rộn ràng hơn hẳn.`,
+    `Cả hũ thủy tinh đang lung linh cùng Ốc sên nhỏ, Cua đỏ, Cá ngựa và Cá vàng bên bông ${name} rực rỡ!`,
+  ][jar.stage]!
+
+  const upcoming = [
+    'Sắp tới bạn Ốc sên nhỏ sẽ ghé thăm ngay khi mầm xanh nhú lên đó!',
+    'Nghe đâu sắp tới bạn Cua đỏ tinh nghịch sẽ ghé thăm nếu mầm lớn thêm một bậc.',
+    'Chỉ một chặng nữa thôi là đôi Cá ngựa và Cá vàng sẽ bơi vào đón hoa nở rực rỡ!',
+    'Cả gia đình san hô đã sum vầy đủ mặt — bạn có thể mang hoa sang Khu vườn bí mật hoặc gieo mầm mới.',
+  ][jar.stage]!
+
+  const cue =
+    jar.stage === BLOOMED
+      ? 'Chúc mừng bạn đã chăm mầm lớn thành công!'
+      : lighting
+        ? 'Ánh đèn ấm đang nhẹ nhàng đánh thức mầm lớn lên từng chút một…'
+        : jar.step === 'blow'
+          ? 'Thổi đủ 3 lượt bọt khí dịu dàng để rễ mầm thêm khỏe nhé.'
+          : jar.step === 'feed'
+            ? 'Hộp đồ ăn vừa xuất hiện! Chạm hoặc kéo hộp đồ ăn vào hũ để rắc dinh dưỡng nha.'
+            : 'Hãy bật đèn ấm để mầm sưởi nắng một đoạn rồi tự lớn thêm nhé.'
+
+  return { chapter, upcoming, cue }
 }
 
 /** Hũ của tài khoản đang đăng nhập, lưu ngay sau mỗi thao tác. */
@@ -139,103 +182,83 @@ function SeedPicker({
   )
 }
 
-function CarePanel({ jar }: { jar: JarState }) {
+/** Bảng Kể chuyện duy nhất bên phải (gộp tiến độ 1 thanh + truyện đang diễn ra + bạn trong hũ). */
+function StoryPanel({ jar, lighting, lightFill }: { jar: JarState; lighting: boolean; lightFill: number }) {
   const bloomed = jar.stage === BLOOMED
-  const currentIndex = STEPS.findIndex((item) => item.step === jar.step)
+  const progress = careProgress(jar, lightFill)
+  const percent = Math.round(progress)
+  const story = storyOf(jar, lighting)
+
   return (
     <section aria-labelledby="care-title" className="paper grid gap-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="care-title" className="text-lg font-semibold">
-          Chăm mầm {jar.species ? labelOf(jar.species) : ''}
-        </h2>
-        <span className="text-sm text-muted-foreground">
-          {bloomed ? 'Đã nở rực rỡ' : `Lần chăm ${jar.stage + 1}/${BLOOMED}`}
-        </span>
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="care-title" className="text-lg font-semibold">
+            Chăm mầm {jar.species ? labelOf(jar.species) : ''}
+          </h2>
+          <span className="text-sm font-medium text-muted-foreground">
+            {bloomed ? 'Đã nở rực rỡ · 100%' : `Lần chăm ${jar.stage + 1}/${BLOOMED} · ${percent}%`}
+          </span>
+        </div>
+        <progress aria-labelledby="care-title" max={100} value={progress} className="mini-garden-progress" />
       </div>
-      <div aria-hidden className="grid grid-cols-3 gap-1.5">
-        {[0, 1, 2].map((index) => (
-          <span
-            key={index}
-            className={cn('h-2 rounded-full bg-muted transition-colors', index < jar.stage && 'bg-primary')}
-          />
-        ))}
+
+      {/* Câu chuyện theo chặng & hé lộ bạn mới sắp ghé thăm. */}
+      <div className="grid gap-2.5 rounded-2xl border bg-secondary/35 p-4">
+        <p className="font-display text-base leading-relaxed font-semibold text-heading">{story.chapter}</p>
+        <p className="rounded-xl bg-sky/75 px-3 py-2 text-sm font-medium text-sky-foreground">{story.upcoming}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <p className="text-sm text-muted-foreground">{story.cue}</p>
+          {!bloomed && jar.step === 'blow' ? (
+            <span className="flex items-center gap-1.5 rounded-full border bg-card px-2.5 py-1">
+              {Array.from({ length: BUBBLES }, (_, bubble) => (
+                <span
+                  key={bubble}
+                  aria-hidden
+                  className={cn(
+                    'size-3.5 rounded-full border-2 border-[#79adba] transition-colors',
+                    bubble < jar.bubbles && 'bg-[#bfe6ee]',
+                  )}
+                />
+              ))}
+              <span className="sr-only">
+                Đã thổi {jar.bubbles}/{BUBBLES} bong bóng
+              </span>
+            </span>
+          ) : null}
+        </div>
       </div>
-      <ol aria-label="Các bước chăm mầm" className="grid gap-2">
-        {STEPS.map((item, index) => {
-          const done = bloomed || index < currentIndex
-          const active = !bloomed && index === currentIndex
-          return (
-            <li
-              key={item.step}
-              aria-current={active ? 'step' : undefined}
-              className={cn(
-                'flex items-center gap-3 rounded-xl border p-3 transition-colors',
-                active ? 'border-primary bg-secondary text-secondary-foreground' : 'bg-card',
-                done && 'opacity-70',
-              )}
-            >
-              <span
+
+      {/* Các người bạn đồng hành trong hành trình câu chuyện. */}
+      <div className="grid gap-2">
+        <h3 id="friends-title" className="text-sm font-semibold text-heading">
+          Bạn đồng hành trong hũ
+        </h3>
+        <ul aria-labelledby="friends-title" className="grid grid-cols-3 gap-2 text-center text-sm">
+          {FRIENDS.map((friend) => {
+            const arrived = jar.stage >= friend.stage
+            const nextUp = jar.stage + 1 === friend.stage
+            return (
+              <li
+                key={friend.name}
                 className={cn(
-                  'grid size-8 shrink-0 place-items-center rounded-full border-2 font-display font-semibold',
-                  done ? 'border-primary bg-primary text-primary-foreground' : 'border-primary/40',
+                  'grid justify-items-center gap-1 rounded-xl border bg-card p-2 transition-colors',
+                  nextUp && 'border-dashed border-primary/50 bg-secondary/20',
+                  !arrived && !nextUp && 'border-dashed opacity-55 grayscale',
                 )}
               >
-                {done ? <Check aria-hidden className="size-4" /> : index + 1}
-                {done ? <span className="sr-only">Đã xong:</span> : null}
-              </span>
-              <span className="grid flex-1 gap-0.5">
-                <span className="font-semibold">{item.title}</span>
-                <span className="text-sm text-muted-foreground">{item.hint}</span>
-              </span>
-              {item.step === 'blow' && !bloomed ? (
-                <span className="flex gap-1">
-                  {Array.from({ length: BUBBLES }, (_, bubble) => (
-                    <span
-                      key={bubble}
-                      aria-hidden
-                      className={cn(
-                        'size-3.5 rounded-full border-2 border-[#79adba] transition-colors',
-                        (done || bubble < jar.bubbles) && 'bg-[#bfe6ee]',
-                      )}
-                    />
-                  ))}
-                  <span className="sr-only">
-                    Đã thổi {done ? BUBBLES : jar.bubbles}/{BUBBLES} bong bóng
-                  </span>
+                <span className={cn('grid h-10 place-items-center', nextUp && 'opacity-70 grayscale-[45%]')}>
+                  {friend.art}
                 </span>
-              ) : null}
-            </li>
-          )
-        })}
-      </ol>
-    </section>
-  )
-}
-
-function Friends({ stage }: { stage: number }) {
-  return (
-    <section aria-labelledby="friends-title" className="paper grid gap-3 p-4 sm:p-5">
-      <h2 id="friends-title" className="text-lg font-semibold">
-        Bạn trong hũ
-      </h2>
-      <ul className="grid grid-cols-3 gap-2 text-center text-sm">
-        {FRIENDS.map((friend) => {
-          const arrived = stage >= friend.stage
-          return (
-            <li
-              key={friend.name}
-              className={cn(
-                'grid justify-items-center gap-1 rounded-xl border bg-card p-2',
-                !arrived && 'border-dashed opacity-55 grayscale',
-              )}
-            >
-              <span className="grid h-10 place-items-center">{friend.art}</span>
-              <span className="font-semibold leading-tight">{friend.name}</span>
-              <span className="text-xs text-muted-foreground">{arrived ? 'Đã dọn tới' : friend.when}</span>
-            </li>
-          )
-        })}
-      </ul>
+                <span className="leading-tight font-semibold">{friend.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {arrived ? 'Đã dọn tới' : nextUp ? 'Sắp ghé thăm' : friend.when}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
     </section>
   )
 }
@@ -246,10 +269,56 @@ export function MiniGardenPage() {
   const { jar, act } = useJar()
   const [effects, setEffects] = useState(NO_EFFECTS)
   const [message, setMessage] = useState('')
+  const [lighting, setLighting] = useState(false)
+  const [lightFill, setLightFill] = useState(0)
+  const [lampHintIndex, setLampHintIndex] = useState<number | null>(null)
   const card = useRef<HTMLElement>(null)
+  const lightTimerRef = useRef<number | null>(null)
+  const lightIntervalRef = useRef<number | null>(null)
   // Sau khi gieo, nở hoa hay gieo lại, đưa tiêu điểm tới nút kế tiếp để bàn phím đi tiếp được.
   const focusNext = useRef(false)
   const bloomed = jar.species !== null && jar.stage === BLOOMED
+
+  const clearLightingTimers = useCallback(() => {
+    if (lightTimerRef.current !== null) {
+      window.clearTimeout(lightTimerRef.current)
+      lightTimerRef.current = null
+    }
+    if (lightIntervalRef.current !== null) {
+      window.clearInterval(lightIntervalRef.current)
+      lightIntervalRef.current = null
+    }
+  }, [])
+
+  useEffect(() => clearLightingTimers, [clearLightingTimers])
+
+  // Lâu lâu bóng đèn hiện lời nhắc ở bước bật đèn, và tắt khi bật đèn hoặc chuyển bước.
+  useEffect(() => {
+    if (!growing(jar) || jar.step !== 'light' || lighting) {
+      return
+    }
+    let hintStep = 0
+    let hideTimer: number | null = null
+    let cycleInterval: number | null = null
+
+    const showHint = () => {
+      setLampHintIndex(hintStep % LAMP_REMINDERS.length)
+      hintStep += 1
+      if (hideTimer !== null) window.clearTimeout(hideTimer)
+      hideTimer = window.setTimeout(() => setLampHintIndex(null), LAMP_HINT_SHOW_MS)
+    }
+
+    const firstTimer = window.setTimeout(() => {
+      showHint()
+      cycleInterval = window.setInterval(showHint, LAMP_HINT_CYCLE_MS)
+    }, LAMP_FIRST_HINT_MS)
+
+    return () => {
+      window.clearTimeout(firstTimer)
+      if (hideTimer !== null) window.clearTimeout(hideTimer)
+      if (cycleInterval !== null) window.clearInterval(cycleInterval)
+    }
+  }, [jar, lighting])
 
   const bump = (key: Exclude<keyof Effects, 'blowing'>) => setEffects((old) => ({ ...old, [key]: old[key] + 1 }))
 
@@ -260,8 +329,8 @@ export function MiniGardenPage() {
       bump('floated')
       setMessage(
         next.step === 'feed'
-          ? 'Đủ 3 bong bóng rồi! Giờ rắc dinh dưỡng nhé.'
-          : `Bong bóng ${next.bubbles}/${BUBBLES} đã bay lên.`,
+          ? 'Đủ 3 lượt bong bóng rồi! Hộp đồ ăn đã xuất hiện bên hũ đó.'
+          : `3 bọt khí đợt ${next.bubbles}/${BUBBLES} đã bay lên.`,
       )
     },
     onShort: () => {
@@ -281,28 +350,64 @@ export function MiniGardenPage() {
     }
 
   function sow(species: FlowerType) {
+    clearLightingTimers()
+    setLighting(false)
+    setLightFill(0)
+    setLampHintIndex(null)
     act({ type: 'sow', species })
     setEffects(NO_EFFECTS)
     setMessage(`Hạt ${labelOf(species)} đã nằm trong cát.`)
     focusNext.current = true
   }
 
-  function feed() {
-    if (hold.swallowClick()) return
+  function feed(directFromJar = false) {
+    if (!directFromJar && hold.swallowClick()) return
+    if (!growing(jar) || jar.step !== 'feed') return
     act({ type: 'feed' })
     bump('fed')
     setMessage('Vụn dinh dưỡng đang rơi xuống. Giờ bật đèn ấm nhé!')
   }
 
-  function light() {
-    if (hold.swallowClick()) return
-    const next = act({ type: 'light' })
+  function light(directFromJar = false) {
+    if (!directFromJar && hold.swallowClick()) return
+    if (lighting || !growing(jar) || jar.step !== 'light') return
+    setLampHintIndex(null)
     bump('lit')
-    setMessage(ARRIVALS[next.stage]!)
-    if (next.stage === BLOOMED) focusNext.current = true
+
+    if (motionReduced()) {
+      const next = act({ type: 'light' })
+      setLightFill(0)
+      setMessage(ARRIVALS[next.stage]!)
+      if (next.stage === BLOOMED) focusNext.current = true
+      return
+    }
+
+    setLighting(true)
+    setLightFill(0.1)
+    setMessage('Đèn đang sưởi ấm cho mầm lớn lên…')
+
+    const stepMs = 100
+    let elapsed = 0
+    lightIntervalRef.current = window.setInterval(() => {
+      elapsed += stepMs
+      setLightFill(Math.min(1, 0.1 + 0.9 * (elapsed / LIGHT_MS)))
+    }, stepMs)
+
+    lightTimerRef.current = window.setTimeout(() => {
+      clearLightingTimers()
+      setLighting(false)
+      setLightFill(0)
+      const next = act({ type: 'light' })
+      setMessage(ARRIVALS[next.stage]!)
+      if (next.stage === BLOOMED) focusNext.current = true
+    }, LIGHT_MS)
   }
 
   function reset() {
+    clearLightingTimers()
+    setLighting(false)
+    setLightFill(0)
+    setLampHintIndex(null)
     act({ type: 'reset' })
     setEffects(NO_EFFECTS)
     setMessage('')
@@ -312,11 +417,14 @@ export function MiniGardenPage() {
   function plantInSecretGarden() {
     const species = jar.species
     if (!species) return
+    clearLightingTimers()
     act({ type: 'reset' })
     void navigate('/employee/games/secret-garden', { state: { plant: species } })
   }
 
   const action = ACTIONS[jar.step]
+  const activeLampHint =
+    growing(jar) && jar.step === 'light' && !lighting && lampHintIndex !== null ? LAMP_REMINDERS[lampHintIndex]! : null
 
   return (
     <GameShell
@@ -331,7 +439,14 @@ export function MiniGardenPage() {
           className="paper scroll-mt-20 scroll-mb-24 overflow-hidden p-0 md:scroll-mb-4"
         >
           <div className="relative bg-[linear-gradient(180deg,#e4f4f3_0%,#c3e5ea_100%)] px-4 pt-6 pb-1">
-            <Jar jar={jar} effects={{ ...effects, blowing: hold.progress }} />
+            <Jar
+              jar={jar}
+              effects={{ ...effects, blowing: hold.progress }}
+              lighting={lighting}
+              lampHint={activeLampHint}
+              onFeed={() => feed(true)}
+              onLight={() => light(true)}
+            />
           </div>
           <div className="grid justify-items-center gap-3 p-4 text-center sm:p-5">
             <p id="jar-status" role="status" className="font-display text-lg font-semibold text-heading">
@@ -354,9 +469,12 @@ export function MiniGardenPage() {
                 <Button
                   ref={focusOnMount(true)}
                   size="lg"
+                  disabled={lighting}
                   aria-describedby="mini-garden-hint"
                   className="relative min-w-60 touch-none overflow-hidden select-none"
-                  {...(jar.step === 'blow' ? hold.handlers : { onClick: jar.step === 'feed' ? feed : light })}
+                  {...(jar.step === 'blow'
+                    ? hold.handlers
+                    : { onClick: () => (jar.step === 'feed' ? feed(false) : light(false)) })}
                 >
                   {jar.step === 'blow' ? (
                     <span
@@ -366,7 +484,7 @@ export function MiniGardenPage() {
                     />
                   ) : null}
                   {action.icon}
-                  <span className="relative">{action.label}</span>
+                  <span className="relative">{lighting ? 'Đèn đang sưởi ấm…' : action.label}</span>
                 </Button>
                 <p id="mini-garden-hint" className="text-sm text-muted-foreground">
                   {action.hint}
@@ -383,10 +501,7 @@ export function MiniGardenPage() {
           {jar.species === null ? (
             <SeedPicker onSow={sow} focusRef={focusOnMount(false)} />
           ) : (
-            <>
-              <CarePanel jar={jar} />
-              <Friends stage={jar.stage} />
-            </>
+            <StoryPanel jar={jar} lighting={lighting} lightFill={lightFill} />
           )}
         </div>
       </div>
