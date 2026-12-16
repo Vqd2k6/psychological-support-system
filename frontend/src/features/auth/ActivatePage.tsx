@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
-import { DemoAiNotice } from '@/components/DemoNotice'
+import { DemoAiNotice } from '@/components/DemoAiNotice'
 import { FormError } from '@/components/FormAlert'
 import { FormField } from '@/components/FormField'
 import { Button } from '@/components/ui/button'

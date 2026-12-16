@@ -999,13 +999,10 @@
 
 /*
  * Phần khung cổng phía trên và quanh nội dung: header h-14 + viền 1px + lề trên dưới của <main> (py-6).
- * Trang Trò chuyện dùng để vừa một màn hình. Máy demo có thêm dải "Bản thử nghiệm" cao ~2rem.
+ * Trang Trò chuyện dùng để vừa một màn hình.
  */
 :root {
   --portal-chrome: calc(6.5rem + 1px);
-}
-:root:has([data-demo-notice]) {
-  --portal-chrome: calc(8.5rem + 1px);
 }
 
 /* Chuyển câu hỏi có hướng cho Bài tự đánh giá (tự tắt khi bật Giảm chuyển động). */

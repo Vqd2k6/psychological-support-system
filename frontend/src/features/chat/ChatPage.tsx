@@ -4,7 +4,7 @@ import { ClipboardList, History, Info, Plus, RotateCcw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { DemoAiNotice } from '@/components/DemoNotice'
+import { DemoAiNotice } from '@/components/DemoAiNotice'
 import { FormError } from '@/components/FormAlert'
 import conversationLg from '@/assets/seahorses/scene-conversation-1536.webp'
 import conversationSm from '@/assets/seahorses/scene-conversation-768.webp'

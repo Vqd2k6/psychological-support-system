@@ -2,7 +2,7 @@
 
 Hướng dẫn dựng máy demo (staging) từ [render.yaml](../../render.yaml). Máy demo gửi thư thật qua Gmail và gọi Gemini thật bằng API key của Google AI Studio (gói miễn phí, `APP_ENV=staging`). Ở gói này Google được dùng nội dung để cải thiện sản phẩm và người thật có thể đọc. Vì vậy:
 
-- Chỉ dùng thông tin giả. Mọi trang đều hiện dải băng nhắc điều này.
+- Chỉ dùng thông tin giả. Giao diện không còn dải băng nhắc, nên phải tự dặn người test.
 - Tài khoản thử dùng email thật của người test. Danh sách này không đưa vào Git.
 
 ## Thành phần và chi phí

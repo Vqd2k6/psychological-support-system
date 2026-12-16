@@ -8,9 +8,6 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/index.html frontend/vite.config.ts frontend/tsconfig.json frontend/tsconfig.app.json frontend/tsconfig.node.json ./
 COPY frontend/public public
 COPY frontend/src src
-# Có giá trị thì mọi trang hiện dải băng "Bản thử nghiệm" (máy demo).
-ARG VITE_DEMO_NOTICE=""
-ENV VITE_DEMO_NOTICE=$VITE_DEMO_NOTICE
 # Có giá trị thì báo AI đang chạy gói miễn phí (đi cùng ALLOW_GEMINI_API_KEY của backend).
 ARG VITE_FREE_AI_NOTICE=""
 ENV VITE_FREE_AI_NOTICE=$VITE_FREE_AI_NOTICE

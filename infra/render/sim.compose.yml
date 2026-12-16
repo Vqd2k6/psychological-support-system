@@ -30,7 +30,7 @@ services:
     build:
       context: ../..
       dockerfile: frontend/Dockerfile
-      args: { VITE_DEMO_NOTICE: "1", VITE_FREE_AI_NOTICE: "1" }
+      args: { VITE_FREE_AI_NOTICE: "1" }
     image: wwrender-web
     environment:
       NGINX_PROXY_MODE: render

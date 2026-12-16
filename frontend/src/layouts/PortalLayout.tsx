@@ -5,7 +5,6 @@ import { NavLink, Outlet } from 'react-router'
 
 import { AccountMenu } from '@/components/AccountMenu'
 import { Brand } from '@/components/Brand'
-import { DemoNotice } from '@/components/DemoNotice'
 import { SeaIcon } from '@/components/SeaIcon'
 import { SkipLink } from '@/components/SkipLink'
 import { SupportButton } from '@/components/SupportButton'
@@ -213,7 +212,6 @@ export function PortalLayout({ role }: { role: Role }) {
   return (
     <div className={cn('flex min-h-dvh flex-col', employee && 'pb-16 md:pb-0')}>
       <SkipLink />
-      <DemoNotice />
       <header className="sticky top-0 z-30 border-b bg-header">
         <div className="flex h-14 items-center justify-between gap-2 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-1.5">
