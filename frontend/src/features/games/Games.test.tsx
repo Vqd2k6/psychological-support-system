@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as download from '@/lib/download'
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
 
-import { bubbleLayout } from './energy'
+import { bubbleLayout, MIN_BUBBLE_SIZE } from './energy'
 import { blendIntensity, blendRecipe, FRUITS, mixSmoothieColors, targetMashHits } from './fruits'
 
 const me = () => json(200, { data: profile() })
@@ -199,19 +199,35 @@ describe('Sinh tố cảm xúc', () => {
 })
 
 describe('Bản đồ năng lượng', () => {
-  it('thêm, sửa, xóa bong bóng và chặn ở bong bóng thứ 13', async () => {
+  it('thêm, sửa, xóa bong bóng không giới hạn vượt quá 12 cái với ngoài to hơn trong', async () => {
     const { user } = game('energy-map')
     const input = await screen.findByRole('textbox', { name: 'Điều bạn yêu thích, trân trọng' })
     expect(input).toHaveAttribute('maxLength', '24')
+    expect(screen.getByText('Đã có 0 bong bóng.')).toBeInTheDocument()
     const blow = screen.getByRole('button', { name: '+ Thổi bong bóng' })
 
     for (let i = 1; i <= 12; i++) {
       fireEvent.change(input, { target: { value: `điều ${i}` } })
       fireEvent.click(blow)
     }
-    fireEvent.change(input, { target: { value: 'điều 13' } })
-    expect(blow).toBeDisabled()
-    expect(screen.getAllByRole('button', { name: /^Chỉnh / })).toHaveLength(12)
+    expect(screen.getByText('Đã có 12 bong bóng.')).toBeInTheDocument()
+    const outer1At12 = parseFloat(screen.getByRole('button', { name: 'Chỉnh điều 1' }).style.width)
+    const inner12At12 = parseFloat(screen.getByRole('button', { name: 'Chỉnh điều 12' }).style.width)
+    expect(outer1At12).toBeGreaterThan(inner12At12)
+    expect(inner12At12).toBeGreaterThanOrEqual(MIN_BUBBLE_SIZE)
+
+    // Thêm vượt 12 bong bóng không bị khóa, vẫn giữ quy luật ngoài to hơn trong.
+    for (let i = 13; i <= 15; i++) {
+      fireEvent.change(input, { target: { value: `điều ${i}` } })
+      expect(blow).toBeEnabled()
+      fireEvent.click(blow)
+    }
+    expect(screen.getAllByRole('button', { name: /^Chỉnh / })).toHaveLength(15)
+    expect(screen.getByText('Đã có 15 bong bóng.')).toBeInTheDocument()
+    const width1At15 = parseFloat(screen.getByRole('button', { name: 'Chỉnh điều 1' }).style.width)
+    const width15At15 = parseFloat(screen.getByRole('button', { name: 'Chỉnh điều 15' }).style.width)
+    expect(width1At15).toBeGreaterThan(width15At15)
+    expect(width15At15).toBeGreaterThanOrEqual(MIN_BUBBLE_SIZE)
 
     await user.click(screen.getByRole('button', { name: 'Chỉnh điều 1' }))
     await user.clear(input)
@@ -219,10 +235,16 @@ describe('Bản đồ năng lượng', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
     await user.click(screen.getByRole('button', { name: 'Chỉnh Trà sữa' }))
     await user.click(screen.getByRole('button', { name: 'Xóa bong bóng' }))
-    expect(screen.getAllByRole('button', { name: /^Chỉnh / })).toHaveLength(11)
+    expect(screen.getAllByRole('button', { name: /^Chỉnh / })).toHaveLength(14)
+    expect(screen.getByText('Đã có 14 bong bóng.')).toBeInTheDocument()
+    const meanAt14 =
+      screen
+        .getAllByRole('button', { name: /^Chỉnh / })
+        .reduce((sum, button) => sum + parseFloat(button.style.width), 0) / 14
+    expect(meanAt14).toBeGreaterThan(width15At15)
   })
 
-  it('thêm từ gợi ý và lưu ảnh PNG đúng tên', async () => {
+  it('thêm từ gợi ý kể cả khi đã vượt 12 bong bóng và lưu ảnh PNG đúng tên', async () => {
     const context = new Proxy(
       { measureText: () => ({ width: 1 }) },
       { get: (target, key) => (key in target ? target[key as 'measureText'] : () => {}), set: () => true },
@@ -232,9 +254,17 @@ describe('Bản đồ năng lượng', () => {
     const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {})
     const { user } = game('energy-map')
 
-    await user.click(await screen.findByRole('button', { name: 'Gợi ý ngẫu nhiên' }))
+    const input = await screen.findByRole('textbox', { name: 'Điều bạn yêu thích, trân trọng' })
+    const blow = screen.getByRole('button', { name: '+ Thổi bong bóng' })
+    for (let i = 1; i <= 14; i++) {
+      fireEvent.change(input, { target: { value: `mục ${i}` } })
+      fireEvent.click(blow)
+    }
+
+    await user.click(screen.getByRole('button', { name: 'Gợi ý ngẫu nhiên' }))
     await user.click(screen.getByRole('button', { name: 'Trà sữa' }))
     expect(screen.getByRole('button', { name: 'Chỉnh Trà sữa' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Chỉnh / })).toHaveLength(15)
 
     await user.click(screen.getByRole('button', { name: 'Lưu bản đồ' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.any(Blob), 'ban-do-nang-luong.png'))
@@ -242,15 +272,41 @@ describe('Bản đồ năng lượng', () => {
     expect(screen.queryByRole('button', { name: /^Chỉnh / })).not.toBeInTheDocument()
   })
 
-  it('xếp 12 bong bóng không đè lên nhau', () => {
-    const circles = Array.from({ length: 12 }, (_, index) => bubbleLayout(index))
-    circles.forEach((a, i) => {
-      circles.slice(i + 1).forEach((b) => {
-        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual((a.size + b.size) / 2)
+  it('xếp bong bóng không đè nhau, ngoài to hơn trong và giữ cỡ sàn tối thiểu ở mật độ cao', () => {
+    for (const total of [6, 12, 20, 31, 40, 80]) {
+      const circles = Array.from({ length: total }, (_, index) => bubbleLayout(index, total))
+      circles.forEach((a, i) => {
+        circles.slice(i + 1).forEach((b) => {
+          expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual((a.size + b.size) / 2 - 1e-6)
+        })
+        // Không tràn khỏi bản đồ và không đè nhân vật ở giữa (rộng 24%).
+        expect(Math.hypot(a.x - 50, a.y - 50) + a.size / 2).toBeLessThanOrEqual(50)
+        expect(Math.hypot(a.x - 50, a.y - 50) - a.size / 2).toBeGreaterThanOrEqual(12)
       })
-      // Không tràn khỏi bản đồ và không đè nhân vật ở giữa (rộng 24%).
-      expect(Math.hypot(a.x - 50, a.y - 50) + a.size / 2).toBeLessThanOrEqual(50)
-      expect(Math.hypot(a.x - 50, a.y - 50) - a.size / 2).toBeGreaterThanOrEqual(12)
+      const byDist = [...circles].sort((a, b) => Math.hypot(a.x - 50, a.y - 50) - Math.hypot(b.x - 50, b.y - 50))
+      const half = Math.floor(byDist.length / 2)
+      const innerAvg = byDist.slice(0, half).reduce((sum, c) => sum + c.size, 0) / half
+      const outerAvg = byDist.slice(-half).reduce((sum, c) => sum + c.size, 0) / half
+      expect(outerAvg).toBeGreaterThan(innerAvg)
+    }
+
+    const avgSize = (total: number) =>
+      Array.from({ length: total }, (_, i) => bubbleLayout(i, total)).reduce((sum, c) => sum + c.size, 0) / total
+    expect(avgSize(25)).toBeLessThan(avgSize(12))
+    expect(avgSize(40)).toBeLessThan(avgSize(25))
+    expect(avgSize(80)).toBeLessThan(avgSize(40))
+
+    // Khi quá dày đặc (170 bong bóng), giữ cỡ sàn tối thiểu 6%, không đè nhau và vẫn nằm trong vành khuyên bản đồ.
+    const dense = Array.from({ length: 170 }, (_, index) => bubbleLayout(index, 170))
+    dense.forEach((circle, i) => {
+      expect(circle.size).toBeGreaterThanOrEqual(MIN_BUBBLE_SIZE)
+      dense.slice(i + 1).forEach((other) => {
+        expect(Math.hypot(circle.x - other.x, circle.y - other.y)).toBeGreaterThanOrEqual(
+          (circle.size + other.size) / 2 - 1e-6,
+        )
+      })
+      expect(Math.hypot(circle.x - 50, circle.y - 50) + circle.size / 2).toBeLessThanOrEqual(50)
+      expect(Math.hypot(circle.x - 50, circle.y - 50) - circle.size / 2).toBeGreaterThanOrEqual(12)
     })
   })
 })
