@@ -176,10 +176,13 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 
 ### `FR-GAME-06`: Trò chơi 6 — "Khu vườn nhỏ (Mini Garden)"
 - **Mục đích:** Hoạt động vi tương tác (micro-break) đơn giản, mang lại cảm giác chăm sóc và nuôi dưỡng nhẹ nhàng.
+- **Bố cục:** hũ thủy tinh trên kệ gỗ dưới nước (giao diện Seahorses, D50) ở bên trái, bảng chăm sóc ở bên phải; trên điện thoại xếp dọc, hũ ở trên. Bong bóng nhỏ luôn nổi lên từ cát, bông hoa đung đưa; mọi chuyển động tắt khi người dùng bật giảm chuyển động.
 - **Cơ chế:**
-  - Hiển thị một mầm san hô trong hũ thủy tinh (giao diện Seahorses, D50) đi qua **4 giai đoạn phát triển**:
-    1. *Mầm san hô đang chờ bạn*
-    2. *San hô đã nhú thêm nhánh*
-    3. *San hô đang lớn lên*
-    4. *San hô đã nở rực rỡ*
-  - Nhân viên bấm **"Thả bong bóng dinh dưỡng"** để chuyển sang giai đoạn tiếp theo; khi san hô nở, nút đổi thành **"Gieo một mầm mới"** để bắt đầu chu kỳ mới, kèm nút quay lại góc thư giãn.
+  1. **Chọn hạt giống:** 10 gói hạt, cùng 10 loài hoa biển của *Khu vườn bí mật* (`FR-GAME-04`), mỗi gói có tên và một câu mô tả. Chọn một gói thì hạt rơi xuống cát và nhú hai lá.
+  2. **Chăm mầm qua 4 giai đoạn:** *Mầm {loài} đang chờ bạn* → *{loài} đã nhú mầm* → *{loài} đang lớn lên* → *{loài} đã nở rực rỡ*. Mỗi lần lớn cần đủ **3 bước theo thứ tự**, hiện thành danh sách bước có đánh dấu bước đang làm:
+     - **Thổi bong bóng:** giữ nút *"Giữ để thổi bong bóng"*, bong bóng phồng dần ở đáy hũ (khoảng 0,9 giây là đầy). Thả tay khi đã đầy thì bong bóng bay lên, cần đủ **3 bong bóng**; thả quá sớm thì bong bóng vỡ và hiện *"Giữ lâu hơn một chút nhé"*. Bàn phím và trình đọc màn hình: nhấn Enter/Space là thổi một bong bóng đầy.
+     - **Rắc dinh dưỡng:** một lần bấm, vụn dinh dưỡng rơi xuống hũ.
+     - **Bật đèn ấm:** một lần bấm, đèn trên hũ sáng ấm, bông lớn thêm một cỡ (nảy nhẹ) rồi đèn tắt.
+  3. **Bạn dọn vào hũ:** mầm nhú thì có **ốc sên**, mầm lớn thì có **cua đỏ** bò trên cát, hoa nở thì có **cá ngựa** và **cá vàng** bơi quanh. Mục *Bạn trong hũ* cho biết bạn nào đã tới, bạn nào còn chờ; dòng trạng thái báo khi có bạn mới.
+  4. **Khi hoa nở:** nút **"Trồng sang Khu vườn bí mật"** mở *Khu vườn bí mật* với khay trồng hoa mở sẵn, loài vừa nở đứng đầu khay (nhãn *"Từ Khu vườn nhỏ"*), rồi hũ trở về trống. Nút **"Gieo một mầm mới"** làm trống hũ để chọn hạt khác.
+- **Lưu tiến độ:** hũ (loài, giai đoạn, bước, số bong bóng) lưu trong trình duyệt **theo từng tài khoản**, mở lại trang vẫn còn; dữ liệu hỏng thì bắt đầu hũ trống. Không gửi về server. **Đăng xuất (bấm *Đăng xuất* hoặc tự đăng xuất vì không thao tác) xóa toàn bộ** dữ liệu riêng của mọi tài khoản trên trình duyệt (`FR-AUTH-03`).

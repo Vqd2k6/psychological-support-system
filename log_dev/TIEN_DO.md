@@ -27,6 +27,16 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Khu vườn nhỏ: chọn hạt giống, chăm mầm từng bước, bạn dọn vào hũ (nhánh `dev`)
+
+Chỉ đổi frontend, API giữ nguyên. Theo góp ý của khách: trò chơi quá đơn giản, một nút bấm là lớn.
+
+- **Luồng chơi:** chọn 1 trong 10 gói hạt (cùng loài với Khu vườn bí mật) → 4 giai đoạn, mỗi lần lớn qua 3 bước: *Giữ để thổi bong bóng* (giữ khoảng 0,9 giây là đầy, cần 3 bong bóng, thả sớm thì vỡ; Enter/Space thổi một bong bóng đầy), *Rắc dinh dưỡng*, *Bật đèn ấm*. Ốc sên, cua đỏ, cá ngựa và cá vàng dọn tới theo giai đoạn. Hoa nở thì *Trồng sang Khu vườn bí mật* (mở khay trồng, loài này đứng đầu) hoặc *Gieo một mầm mới*.
+- **Mã:** `features/games/mini-garden/` gồm `state.ts` (reducer có phiên bản, bỏ qua thao tác sai thứ tự, đọc dữ liệu hỏng thì về hũ trống), `useHold.ts` (giữ để thổi; nuốt cú click trình duyệt bắn ra ngay sau khi thả tay để không nhảy qua bước rắc dinh dưỡng), `Jar.tsx` (hũ trên kệ, hạt rơi, mầm nhú, bong bóng, vụn dinh dưỡng, đèn ấm, sinh vật dùng chung `garden/creatures.tsx`), `MiniGardenPage.tsx` (2 cột từ `lg`, tiêu điểm đi theo bước kế tiếp). Thêm keyframe `garden-pace` (cá quay đầu trong hũ). Xóa `features/games/MiniGardenPage.tsx` cũ.
+- **Lưu tiến độ:** `lib/userStorage.ts` lưu theo khóa `ww-user:{userId}:mini-garden`; `useLogout` và tự đăng xuất vì không thao tác gọi `clearUserStorage()`.
+- **Tài liệu:** FR-GAME-06 ở 05, SCR-EMP-11 ở 07.
+- **Kiểm thử:** `state.test.ts` (3 test) và `MiniGarden.test.tsx` (8 test: chọn hạt, giữ ngắn/đủ/Enter và cú click sau khi thả, đủ 3 lần thì nở rồi sang Khu vườn bí mật, mở lại còn nguyên, dữ liệu hỏng, gieo mầm mới, đăng xuất và tự đăng xuất xóa hũ); bỏ test cũ trong `Games.test.tsx`. Đã giữ chuột thật bằng Chrome headless ở 1440×816 và 390×844: bong bóng phồng, vỡ khi thả sớm, đủ 3 lần thì nở, sang Khu vườn bí mật với khay mở sẵn. Sau khi chụp: gói hạt 2 cột cho đỡ chật, đèn ấm tỏa mềm không viền, sao lấp lánh khi nở.
+
 ### 2026-12-16: Khu vườn bí mật thành rạn hoa: kéo thả để trồng, tự chọn bông để hái (D51, nhánh `dev`)
 
 Theo góp ý của khách: vườn đơn điệu, trống, hái ngẫu nhiên không có ý nghĩa. Quyết định mới **D51**: mỗi bông chỉ một người đọc, hái tối đa 3 bông/ngày, vị trí hoa lưu ở server.

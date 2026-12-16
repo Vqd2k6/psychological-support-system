@@ -45,6 +45,23 @@
   }
 }
 
+/* Cá bơi qua lại trong hũ, quay đầu ở hai đầu; quãng bơi đặt bằng --garden-range. */
+@keyframes garden-pace {
+  0%,
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+  46% {
+    transform: translateX(var(--garden-range, 40px)) scaleX(1);
+  }
+  50% {
+    transform: translateX(var(--garden-range, 40px)) scaleX(-1);
+  }
+  96% {
+    transform: translateX(0) scaleX(-1);
+  }
+}
+
 @keyframes garden-hop {
   0%,
   60%,

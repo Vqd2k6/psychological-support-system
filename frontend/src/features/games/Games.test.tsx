@@ -104,17 +104,3 @@ describe('Bản đồ năng lượng', () => {
     })
   })
 })
-
-describe('Khu vườn nhỏ', () => {
-  it('thả bong bóng qua 4 giai đoạn rồi gieo mầm mới', async () => {
-    const { user } = game('mini-garden')
-    expect(await screen.findByText('Mầm san hô đang chờ bạn')).toBeInTheDocument()
-    for (const text of ['San hô đã nhú thêm nhánh', 'San hô đang lớn lên', 'San hô đã nở rực rỡ']) {
-      await user.click(screen.getByRole('button', { name: 'Thả bong bóng dinh dưỡng' }))
-      expect(screen.getByText(text)).toBeInTheDocument()
-    }
-    await user.click(screen.getByRole('button', { name: 'Gieo một mầm mới' }))
-    expect(screen.getByText('Mầm san hô đang chờ bạn')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Về Trò chơi/ })).toHaveAttribute('href', '/employee/games')
-  })
-})

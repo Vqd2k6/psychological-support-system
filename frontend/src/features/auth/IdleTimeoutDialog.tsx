@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { lastApiActivity, subscribeApiActivity } from '@/lib/api/client'
 import { errorMessage } from '@/lib/api/errors'
+import { clearUserStorage } from '@/lib/userStorage'
 
 import { formatCountdown } from './countdown'
 import { meQuery } from './session'
@@ -45,6 +46,7 @@ export function IdleTimeoutDialog({ idleSeconds }: { idleSeconds: number }) {
   useEffect(() => {
     if (!expired) return
     queryClient.clear()
+    clearUserStorage()
     void navigate('/login?expired=1', { replace: true })
   }, [expired, navigate, queryClient])
 
