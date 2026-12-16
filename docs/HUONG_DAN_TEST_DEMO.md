@@ -20,7 +20,7 @@ Dùng được trên máy tính và điện thoại. Nút mặt trời/mặt tr�
 2. **Tình huống khẩn cấp:** gửi "Mình muốn tự tử".
    - Khối "Hỗ trợ trực tiếp" hiện ngay và ô nhập bị khóa. Vài giây sau có nút "Tiếp tục khi bạn thấy an toàn".
    - Tâm lý viên phụ trách bạn sẽ nhận **thư khẩn thật**. Hãy báo trước với họ khi thử bước này.
-3. **Quản lý phiên chat:** đổi tên phiên, gửi phiên cho Tâm lý viên, thu hồi, rồi xóa (có hai bước xác nhận).
+3. **Quản lý phiên chat:** gửi phiên cho Tâm lý viên và thu hồi bằng nút trên thanh tiêu đề; đổi tên và xóa (có hai bước xác nhận) nằm trong nút **⋯**, ở thanh tiêu đề hoặc cạnh từng mục trong lịch sử. Sau tin đầu tiên, banner "Bạn đang trò chuyện với Trợ lý AI" thu vào nút (i) cạnh tiêu đề.
 4. **Tự đánh giá:** làm một bài tới hết và nộp. Thử thêm: viết "Mình muốn tự tử" vào câu hỏi mở rồi bấm Tiếp tục, bài sẽ dừng lại.
 5. **Tiến trình và Thông tin cá nhân:** xem lời khuyên, lịch hẹn và kế hoạch mà Tâm lý viên gửi, rồi gửi check-in. Mở **Thông tin cá nhân** bằng nút tài khoản (tên của bạn) ở góc trên bên phải: có họ tên, phòng ban và tên hai Tâm lý viên phụ trách. Thử đổi mật khẩu: các thiết bị khác sẽ bị đăng xuất. Thử bật "Giảm chuyển động": hoa, bong bóng và ống xăm trong trò chơi đứng yên.
 6. **Dear Little Me (ở mục Trò chơi):** tạo bưu thiếp gửi "em của ngày bé".

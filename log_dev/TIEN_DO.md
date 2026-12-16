@@ -27,6 +27,17 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Trang Trò chuyện vừa một màn hình (nhánh `dev`)
+
+Ô nhập bị đẩy xuống dưới màn hình bởi thẻ tiêu đề, hai banner và hàng 3 nút. Chỉ đổi frontend.
+
+- **Khung:** từ 768 px trang cao đúng `100dvh - var(--portal-chrome)` (biến ở `styles/index.css`, tự cộng dải "Bản thử nghiệm" nếu có qua `:has([data-demo-notice])`). Lịch sử và tin nhắn cuộn riêng, ô nhập ghim ở đáy. Thẻ tiêu đề lớn bỏ, `h1` còn cho trình đọc màn hình.
+- **An toàn:** khối SOS, lỗi AI, báo đủ lượt nằm *trong* vùng tin nhắn cuộn được, để khung cố định không cắt mất đường dây nóng trên màn thấp.
+- **Banner:** "Bạn đang trò chuyện với Trợ lý AI" hiện đủ khi phiên chưa có tin, sau đó thu vào nút (i). Câu báo AI gói miễn phí của bản demo vẫn luôn hiện (cảnh báo quyền riêng tư).
+- **Thao tác:** Gửi cho Tâm lý viên và Thu hồi trên thanh tiêu đề; Đổi tên và Xóa vĩnh viễn vào menu ⋯ ở thanh tiêu đề và ở từng mục lịch sử. Xóa phiên khác trong lịch sử không làm mất phiên đang mở.
+- **Lịch sử:** nhóm Hôm nay / 7 ngày qua / Cũ hơn theo giờ Việt Nam; nhóm Cũ hơn có ngày ở cạnh phải.
+- **Kiểm thử:** thêm 3 test (banner và nút (i), chia nhóm, đổi tên và xóa từ mục lịch sử), test SOS kiểm khối nằm trong vùng cuộn. Máy bận (load ~13) làm vài test ở trang khác quá 5 giây; chạy `--maxWorkers=3` thì qua hết.
+
 ### 2026-12-16: Thanh bên trái thu gọn và trang Thông tin cá nhân (nhánh `dev`)
 
 Header cũ chiếm hai hàng (~110 px) và Trang chủ phải cuộn mới hết. Chỉ đổi frontend; route, API và CSDL giữ nguyên.
