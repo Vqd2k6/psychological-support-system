@@ -32,7 +32,7 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 Chỉ đổi frontend.
 
 - **Thanh bên:** nút thu gọn/mở rộng chuyển từ Header xuống đầu thanh bên, trên Trang chủ. Khi thu gọn, rê chuột hoặc Tab vào icon thì tooltip (Radix, `components/ui/tooltip.tsx`) hiện tên tính năng bên phải; bỏ `title` cũ. Lớp của mục điều hướng là chuỗi, nhận mục đang mở qua `aria-current`, vì Radix `asChild` gộp className thành chuỗi làm hỏng hàm `({ isActive })` của NavLink (icon bị dồn vào một chỗ).
-- **Trang chủ Nhân viên:** ảnh 3:2 trước bị `cover` cắt mất đầu và đuôi cá ngựa vì khung chỉ khoảng 3:1. Từ 1024 px khung thành 12:5, ảnh căn `center 31%` (vừa đủ giữ trọn cá ngựa), thẻ chào nằm trên tờ giấy trống bên trái ảnh. 4 thẻ khu vực đổi sang dạng ngang (icon bên trái, chữ bên phải) để cả trang vừa màn 1440×816.
+- **Trang chủ Nhân viên:** ảnh 3:2 trước bị `cover` cắt mất đầu và đuôi cá ngựa vì khung chỉ khoảng 3:1. Từ 1024 px khung cao theo màn hình (`100dvh - var(--portal-chrome)` trừ hàng 4 thẻ, tối đa 2/3 chiều rộng), ảnh căn `center 30%`, thẻ chào nằm trên tờ giấy trống bên trái ảnh; 4 thẻ giữ nguyên cỡ. Đã chụp bằng Chrome headless ở 1440×816, 1280×720, 1024×768: cả trang vừa một màn hình, cá ngựa còn nguyên.
 - **Kiểm thử:** test khung cổng kiểm nút nằm trong thanh bên, tooltip hiện khi thu gọn và không hiện khi mở rộng.
 
 ### 2026-12-16: Trang Trò chuyện vừa một màn hình (nhánh `dev`)
