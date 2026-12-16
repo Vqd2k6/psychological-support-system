@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { ClipboardList, History, RotateCcw } from 'lucide-react'
+import { ClipboardList, History, Info, Plus, RotateCcw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
@@ -11,6 +11,7 @@ import conversationSm from '@/assets/seahorses/scene-conversation-768.webp'
 import { PageTitle } from '@/components/PageTitle'
 import { Scene } from '@/components/Scene'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatCountdown, useCountdown } from '@/features/auth/countdown'
 import { HotlineList, SosPanel } from '@/features/support/SosPanel'
 import { api, newIdempotencyKey } from '@/lib/api/client'
@@ -19,7 +20,7 @@ import { ApiError, errorMessage, unwrap } from '@/lib/api/errors'
 import { ChatThread } from './ChatThread'
 import { Composer } from './Composer'
 import { chatKeys, quickPromptsQuery, sessionQuery, VISIBILITY_LABEL } from './queries'
-import { SessionActions } from './SessionActions'
+import { SessionHeaderActions } from './SessionActions'
 import { SessionList } from './SessionList'
 import { useChatStream } from './useChatStream'
 
@@ -29,7 +30,10 @@ const NEW = 'new'
 const AI_NOTICE =
   'Bạn đang trò chuyện với Trợ lý AI Seahorses — không phải nhà tham vấn chuyên môn và không đưa ra chẩn đoán y khoa.'
 
-/** SCR-EMP-02: chat tự vấn với AI, lịch sử phiên, gửi Tâm lý viên, khối SOS. */
+/**
+ * SCR-EMP-02: chat tự vấn với AI, lịch sử phiên, gửi Tâm lý viên, khối SOS. Từ 768 px khung vừa một màn hình:
+ * lịch sử và tin nhắn cuộn riêng, ô nhập luôn ở đáy.
+ */
 export function ChatPage() {
   const { sessionId } = useParams()
   const navigate = useNavigate()
@@ -130,57 +134,111 @@ export function ChatPage() {
   const missing = sessionId !== undefined && detailQuery.isError
   const title = detail?.title ?? (sessionId ? 'Đang tải…' : 'Cuộc trò chuyện mới')
 
-  return (
-    <Scene image={{ sm: conversationSm, lg: conversationLg }} className="grid gap-4 p-2 sm:gap-6 sm:p-6 lg:p-8">
-      <div className="paper flex flex-wrap items-end justify-between gap-3 p-4 sm:p-5">
-        <PageTitle>Trò chuyện với trợ lý AI</PageTitle>
-        <Button asChild variant="outline">
-          <Link to="/employee/assessment">
-            <ClipboardList aria-hidden />
-            Làm bài tự đánh giá
-          </Link>
-        </Button>
-      </div>
+  const hasMessages = (detail?.messages.length ?? 0) > 0 || live.outgoing !== null
 
-      <div className="grid items-start gap-6 md:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside aria-labelledby="chat-history-title" className="paper grid gap-3 p-3 sm:p-4">
-          <h2 id="chat-history-title" className="sr-only md:not-sr-only md:text-lg md:font-bold">
-            Lịch sử trò chuyện
-          </h2>
-          <Button
-            variant="outline"
-            className="md:hidden"
-            aria-expanded={historyOpen}
-            aria-controls="chat-history"
-            onClick={() => setHistoryOpen((open) => !open)}
+  const starters =
+    showPrompts && prompts.data?.length ? (
+      <div className="mb-3 grid gap-2">
+        <p className="text-sm text-muted-foreground">Bạn có thể bắt đầu bằng một gợi ý:</p>
+        <ul className="flex flex-wrap gap-2">
+          {prompts.data.map((prompt) => (
+            <li key={prompt.id}>
+              <button
+                type="button"
+                className="min-h-11 rounded-xl border bg-card px-3 py-2 text-left text-sm hover:bg-accent"
+                onClick={() => {
+                  setDraft(draftKey, prompt.promptText)
+                  textarea.current?.focus()
+                }}
+              >
+                {prompt.promptText}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null
+
+  return (
+    <Scene
+      image={{ sm: conversationSm, lg: conversationLg }}
+      className="grid p-2 sm:p-3 md:h-[calc(100dvh-var(--portal-chrome))] md:min-h-[32rem] md:grid-rows-[minmax(0,1fr)]"
+    >
+      <PageTitle title="Trò chuyện" className="sr-only">
+        Trò chuyện với trợ lý AI
+      </PageTitle>
+
+      <div className="grid gap-3 md:min-h-0 md:grid-cols-[17.5rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+        <aside
+          aria-labelledby="chat-history-title"
+          className="paper grid content-start gap-3 p-3 md:flex md:min-h-0 md:flex-col"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="chat-history-title" className="sr-only md:not-sr-only md:text-lg md:font-bold">
+              Lịch sử trò chuyện
+            </h2>
+            <Button
+              variant="outline"
+              className="flex-1 md:hidden"
+              aria-expanded={historyOpen}
+              aria-controls="chat-history"
+              onClick={() => setHistoryOpen((open) => !open)}
+            >
+              <History aria-hidden />
+              Lịch sử trò chuyện
+            </Button>
+            <Button asChild variant="outline" size="icon" className="shrink-0">
+              <Link to="/employee/chat" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới">
+                <Plus aria-hidden className="size-5" />
+              </Link>
+            </Button>
+          </div>
+          <div
+            id="chat-history"
+            className={cn(historyOpen ? 'grid' : 'hidden', 'gap-3 md:flex md:min-h-0 md:flex-1 md:flex-col')}
           >
-            <History aria-hidden />
-            Lịch sử trò chuyện
-          </Button>
-          <div id="chat-history" className={cn(historyOpen ? 'block' : 'hidden', 'md:block')}>
             <SessionList activeId={sessionId} />
+            <Link
+              to="/employee/assessment"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border-t px-1 pt-2 text-sm font-semibold text-heading hover:underline"
+            >
+              <ClipboardList aria-hidden className="size-4" />
+              Làm bài tự đánh giá
+            </Link>
           </div>
         </aside>
 
-        <section aria-labelledby="chat-title" className="paper grid gap-0 overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-3">
-            <h2 id="chat-title" className="text-lg font-bold">
-              {title}
-            </h2>
-            {detail ? (
-              <p className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="rounded-full bg-sky px-3 py-1 text-sky-foreground">
-                  {VISIBILITY_LABEL[detail.visibility]}
-                </span>
-                <span className="text-muted-foreground">
-                  {detail.messageCount}/{detail.maxTurns} lượt
-                </span>
-              </p>
-            ) : null}
+        <section aria-labelledby="chat-title" className="paper flex flex-col overflow-hidden md:min-h-0">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b px-4 py-2">
+            <div className="flex min-w-0 items-center gap-1">
+              <h2 id="chat-title" className="truncate text-lg font-bold">
+                {title}
+              </h2>
+              {hasMessages ? <AiNoticeButton /> : null}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {detail ? (
+                <p className="flex items-center gap-2 text-xs">
+                  <span className="rounded-full bg-sky px-2.5 py-0.5 font-semibold text-sky-foreground">
+                    {VISIBILITY_LABEL[detail.visibility]}
+                  </span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {detail.messageCount}/{detail.maxTurns} lượt
+                  </span>
+                </p>
+              ) : null}
+              {detail && !missing && (detail.visibility === 'PRIVATE' || detail.visibility === 'SUBMITTED') ? (
+                <SessionHeaderActions session={detail} busy={busy || sosLocked} />
+              ) : null}
+            </div>
           </div>
 
-          <p className="border-b bg-sky px-4 py-2 text-sm text-sky-foreground">{AI_NOTICE}</p>
-          <DemoAiNotice />
+          {/* FR-EMP-02: banner đầy đủ khi chưa có tin; sau đó xem lại bằng nút (i) cạnh tiêu đề. */}
+          {hasMessages ? null : (
+            <p className="shrink-0 border-b bg-sky px-4 py-2 text-sm text-sky-foreground">{AI_NOTICE}</p>
+          )}
+          {/* Cảnh báo quyền riêng tư của bản demo: luôn hiện, chỉ thu gọn. */}
+          <DemoAiNotice className="shrink-0 px-4 py-1.5 text-xs" />
 
           {missing ? (
             <div className="grid gap-3 p-4">
@@ -191,96 +249,68 @@ export function ChatPage() {
             </div>
           ) : (
             <>
-              {detail && (detail.visibility === 'PRIVATE' || detail.visibility === 'SUBMITTED') ? (
-                <div className="border-b px-4 py-3">
-                  <SessionActions session={detail} busy={busy || sosLocked} />
-                </div>
-              ) : null}
+              <ChatThread messages={detail?.messages ?? []} live={live} hideSosNotes={sosLocked} before={starters}>
+                {live.sos || pendingSos ? (
+                  <div className="mt-3">
+                    <SosPanel block={live.sos?.block} focusOnMount>
+                      {live.sos && sosResult ? (
+                        <div className="grid gap-3">
+                          {sosResult === 'SOS_ESCALATED' ? (
+                            <p>
+                              Nội dung cuộc trò chuyện đã được chuyển cho Tâm lý viên phụ trách. Bạn không cần làm gì
+                              thêm.
+                            </p>
+                          ) : null}
+                          <Button variant="outline" className="w-fit" onClick={stream.acknowledgeSos}>
+                            Tiếp tục khi bạn thấy an toàn
+                          </Button>
+                        </div>
+                      ) : (
+                        <p role="status" className="font-semibold">
+                          Đang xử lý an toàn…
+                        </p>
+                      )}
+                    </SosPanel>
+                  </div>
+                ) : null}
 
-              {showPrompts && prompts.data?.length ? (
-                <div className="grid gap-2 px-4 pt-3">
-                  <p className="text-sm text-muted-foreground">Bạn có thể bắt đầu bằng một gợi ý:</p>
-                  <ul className="flex flex-wrap gap-2">
-                    {prompts.data.map((prompt) => (
-                      <li key={prompt.id}>
-                        <button
-                          type="button"
-                          className="min-h-11 rounded-xl border bg-card px-3 py-2 text-left text-sm hover:bg-accent"
-                          onClick={() => {
-                            setDraft(draftKey, prompt.promptText)
-                            textarea.current?.focus()
-                          }}
-                        >
-                          {prompt.promptText}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
+                {live.failure ? (
+                  <div role="alert" className="mt-3 grid gap-3 rounded-xl border bg-card p-4">
+                    <p className="font-semibold">{live.failure.info.message}</p>
+                    <HotlineList lines={live.failure.info.hotlines} />
+                    <Button
+                      variant="outline"
+                      className="w-fit"
+                      disabled={live.streaming}
+                      onClick={() => void handleRetry()}
+                    >
+                      <RotateCcw aria-hidden />
+                      Thử lại
+                    </Button>
+                  </div>
+                ) : null}
 
-              <ChatThread messages={detail?.messages ?? []} live={live} hideSosNotes={sosLocked} />
+                {atLimit && !readOnly ? (
+                  <div role="status" className="mt-3 grid gap-2 rounded-xl border bg-card p-4">
+                    <p>
+                      Cuộc trò chuyện này đã đủ {detail?.maxTurns} lượt và vẫn được lưu nội bộ. Bạn có thể gửi cho Tâm
+                      lý viên hoặc bắt đầu cuộc trò chuyện mới.
+                    </p>
+                    <Button asChild variant="outline" className="w-fit">
+                      <Link to="/employee/chat">Cuộc trò chuyện mới</Link>
+                    </Button>
+                  </div>
+                ) : null}
 
-              {live.sos || pendingSos ? (
-                <div className="px-4 pb-4">
-                  <SosPanel block={live.sos?.block} focusOnMount>
-                    {live.sos && sosResult ? (
-                      <div className="grid gap-3">
-                        {sosResult === 'SOS_ESCALATED' ? (
-                          <p>
-                            Nội dung cuộc trò chuyện đã được chuyển cho Tâm lý viên phụ trách. Bạn không cần làm gì
-                            thêm.
-                          </p>
-                        ) : null}
-                        <Button variant="outline" className="w-fit" onClick={stream.acknowledgeSos}>
-                          Tiếp tục khi bạn thấy an toàn
-                        </Button>
-                      </div>
-                    ) : (
-                      <p role="status" className="font-semibold">
-                        Đang xử lý an toàn…
-                      </p>
-                    )}
-                  </SosPanel>
-                </div>
-              ) : null}
-
-              {live.failure ? (
-                <div role="alert" className="mx-4 mb-4 grid gap-3 rounded-xl border bg-card p-4">
-                  <p className="font-semibold">{live.failure.info.message}</p>
-                  <HotlineList lines={live.failure.info.hotlines} />
-                  <Button
-                    variant="outline"
-                    className="w-fit"
-                    disabled={live.streaming}
-                    onClick={() => void handleRetry()}
-                  >
-                    <RotateCcw aria-hidden />
-                    Thử lại
-                  </Button>
-                </div>
-              ) : null}
-
-              {atLimit && !readOnly ? (
-                <div role="status" className="mx-4 mb-4 grid gap-2 rounded-xl border bg-card p-4">
-                  <p>
-                    Cuộc trò chuyện này đã đủ {detail?.maxTurns} lượt và vẫn được lưu nội bộ. Bạn có thể gửi cho Tâm lý
-                    viên hoặc bắt đầu cuộc trò chuyện mới.
-                  </p>
-                  <Button asChild variant="outline" className="w-fit">
-                    <Link to="/employee/chat">Cuộc trò chuyện mới</Link>
-                  </Button>
-                </div>
-              ) : null}
-
-              {notice && notice.for === draftKey && !atLimit ? (
-                <div className="mx-4 mb-4">
-                  <FormError>{notice.message}</FormError>
-                </div>
-              ) : null}
+                {notice && notice.for === draftKey && !atLimit ? (
+                  <div className="mt-3">
+                    <FormError>{notice.message}</FormError>
+                  </div>
+                ) : null}
+              </ChatThread>
 
               {readOnly ? (
-                <p className="border-t px-4 py-3 text-sm">
+                <p className="shrink-0 border-t px-4 py-3 text-sm">
                   Cuộc trò chuyện đã gửi cho Tâm lý viên nên chỉ còn để đọc. Bạn có thể bắt đầu cuộc trò chuyện mới bất
                   cứ lúc nào.
                 </p>
@@ -301,5 +331,21 @@ export function ChatPage() {
         </section>
       </div>
     </Scene>
+  )
+}
+
+/** Nút (i) cạnh tiêu đề: xem lại banner minh bạch vai trò AI sau khi đã bắt đầu trò chuyện. */
+function AiNoticeButton() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" className="shrink-0" aria-label="Thông tin về trợ lý AI">
+          <Info aria-hidden className="size-5" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="paper w-80 p-3 text-sm">
+        {AI_NOTICE}
+      </PopoverContent>
+    </Popover>
   )
 }

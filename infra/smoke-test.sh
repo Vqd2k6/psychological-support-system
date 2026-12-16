@@ -180,11 +180,19 @@ call "$work/smoke-emp" GET /games/fortune/quotes | grep -q '"groupNumber"' || {
 
 echo "Khu vườn bí mật: trồng, hái, thả tim, đáp, báo cáo; câu Nhóm 1 bị chặn"
 garden=/games/secret-garden
-flower=$(id_of <<<"$(call "$work/smoke-emp" POST "$garden/flowers" '{"flowerType":"DAISY","content":"Chúc cả nhà một tuần nhẹ nhàng."}')")
-call "$worker" GET "$garden/flowers/random" | grep -q '"isSeed"' || {
+flower=$(id_of <<<"$(call "$work/smoke-emp" POST "$garden/flowers" '{"flowerType":"DAISY","content":"Chúc cả nhà một tuần nhẹ nhàng.","x":0.3,"y":0.5}')")
+call "$worker" GET "$garden/reef" | grep -q "\"id\": *\"$flower\"" || {
+  echo "Hoa vừa trồng không có trên rạn" >&2
+  exit 1
+}
+call "$worker" POST "$garden/flowers/$flower/pick" | grep -q 'Chúc cả nhà một tuần nhẹ nhàng' || {
   echo "Không hái được hoa" >&2
   exit 1
 }
+if call "$worker" GET "$garden/reef" | grep -q "\"id\": *\"$flower\""; then
+  echo "Hoa đã hái vẫn còn trên rạn (D51)" >&2
+  exit 1
+fi
 call "$worker" PUT "$garden/flowers/$flower/heart" | grep -q '"likedByMe": *true' || {
   echo "Không thả tim được" >&2
   exit 1
@@ -199,7 +207,7 @@ if call "$work/smoke-emp" GET "$garden/my-inbox" | grep -q "\"id\": *\"$reply\""
   echo "Lời đáp bị báo cáo vẫn hiện (D48)" >&2
   exit 1
 fi
-[ "$(status "$worker" POST "$garden/flowers" '{"flowerType":"TULIP","content":"Mình muốn tự tử"}')" = 422 ] || {
+[ "$(status "$worker" POST "$garden/flowers" '{"flowerType":"TULIP","content":"Mình muốn tự tử","x":0.6,"y":0.5}')" = 422 ] || {
   echo "Câu Nhóm 1 phải bị chặn ở khu vườn" >&2
   exit 1
 }

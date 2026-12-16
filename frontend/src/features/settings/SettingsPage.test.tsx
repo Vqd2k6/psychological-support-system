@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { apiError, json, mockApi, profile, renderRoute } from '@/test/utils'
@@ -7,7 +7,7 @@ import { phoneProblem } from '@/lib/contact'
 
 const me = () => json(200, { data: profile() })
 
-describe('Cài đặt cá nhân', () => {
+describe('Thông tin cá nhân', () => {
   it('kiểm số điện thoại Việt Nam và quốc tế', () => {
     expect(phoneProblem('')).toBeNull()
     expect(phoneProblem('0912 345 678')).toBeNull()
@@ -68,20 +68,41 @@ describe('Cài đặt cá nhân', () => {
     expect(document.documentElement.dataset.motion).toBeUndefined()
   })
 
-  it('mở được Cài đặt từ nút tài khoản ở đầu trang', async () => {
+  it('mở được Thông tin cá nhân từ nút tài khoản ở đầu trang', async () => {
     mockApi({ 'GET /me': me })
     const { user, router } = renderRoute('/employee')
 
     await user.click(await screen.findByRole('button', { name: /Tài khoản/ }))
     expect(await screen.findByRole('button', { name: 'Đăng xuất' })).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Cài đặt' }))
+    await user.click(screen.getByRole('link', { name: 'Thông tin cá nhân' }))
     expect(router.state.location.pathname).toBe('/employee/settings')
   })
 
-  it('hiện Tâm lý viên phụ trách và điều khoản đã đồng ý', async () => {
+  it('hiện hồ sơ, Tâm lý viên phụ trách kèm ghi chú quyền dự phòng, và điều khoản đã đồng ý', async () => {
     mockApi({ 'GET /me': me })
     renderRoute('/employee/settings')
-    expect(await screen.findByText('Trần Bình')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Thông tin cá nhân' })).toBeInTheDocument()
+
+    const profileBox = screen.getByRole('region', { name: 'Hồ sơ' })
+    expect(within(profileBox).getByText('Nguyễn An')).toBeInTheDocument()
+    expect(within(profileBox).getByText('an@congty.vn')).toBeInTheDocument()
+    expect(within(profileBox).getByText('Chưa phân công')).toBeInTheDocument()
+
+    const psychologists = screen.getByRole('region', { name: 'Tâm lý viên phụ trách' })
+    expect(within(psychologists).getByText('Trần Bình')).toBeInTheDocument()
+    expect(within(psychologists).getByText(/chỉ thấy phiên khẩn cấp được chuyển tới mình/)).toBeInTheDocument()
     expect(screen.getByText(/Phiên bản v1/)).toBeInTheDocument()
+  })
+
+  it('hiện tên phòng ban khi đã được phân công', async () => {
+    mockApi({
+      'GET /me': () =>
+        json(200, {
+          data: profile({ department: { id: '00000000-0000-4000-8000-0000000000d1', code: 'KT', name: 'Kế toán' } }),
+        }),
+    })
+    renderRoute('/employee/settings')
+    const profileBox = await screen.findByRole('region', { name: 'Hồ sơ' })
+    expect(within(profileBox).getByText('Kế toán')).toBeInTheDocument()
   })
 })

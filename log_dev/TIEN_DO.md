@@ -27,6 +27,76 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Hoa mầm đã đọc cũng vào Giỏ hoa (nhánh `dev`)
+
+Người thử hái 3 bông mà giỏ vẫn trống: vườn chưa có hoa của đồng nghiệp nên cả 3 đều là hoa mầm, vốn không được ghi lại. Giỏ hoa thêm mục *Hoa mầm đã đọc* (`garden/seedBasket.ts`, lưu bằng `lib/userStorage.ts`, xóa khi đăng xuất); nút đóng thẻ hoa mầm đổi thành "Cất vào giỏ". Test hoa mầm kiểm thêm giỏ, kể cả sau khi mở lại trang. Cập nhật FR-GAME-04.
+
+### 2026-12-16: Khu vườn nhỏ: chọn hạt giống, chăm mầm từng bước, bạn dọn vào hũ (nhánh `dev`)
+
+Chỉ đổi frontend, API giữ nguyên. Theo góp ý của khách: trò chơi quá đơn giản, một nút bấm là lớn.
+
+- **Luồng chơi:** chọn 1 trong 10 gói hạt (cùng loài với Khu vườn bí mật) → 4 giai đoạn, mỗi lần lớn qua 3 bước: *Giữ để thổi bong bóng* (giữ khoảng 0,9 giây là đầy, cần 3 bong bóng, thả sớm thì vỡ; Enter/Space thổi một bong bóng đầy), *Rắc dinh dưỡng*, *Bật đèn ấm*. Ốc sên, cua đỏ, cá ngựa và cá vàng dọn tới theo giai đoạn. Hoa nở thì *Trồng sang Khu vườn bí mật* (mở khay trồng, loài này đứng đầu) hoặc *Gieo một mầm mới*.
+- **Mã:** `features/games/mini-garden/` gồm `state.ts` (reducer có phiên bản, bỏ qua thao tác sai thứ tự, đọc dữ liệu hỏng thì về hũ trống), `useHold.ts` (giữ để thổi; nuốt cú click trình duyệt bắn ra ngay sau khi thả tay để không nhảy qua bước rắc dinh dưỡng), `Jar.tsx` (hũ trên kệ, hạt rơi, mầm nhú, bong bóng, vụn dinh dưỡng, đèn ấm, sinh vật dùng chung `garden/creatures.tsx`), `MiniGardenPage.tsx` (2 cột từ `lg`, tiêu điểm đi theo bước kế tiếp). Thêm keyframe `garden-pace` (cá quay đầu trong hũ). Xóa `features/games/MiniGardenPage.tsx` cũ.
+- **Lưu tiến độ:** `lib/userStorage.ts` lưu theo khóa `ww-user:{userId}:mini-garden`; `useLogout` và tự đăng xuất vì không thao tác gọi `clearUserStorage()`.
+- **Tài liệu:** FR-GAME-06 ở 05, SCR-EMP-11 ở 07.
+- **Kiểm thử:** `state.test.ts` (3 test) và `MiniGarden.test.tsx` (8 test: chọn hạt, giữ ngắn/đủ/Enter và cú click sau khi thả, đủ 3 lần thì nở rồi sang Khu vườn bí mật, mở lại còn nguyên, dữ liệu hỏng, gieo mầm mới, đăng xuất và tự đăng xuất xóa hũ); bỏ test cũ trong `Games.test.tsx`. Đã giữ chuột thật bằng Chrome headless ở 1440×816 và 390×844: bong bóng phồng, vỡ khi thả sớm, đủ 3 lần thì nở, sang Khu vườn bí mật với khay mở sẵn. Sau khi chụp: gói hạt 2 cột cho đỡ chật, đèn ấm tỏa mềm không viền, sao lấp lánh khi nở.
+
+### 2026-12-16: Khu vườn bí mật thành rạn hoa: kéo thả để trồng, tự chọn bông để hái (D51, nhánh `dev`)
+
+Theo góp ý của khách: vườn đơn điệu, trống, hái ngẫu nhiên không có ý nghĩa. Quyết định mới **D51**: mỗi bông chỉ một người đọc, hái tối đa 3 bông/ngày, vị trí hoa lưu ở server.
+
+- **Backend:** migration `0006_garden_reef` thêm `pos_x`, `pos_y` (hoa cũ rải ngẫu nhiên), `picked_by`, `picked_at`, 5 loài mới (`KELP`, `SEA_FAN`, `MUSHROOM`, `SEA_LILY`, `PEARL`), 2 chỉ mục; bỏ khóa `secret_garden_auto_hide_reports`, thêm `secret_garden_daily_pick_limit` (3). Bỏ `GET /flowers/random`, thêm `GET /reef` (60 bông hái được, cũ trước, cùng 20 bông của mình; không có lời nhắn), `POST /flowers/{id}/pick` (giành bông bằng `UPDATE … WHERE picked_at IS NULL`, hai người hái cùng lúc chỉ một người được; hái lại không tốn lượt; hoa mầm miễn phí), `GET /my-picks`. Tim, lời đáp, báo cáo chỉ cho người đã hái; một báo cáo của người hái là bông ẩn. `wipe` xóa `picked_by`. `GardenStats` thêm `picksLeftToday`, `MyFlower` thêm `picked`.
+- **Frontend:** rạn 4 khu cuộn ngang (Rạn san hô, Rừng rong biển, Bãi cát vàng, Hang đá ngầm) có nút và chấm chỉ khu, cảnh nền SVG riêng từng khu; cá, cá ngựa, sứa, cua, tôm, ốc, bong bóng chuyển động (`garden.css`, tắt khi giảm chuyển động). Khay 10 loài: kéo vào rạn (tự cuộn khi tới mép) hoặc bấm để trồng ở chỗ trống; hộp thoại lời nhắn; bông mọc lên tại chỗ. Hái: bông phát sáng, hỏi lại, bông bay lên rồi rời rạn, thẻ lời nhắn; Giỏ hoa đã hái; lịch sử ghi "Đang nở trên rạn" / "Đã có đồng nghiệp hái". Tách hook kéo thả `components/useTrayDrag.tsx` dùng chung với Dear Little Me. Nhận `state.plant` từ Khu vườn nhỏ: khay mở sẵn, loài đó đứng đầu.
+- **Tài liệu:** D51 ở 01, luồng 7 ở 02, FR-GAME-04 ở 05, SCR-EMP-09 + bảng API + mã lỗi ở 07, DDL ở 08, bảng cấu hình ở 09, `openapi.yaml`.
+- **Kiểm thử:** viết lại `test_secret_garden.py` (rạn, hái tranh nhau, 3 bông/ngày, chỉ người hái tương tác, một báo cáo là ẩn, không lộ người hái) và `Garden.test.tsx` (12 test: 4 khu, kéo thả gửi đúng `x`/`y`, chỗ trống, hái, hết lượt, bị hái trước, hoa mầm, giỏ, lịch sử, nhận loài từ Khu vườn nhỏ). Toàn bộ backend và frontend xanh; đã kéo thả và hái thật bằng Chrome headless ở 1440×816 và 390×844. Sau khi chụp: làm vầng sáng bông hái được đậm hơn (giữ cả khi giảm chuyển động), khay 5 cột ở mọi cỡ và tự cuộn vừa đủ để thấy cả rạn lẫn khay trên điện thoại.
+
+### 2026-12-16: Trang trí bưu thiếp Dear Little Me (nhánh `dev`)
+
+Chỉ đổi frontend, API giữ nguyên. Thay ô "Trang trí băng keo, sao biển, vỏ sò" (bật/tắt bộ cố định) bằng phần trang trí thật.
+
+- **Sticker:** khay 9 icon giấy cắt có sẵn (`components/seaIcons.ts`, tách bản đồ icon khỏi `SeaIcon.tsx`), tối đa 12 sticker. Dán vào chỗ trống kế tiếp quanh mép album (`dear-little-me/decor.ts`), kéo thả bằng pointer events hoặc phím mũi tên, × / *Delete* để gỡ, nảy nhẹ khi dán (tắt khi giảm chuyển động).
+- **Băng keo:** 4 lựa chọn (Xanh biển, Hồng, Vàng cát, Không dán), cùng màu trên màn hình và trên canvas. Nút "Trang trí mẫu" và "Bỏ hết trang trí"; "Làm lại" trả về bộ mẫu.
+- **Bưu thiếp PNG:** vẽ sticker bằng ảnh icon theo tỷ lệ vị trí trên album, thay sao biển và vỏ sò vẽ tay. `renderPostcard` tách khỏi `savePostcard`; cửa sổ **Xem trước bưu thiếp** dùng lại ảnh đã vẽ khi tải về.
+- **Kiểm thử:** 6 test mới (thêm, dời, gỡ sticker; bỏ hết và trang trí mẫu; giới hạn 12; xem trước và tải; 2 test `decor.ts`), sửa test lưu bưu thiếp và Làm lại. Đã chụp bằng Chrome headless ở 1440×816 và 390×844, kéo thả thật một sticker và đối chiếu với bản xem trước.
+- **Sửa luồng theo góp ý** (trang trí nằm dưới album nên không thấy thiệp khi chọn): phần *Hoàn thiện* chỉ hiện khi có ít nhất 1 ảnh, gồm Trang trí, Xem trước, Tải PNG, Làm lại. *Trang trí* mở `DecorEditor`: nền là bưu thiếp thật (`renderPostcard` không sticker, vẽ lại khi đổi băng keo), sticker phủ lên theo tỷ lệ bưu thiếp nên khớp PNG cả trên điện thoại; kéo sticker từ khay thả vào thiệp (pointer events, bóng icon đi theo con trỏ) hoặc bấm để thêm. `SLOTS` tính lại theo bố cục bưu thiếp. Album trên trang chỉ hiện sticker để nhìn. Thêm test: ẩn/hiện phần Hoàn thiện, kéo từ khay thả đúng chỗ (thả ngoài thiệp thì không dán), `addStickerAt`; test Làm lại kiểm mọi `blob:` đã tạo đều được thu hồi.
+
+### 2026-12-16: Xem chứng chỉ trên web, pháo hoa cá ngựa khi xong bài thư giãn (nhánh `dev`)
+
+Chỉ đổi frontend, API giữ nguyên.
+
+- **Xem chứng chỉ:** mỗi dòng ở `/employee/certificates` có nút *Xem chứng chỉ*, mở cửa sổ hiện đúng ảnh PNG (vẽ bằng canvas, `renderCertificate` trong `relax/certificate.ts`), có nút *Tải về PNG* dùng lại ảnh đã vẽ. `lib/canvas.ts` tách `renderPng` khỏi `savePng`.
+- **Chúc mừng:** xác nhận hoàn thành bất kỳ bài nào thì chuyển sang trang chứng chỉ kèm chứng chỉ vừa nhận (router state), bắn pháo hoa và mở ngay cửa sổ xem với tiêu đề "Chúc mừng! Bạn đã hoàn thành bài …". Đóng cửa sổ thì xóa state, tải lại trang không chúc mừng lần nữa.
+- **Pháo hoa** (`components/SeaFireworks.tsx`): 5 quả, bong bóng bay lên rồi nổ thành icon giấy cắt có sẵn (cá ngựa nhiều nhất, san hô, vỏ sò, sao biển, cá, mỏ neo, rong) xen kim tuyến SVG (sao 4 cánh, bong bóng). Web Animations API, không thêm thư viện, khoảng 3,6 giây. Không chạy khi giảm chuyển động; lớp phủ `aria-hidden`, không nhận chuột.
+- **Kiểm thử:** 3 test mới (xem và tải từ cửa sổ, pháo hoa chạy và dọn sạch, tắt khi giảm chuyển động); test xác nhận hoàn thành kiểm lời chúc mừng, ảnh chứng chỉ và state được xóa. Đã chụp bằng Chrome headless ở 1440×816 và 390×844.
+
+### 2026-12-16: Nút thu gọn vào thanh bên, cân lại ảnh Trang chủ (nhánh `dev`)
+
+Chỉ đổi frontend.
+
+- **Thanh bên:** nút thu gọn/mở rộng chuyển từ Header xuống đầu thanh bên, trên Trang chủ. Khi thu gọn, rê chuột hoặc Tab vào icon thì tooltip (Radix, `components/ui/tooltip.tsx`) hiện tên tính năng bên phải; bỏ `title` cũ. Lớp của mục điều hướng là chuỗi, nhận mục đang mở qua `aria-current`, vì Radix `asChild` gộp className thành chuỗi làm hỏng hàm `({ isActive })` của NavLink (icon bị dồn vào một chỗ).
+- **Trang chủ Nhân viên:** ảnh 3:2 trước bị `cover` cắt mất đầu và đuôi cá ngựa vì khung chỉ khoảng 3:1. Từ 1024 px khung cao theo màn hình (`100dvh - var(--portal-chrome)` trừ hàng 4 thẻ, tối đa 2/3 chiều rộng), ảnh căn `center 30%`, thẻ chào nằm trên tờ giấy trống bên trái ảnh; 4 thẻ giữ nguyên cỡ. Đã chụp bằng Chrome headless ở 1440×816, 1280×720, 1024×768: cả trang vừa một màn hình, cá ngựa còn nguyên.
+- **Kiểm thử:** test khung cổng kiểm nút nằm trong thanh bên, tooltip hiện khi thu gọn và không hiện khi mở rộng.
+
+### 2026-12-16: Trang Trò chuyện vừa một màn hình (nhánh `dev`)
+
+Ô nhập bị đẩy xuống dưới màn hình bởi thẻ tiêu đề, hai banner và hàng 3 nút. Chỉ đổi frontend.
+
+- **Khung:** từ 768 px trang cao đúng `100dvh - var(--portal-chrome)` (biến ở `styles/index.css`, tự cộng dải "Bản thử nghiệm" nếu có qua `:has([data-demo-notice])`). Lịch sử và tin nhắn cuộn riêng, ô nhập ghim ở đáy. Thẻ tiêu đề lớn bỏ, `h1` còn cho trình đọc màn hình.
+- **An toàn:** khối SOS, lỗi AI, báo đủ lượt nằm *trong* vùng tin nhắn cuộn được, để khung cố định không cắt mất đường dây nóng trên màn thấp.
+- **Banner:** "Bạn đang trò chuyện với Trợ lý AI" hiện đủ khi phiên chưa có tin, sau đó thu vào nút (i). Câu báo AI gói miễn phí của bản demo vẫn luôn hiện (cảnh báo quyền riêng tư).
+- **Thao tác:** Gửi cho Tâm lý viên và Thu hồi trên thanh tiêu đề; Đổi tên và Xóa vĩnh viễn vào menu ⋯ ở thanh tiêu đề và ở từng mục lịch sử. Xóa phiên khác trong lịch sử không làm mất phiên đang mở.
+- **Lịch sử:** nhóm Hôm nay / 7 ngày qua / Cũ hơn theo giờ Việt Nam; nhóm Cũ hơn có ngày ở cạnh phải.
+- **Kiểm thử:** thêm 3 test (banner và nút (i), chia nhóm, đổi tên và xóa từ mục lịch sử), test SOS kiểm khối nằm trong vùng cuộn. Máy bận (load ~13) làm vài test ở trang khác quá 5 giây; chạy `--maxWorkers=3` thì qua hết.
+
+### 2026-12-16: Thanh bên trái thu gọn và trang Thông tin cá nhân (nhánh `dev`)
+
+Header cũ chiếm hai hàng (~110 px) và Trang chủ phải cuộn mới hết. Chỉ đổi frontend; route, API và CSDL giữ nguyên.
+
+- **Khung 4 cổng:** Header còn một hàng `h-14`. Từ 768 px, điều hướng chuyển sang thanh bên trái: mở rộng 224 px có nhãn, thu gọn 68 px chỉ còn icon (nhãn `sr-only` và `title`). Lựa chọn lưu ở `localStorage['ww-sidebar']`. Dưới 768 px, Nhân viên giữ thanh dưới; Tâm lý viên, Quản lý, Quản trị mở ngăn kéo bằng nút Menu (Radix Dialog, vì jsdom không có `showModal`).
+- **Trang chủ Nhân viên:** bỏ thẻ "Tâm lý viên của bạn".
+- **`/employee/settings` đổi nhãn thành "Thông tin cá nhân":** thêm khối Hồ sơ (họ tên, email công việc, phòng ban), đưa Tâm lý viên phụ trách lên trên, kèm chú thích quyền của Tâm lý viên dự phòng. Route giữ nguyên để không gãy link cũ.
+- **Kiểm thử:** `PortalLayout.test.tsx` mới (mục điều hướng, `aria-current`, thu gọn và nhớ lựa chọn, ngăn kéo); `SettingsPage.test.tsx` kiểm hồ sơ, phòng ban và chú thích.
+
 ### 2026-12-16: Giao diện Seahorses (nhánh `feat/seahorses-theme`)
 
 Khách gửi prototype `Seahorses-prototype_final.html` (tranh giấy cắt dưới biển) và muốn giao diện kế thừa nó. Chỉ lấy phần nhìn; nghiệp vụ, API và CSDL không đổi. Quyết định D50 ở docs/01, ghi chú giao diện ở docs/07 mục 2.6.

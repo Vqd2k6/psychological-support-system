@@ -31,7 +31,7 @@ export type NavItem = {
 
 /**
  * Điều hướng của từng cổng, theo sơ đồ màn hình ở docs/07 mục 1.
- * Nhân viên: Trò chơi có tab riêng như prototype Seahorses; Cài đặt nằm trong nút tài khoản (D50).
+ * Nhân viên: Trò chơi có tab riêng như prototype Seahorses; Thông tin cá nhân nằm trong nút tài khoản (D50).
  */
 export const NAV: Record<Role, NavItem[]> = {
   EMPLOYEE: [

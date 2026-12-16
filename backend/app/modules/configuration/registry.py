@@ -112,7 +112,7 @@ REGISTRY: Mapping[str, ConfigSpec] = {
     "dear_little_me_image_ttl_seconds": _int(900, 60, 900),
     "secret_garden_daily_flower_limit": _int(3, 1, 50),
     "secret_garden_daily_reply_limit": _int(10, 1, 100),
-    "secret_garden_auto_hide_reports": _int(3, 1, 50),
+    "secret_garden_daily_pick_limit": _int(3, 1, 50),
     "secret_garden_abuse_same_author_24h": _int(3, 1, 50),
     "secret_garden_abuse_total_1h": _int(5, 1, 50),
     "secret_garden_abuse_lock_days": _int(7, 1, 90),

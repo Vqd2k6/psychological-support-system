@@ -57,8 +57,10 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
      - **Chế độ dự phòng (Fallback):** Nếu nhân viên đã hết 3 lượt AI trong ngày, hoặc muốn dùng ảnh thật hồi nhỏ, hoặc dịch vụ AI tạm thời gián đoạn -> luôn cho phép bấm **"Tải ảnh ngày bé từ thiết bị"** để tự ghép 2 ảnh thủ công (xử lý trực tiếp trên trình duyệt).
   3. **Viết lời nhắn & Trang trí:**
      - Ô nhập *"Gửi em của ngày bé…"* hiển thị bằng **font chữ viết tay**, tối đa **600 ký tự**.
-     - Cho phép bật/tắt họa tiết trang trí mẫu (băng keo giấy, sao biển, vỏ sò).
+     - Phần **Hoàn thiện** chỉ hiện khi đã có **ít nhất 1 ảnh**, gồm 4 nút **"Trang trí"**, **"Xem trước bưu thiếp"**, **"Tải bưu thiếp PNG"**, **"Làm lại"** và một dòng tóm tắt trang trí đang dùng.
+     - **Trang trí** mở cửa sổ riêng: bên trái là **đúng tấm bưu thiếp sẽ tải về** (vẽ bằng canvas), bên phải (dưới, trên điện thoại) là khay **sticker giấy cắt** (cá ngựa, sao biển, vỏ sò, san hô, cá, bong bóng, rong biển, mỏ neo, thuyền), tối đa **12 sticker**. **Kéo sticker từ khay thả vào thiệp** để dán đúng chỗ, hoặc **bấm** để dán vào chỗ trống kế tiếp (tránh ảnh và chữ). Trên thiệp: kéo thả hoặc **phím mũi tên** để đổi chỗ, nút × hoặc phím *Delete* để gỡ. Chọn màu **băng keo** dán khung ảnh (*Xanh biển*, *Hồng*, *Vàng cát*, *Không dán*). Nút **"Trang trí mẫu"** dán lại bộ mặc định (băng keo xanh biển, sao biển, vỏ sò) và **"Bỏ hết trang trí"** gỡ tất cả. Vị trí sticker lưu theo tỷ lệ bưu thiếp nên thấy sao thì PNG ra vậy; album trên trang chỉ hiện sticker để nhìn.
   4. **Lưu & Tải về / Làm lại:**
+     - Nút **"Xem trước bưu thiếp"**: mở cửa sổ hiện đúng ảnh PNG sẽ tải về (trên điện thoại album xếp 1 cột nên bố cục khác bưu thiếp), có nút tải về dùng lại ảnh đã vẽ.
      - Nút **"Tải bưu thiếp PNG"**: Render toàn bộ 2 khung ảnh + lời nhắn + trang trí thành 1 ảnh PNG độ phân giải cao (`1000 × 1100 px`, tên file `dear-little-me.png`) tải về thiết bị.
      - Nút **"Làm lại"**: Xóa sạch phiên hiện tại để thực hiện lại.
 - **Ràng buộc Bảo mật Ảnh Sinh trắc học (Bắt buộc — Đã chốt với Stakeholder):**
@@ -114,39 +116,46 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 
 ### `FR-GAME-04`: Trò chơi 4 — "Khu vườn bí mật (Secret Garden)"
 - **Mục đích:** Tạo kết nối tích cực, đồng cảm **ẩn danh hoàn toàn** giữa các nhân viên trong cùng công ty.
-- **Phong cách giao diện:** Minh họa 2D vẽ tay nhẹ nhàng trên đồng cỏ hoa nhiều màu sắc pastel (kem ngà, xanh lá mạ, vàng nắng, xanh việt quất) với hiệu ứng hoa đung đưa phát sáng.
+- **Phong cách giao diện:** Rạn san hô dưới nước vẽ kiểu giấy cắt (giao diện Seahorses, D50). Hoa đung đưa, bông hái được phát sáng nhẹ; đàn cá bơi ngang, cua bò trên cát, tôm nhảy, sứa trôi, cá ngựa nhấp nhô và bong bóng nổi lên. Các sinh vật chỉ để trang trí (không bấm được, trình đọc màn hình bỏ qua) và đứng yên khi người dùng bật giảm chuyển động.
 - **Bố cục & Chức năng chi tiết:**
   1. **Màn hình chính:**
-     - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Thả điều chưa nói xuống rạn san hô. Không ai biết đó là bạn."* Cảnh nền là rạn san hô dưới nước (giao diện Seahorses, D50).
+     - Tiêu đề *"Khu Vườn Bí Mật"* + dòng dẫn *"Thả điều chưa nói xuống rạn san hô. Không ai biết đó là bạn."*
+     - **Rạn hoa cuộn ngang (D51):** rạn gồm **4 khu** nằm cạnh nhau — *Rạn san hô*, *Rừng rong biển*, *Bãi cát vàng*, *Hang đá ngầm* — mỗi khu rộng bằng khung nhìn, có cảnh nền riêng. Người dùng vuốt/cuộn ngang (dừng đúng từng khu), bấm **"Khu trước" / "Khu tiếp theo"** hoặc chấm chỉ khu; dòng *"Khu 2/4 · Rừng rong biển"* báo khu đang xem. Khung rạn nhận tiêu điểm bàn phím để cuộn bằng phím mũi tên.
+     - Mỗi bông nằm đúng vị trí người trồng đã chọn (`x` theo cả dải 4 khu, `y` theo lớp đáy cát; bông ở thấp hơn trông gần hơn nên to hơn). Rạn hiện tối đa **60 bông hái được** (bông cũ trước để bông nào cũng tới lượt) và **20 bông của chính mình** còn đang nở, gắn nhãn *"Của bạn"* và không hái được. Rạn tải lại mỗi 30 giây.
      - **Bộ đếm số hoa đang nở** (tổng số hoa `VISIBLE` của người còn làm việc), cập nhật mỗi 30 giây khi trang đang mở.
      - Cụm icon quản lý góc phải: **Hộp thư lời đáp** (xem lời đáp ẩn danh người khác gửi cho hoa của mình & lời đáp mình đã gửi) và **Lịch sử hoa đã trồng** (xem lại các bông hoa của chính mình kèm số lượt tim và nút **"Xóa bông hoa này"** cho phép tác giả tự xóa hoa mình đã trồng — D21).
-     - 2 nút chính phía dưới: **"Trồng bông hoa"** và **"Hái bông hoa"**.
+     - 2 nút chính phía dưới: **"Trồng bông hoa"** và **"Hái bông hoa"**; 3 nút phụ: **"Giỏ hoa đã hái"**, **"Hộp thư lời đáp"**, **"Lịch sử hoa đã trồng"**. Cuối trang: *"Hôm nay bạn còn X lượt trồng hoa, Y lượt hái hoa và Z lời đáp."*
   2. **Trồng bông hoa (`Plant Flower`) & Chống Spam (D21):**
      - **Giới hạn chống spam:** Mỗi nhân viên trồng tối đa **3 bông hoa/ngày** và gửi tối đa **10 lời đáp/ngày** (cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Khi chạm giới hạn hiển thị thông báo dịu dàng hẹn quay lại ngày mai.
-     - Chọn 1 trong **5 loài hoa biển** minh họa: Hoa cát vàng (`DAISY`), San hô hồng (`TULIP`), Sao biển (`SUNFLOWER`), Hải quỳ tím (`LAVENDER`), Hoa bong bóng (`CHERRY`). Mã loài trong API và CSDL giữ tên cũ; chỉ hình và tên hiển thị đổi theo giao diện Seahorses (D50).
-     - Nhập lời nhắn ẩn danh (Bắt buộc, tối đa **280 ký tự**).
+     - Bấm **"Trồng bông hoa"** mở khay **10 loài hoa biển**: Hoa cát vàng (`DAISY`), San hô hồng (`TULIP`), Sao biển (`SUNFLOWER`), Hải quỳ tím (`LAVENDER`), Hoa bong bóng (`CHERRY`), Rong biển xanh (`KELP`), Quạt biển cam (`SEA_FAN`), San hô nấm (`MUSHROOM`), Huệ biển (`SEA_LILY`), Sò ngọc trai (`PEARL`). Năm mã đầu giữ tên cũ trong API và CSDL; chỉ hình và tên hiển thị đổi theo giao diện Seahorses (D50).
+     - **Kéo thả để trồng (D51):** kéo một loài từ khay thả vào chỗ muốn trồng trên rạn; kéo tới sát mép khung thì rạn tự cuộn sang khu bên cạnh. Thả ngoài rạn thì không trồng. Bấm (hoặc dùng bàn phím) vào một loài thì hoa được đặt vào **chỗ trống nhất của khu đang xem**. Một mầm mờ hiện ở chỗ đã chọn trong lúc viết lời nhắn; bấm **"Hủy"** thì mầm biến mất.
+     - Loài vừa nở ở *Khu vườn nhỏ* (`FR-GAME-06`) được mang sang: khay mở sẵn, loài đó đứng đầu với nhãn *"Từ Khu vườn nhỏ"*.
+     - Nhập lời nhắn ẩn danh trong hộp thoại *"Lời nhắn cho bông {tên loài}"* (Bắt buộc, tối đa **280 ký tự**).
      - Bấm **"Gieo xuống vườn"** -> Chạy **Bộ lọc Kiểm duyệt Tự động 5 nhóm + Regex thông tin liên hệ** (`FR-AI-06`):
        - Dính **Nhóm 1 (Tự hại)**: Chặn đăng, hiện popup dịu dàng + nút mở **Hỗ trợ ngay (SOS)** (giữ ẩn danh tuyệt đối; **không** gửi cảnh báo cho Tâm lý viên và **không** ghi nhận nội dung/định danh).
        - Dính **Nhóm 2–5 hoặc Regex URL/Email/SĐT**: Chặn đăng, hiện thông báo nhắc điều chỉnh nhẹ nhàng.
-       - Hợp lệ: Lưu DB (`status = VISIBLE`), tăng bộ đếm hoa nở real-time và xuất hiện trong lịch sử trồng hoa của tác giả.
+       - Hợp lệ: Lưu DB (`status = VISIBLE`, kèm vị trí `pos_x`, `pos_y`), bông nở ngay tại chỗ đã chọn, tăng bộ đếm hoa nở và xuất hiện trong lịch sử trồng hoa của tác giả với nhãn *"Đang nở trên rạn"* (đổi thành *"Đã có đồng nghiệp hái"* khi có người hái).
      - **Quyền tự xóa của tác giả (D21):** Trong tab *Lịch sử hoa đã trồng*, tác giả có thể bấm **"Xóa bông hoa"** (có hộp thoại xác nhận) -> chuyển `status = DELETED_BY_AUTHOR`, lập tức gỡ khỏi khu vườn chung và giảm bộ đếm hoa đang nở.
-  3. **Hái bông hoa (`Pick Flower`) & Tương tác:**
-     - Hệ thống chọn ngẫu nhiên 1 bông hoa `VISIBLE` trong vườn **không thuộc về chính người đang hái** và **chưa bị người này báo cáo** (ưu tiên không lặp lại bông vừa xem liền trước). Nếu vườn công ty chưa có hoa nào của người khác, sử dụng bộ **hoa mầm mặc định của hệ thống** (seed notes tích cực từ Prototype) để trải nghiệm không bao giờ trống. Hoa mầm không thả tim, trả lời hay báo cáo được; thẻ hiện lời đáp mẫu.
-     - Trên thẻ lời nhắn ẩn danh, người chơi có 4 thao tác:
+  3. **Hái bông hoa (`Pick Flower`) & Tương tác (D51):**
+     - Bấm **"Hái bông hoa"** làm các bông hái được phát sáng, hiện *"Chạm vào một bông hoa đang phát sáng trên rạn để hái. Hôm nay bạn còn N lượt hái."* và cuộn tới khu gần nhất còn bông. Bông hái được là bông `VISIBLE`, **chưa ai hái**, **không thuộc về người đang hái**, **chưa bị người này báo cáo** và tác giả còn làm việc.
+     - **Người chơi tự chọn bông:** chạm vào một bông mở hộp thoại hỏi lại *"Hái bông {tên loài}?"* — *"Bông hoa sẽ rời khu vườn và chỉ bạn đọc được lời nhắn."* với 2 nút **"Hái bông này"** / **"Để lại"**.
+     - **Mỗi bông chỉ một người đọc:** hái xong, bông bay lên rồi biến khỏi rạn **với mọi người**, thẻ lời nhắn mở ra và bông vào **Giỏ hoa đã hái** của người hái. Hai người hái cùng lúc thì chỉ người đến trước được; người sau thấy *"Bông hoa này vừa được người khác hái."* và bông rời rạn.
+     - **Giới hạn hái:** tối đa **3 bông/ngày** (`secret_garden_daily_pick_limit`, cấu hình được tại `FR-ADM-05`, reset 00:00 giờ Việt Nam). Hết lượt thì bông không hái được và hiện *"Hôm nay bạn đã hái đủ số hoa. Hẹn gặp lại bạn vào ngày mai nhé!"*. Mở lại bông mình đã hái không tốn thêm lượt.
+     - Nếu rạn chưa có bông nào của người khác để hái, rạn có **3 hoa mầm mặc định của hệ thống** (seed notes tích cực từ Prototype) để trải nghiệm không bao giờ trống. Hoa mầm **không tốn lượt hái**, không thả tim, trả lời hay báo cáo được; thẻ hiện lời đáp mẫu và hoa mầm ẩn đi sau khi đọc (hiện lại khi mở lại trang).
+     - **Giỏ hoa đã hái:** danh sách các bông mình đã hái (mới nhất trước, phân trang), mỗi bông vẫn thả tim, trả lời và báo cáo được như trên thẻ. Bên dưới là mục *Hoa mầm đã đọc*, chỉ để đọc lại: danh sách này lưu trong trình duyệt theo từng tài khoản và bị xóa khi đăng xuất, vì server không ghi ai đã đọc hoa mầm.
+     - Chỉ **người đã hái** thả tim, trả lời và báo cáo được bông đó. Trên thẻ lời nhắn ẩn danh, người chơi có 3 thao tác:
        - **Thả tim (`♡`)**: Toggle thích/bỏ thích (tối đa 1 tim/nhân viên/bông hoa), cập nhật bộ đếm lượt tim.
        - **Gửi lời đáp**: Mở ô viết lời đáp ($\le 280$ ký tự, cũng đi qua Bộ lọc từ cấm 5 nhóm + Regex liên hệ) -> gửi ẩn danh vào **Hộp thư lời đáp** của tác giả bông hoa đó. Một bông hoa có thể nhận nhiều lời đáp từ nhiều đồng nghiệp khác nhau, nhưng **mỗi nhân viên chỉ được gửi tối đa 01 lời đáp trên cùng 01 bông hoa** (D21).
-       - **Hái bông khác**: Tải ngẫu nhiên một bông hoa khác.
        - **Báo cáo (`Report`)**: Mở hộp thoại xác nhận lý do nhanh (Nội dung tiêu cực / Quấy rối / Spam / Không phù hợp).
   4. **Cơ chế Kiểm duyệt Tự động 100% bằng Báo cáo (`Auto-Hide Moderation` — Đã chốt với Stakeholder):**
      - Mỗi nhân viên chỉ được báo cáo **tối đa 01 lần** cho mỗi bông hoa hoặc mỗi lời đáp.
      - Lý do chọn một trong 4: *Nội dung tiêu cực, Quấy rối, Spam, Không phù hợp*. Không báo cáo được nội dung của chính mình. Lời đáp chỉ tác giả bông hoa thấy, nên chỉ người đó báo cáo được và lời đáp bị ẩn khỏi hộp thư của họ.
      - **Lời đáp bị báo cáo (D48):** vì chỉ một người thấy lời đáp, **một báo cáo là lời đáp chuyển `AUTO_HIDDEN`**; người gửi thấy nhãn bị ẩn trong hộp thư Đã gửi.
      - **Khóa báo cáo bất thường (D15, D24):** Hệ thống tự động tạm khóa quyền Báo cáo của tài khoản trong **7 ngày** (cấu hình được) và hiển thị *"Tính năng báo cáo tạm thời không khả dụng"* nếu vi phạm một trong hai ngưỡng mặc định: **(a) gửi $\ge 3$ lượt báo cáo nhắm vào các bông hoa/lời đáp của cùng một tác giả trong vòng 24 giờ**, HOẶC **(b) gửi tổng cộng $\ge 5$ lượt báo cáo bất kỳ trong vòng 1 giờ**. Các báo cáo hợp lệ trước khi vượt ngưỡng vẫn được tính; không gửi cờ/thông báo cho bất kỳ vai trò nào.
-     - Ngay khi nhân viên bấm Báo cáo: ẩn ngay bông hoa/lời đáp đó với riêng nhân viên vừa báo cáo, đồng thời tăng `report_count`.
-     - **Với bông hoa, khi `report_count >= 3`** (từ **3 nhân viên khác nhau**): Hệ thống **tự động chuyển trạng thái `AUTO_HIDDEN` (ẩn vĩnh viễn khỏi khu vườn chung)**, không cần hàng đợi duyệt thủ công của Quản trị và vẫn bảo toàn hoàn toàn tính ẩn danh của tác giả.
+     - **Bông hoa bị báo cáo (D51):** vì bông đã hái chỉ người hái đọc được, **một báo cáo của người hái là bông chuyển `AUTO_HIDDEN`** (ẩn vĩnh viễn, rời Giỏ hoa của người hái), tăng `report_count`, không cần hàng đợi duyệt thủ công của Quản trị và vẫn bảo toàn hoàn toàn tính ẩn danh của tác giả.
      - **Tác giả thấy bài bị ẩn (D12):** Trong *Lịch sử hoa đã trồng* / *Hộp thư lời đáp*, bài đã `AUTO_HIDDEN` hiển thị nhãn *"Bài này đã bị ẩn khỏi khu vườn chung"* (không nêu ai báo cáo, không nêu số người). **Không có cơ chế khiếu nại** ở giai đoạn 1 (rủi ro đã chấp nhận: báo cáo phối hợp của 3 tài khoản vẫn có thể ẩn bài của người khác).
      - **Không tra ngược tác giả (D9):** Không vai trò nào có API hoặc giao diện tra `author_id` / `reporter_id`; truy xuất chỉ qua quy trình ngoài hệ thống theo yêu cầu của cơ quan chức năng, được khai báo trung thực ở màn hình Đồng thuận bảo mật.
-     - **Người nghỉ việc:** khi tài khoản bị khóa, hoa của họ không còn được hái; khi dữ liệu bị xóa (12 tháng hoặc xóa sớm), hoa, lời đáp, tim, báo cáo và chứng chỉ thư giãn của họ bị xóa hẳn.
+     - **Người nghỉ việc:** khi tài khoản bị khóa, hoa của họ rời rạn và giỏ hoa của người đã hái; khi dữ liệu bị xóa (12 tháng hoặc xóa sớm), hoa, lời đáp, tim, báo cáo và chứng chỉ thư giãn của họ bị xóa hẳn.
 
 ---
 
@@ -167,10 +176,13 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 
 ### `FR-GAME-06`: Trò chơi 6 — "Khu vườn nhỏ (Mini Garden)"
 - **Mục đích:** Hoạt động vi tương tác (micro-break) đơn giản, mang lại cảm giác chăm sóc và nuôi dưỡng nhẹ nhàng.
+- **Bố cục:** hũ thủy tinh trên kệ gỗ dưới nước (giao diện Seahorses, D50) ở bên trái, bảng chăm sóc ở bên phải; trên điện thoại xếp dọc, hũ ở trên. Bong bóng nhỏ luôn nổi lên từ cát, bông hoa đung đưa; mọi chuyển động tắt khi người dùng bật giảm chuyển động.
 - **Cơ chế:**
-  - Hiển thị một mầm san hô trong hũ thủy tinh (giao diện Seahorses, D50) đi qua **4 giai đoạn phát triển**:
-    1. *Mầm san hô đang chờ bạn*
-    2. *San hô đã nhú thêm nhánh*
-    3. *San hô đang lớn lên*
-    4. *San hô đã nở rực rỡ*
-  - Nhân viên bấm **"Thả bong bóng dinh dưỡng"** để chuyển sang giai đoạn tiếp theo; khi san hô nở, nút đổi thành **"Gieo một mầm mới"** để bắt đầu chu kỳ mới, kèm nút quay lại góc thư giãn.
+  1. **Chọn hạt giống:** 10 gói hạt, cùng 10 loài hoa biển của *Khu vườn bí mật* (`FR-GAME-04`), mỗi gói có tên và một câu mô tả. Chọn một gói thì hạt rơi xuống cát và nhú hai lá.
+  2. **Chăm mầm qua 4 giai đoạn:** *Mầm {loài} đang chờ bạn* → *{loài} đã nhú mầm* → *{loài} đang lớn lên* → *{loài} đã nở rực rỡ*. Mỗi lần lớn cần đủ **3 bước theo thứ tự**, hiện thành danh sách bước có đánh dấu bước đang làm:
+     - **Thổi bong bóng:** giữ nút *"Giữ để thổi bong bóng"*, bong bóng phồng dần ở đáy hũ (khoảng 0,9 giây là đầy). Thả tay khi đã đầy thì bong bóng bay lên, cần đủ **3 bong bóng**; thả quá sớm thì bong bóng vỡ và hiện *"Giữ lâu hơn một chút nhé"*. Bàn phím và trình đọc màn hình: nhấn Enter/Space là thổi một bong bóng đầy.
+     - **Rắc dinh dưỡng:** một lần bấm, vụn dinh dưỡng rơi xuống hũ.
+     - **Bật đèn ấm:** một lần bấm, đèn trên hũ sáng ấm, bông lớn thêm một cỡ (nảy nhẹ) rồi đèn tắt.
+  3. **Bạn dọn vào hũ:** mầm nhú thì có **ốc sên**, mầm lớn thì có **cua đỏ** bò trên cát, hoa nở thì có **cá ngựa** và **cá vàng** bơi quanh. Mục *Bạn trong hũ* cho biết bạn nào đã tới, bạn nào còn chờ; dòng trạng thái báo khi có bạn mới.
+  4. **Khi hoa nở:** nút **"Trồng sang Khu vườn bí mật"** mở *Khu vườn bí mật* với khay trồng hoa mở sẵn, loài vừa nở đứng đầu khay (nhãn *"Từ Khu vườn nhỏ"*), rồi hũ trở về trống. Nút **"Gieo một mầm mới"** làm trống hũ để chọn hạt khác.
+- **Lưu tiến độ:** hũ (loài, giai đoạn, bước, số bong bóng) lưu trong trình duyệt **theo từng tài khoản**, mở lại trang vẫn còn; dữ liệu hỏng thì bắt đầu hũ trống. Không gửi về server. **Đăng xuất (bấm *Đăng xuất* hoặc tự đăng xuất vì không thao tác) xóa toàn bộ** dữ liệu riêng của mọi tài khoản trên trình duyệt (`FR-AUTH-03`).

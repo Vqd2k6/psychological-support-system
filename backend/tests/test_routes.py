@@ -29,6 +29,8 @@ ACTIONS = {
     "execute",
     # Đếm lượt chơi: gọi lại trong ngày không đếm thêm.
     "plays",
+    # Hái lại bông mình đã hái trả về chính nó, không tốn thêm lượt (D51).
+    "pick",
 }
 # Tài nguyên của riêng người gọi: không tồn tại và không phải của mình cùng trả 403, nên ngay cả
 # vai trò được phép cũng nhận 403 với id ngẫu nhiên (các test riêng kiểm đúng chủ vẫn vào được).
@@ -50,9 +52,9 @@ UNPAGED = {
     "/public/sos-hotlines",
     # Ngân hàng câu quẻ nhỏ, trình duyệt cần cả bộ để tự chọn câu.
     "/games/fortune/quotes",
-    # Một con số hoặc một bông hoa, không phải danh sách.
+    # Một con số, hoặc hoa trên rạn: tối đa 80 bông cố định, giao diện cần cả rạn một lần.
     "/games/secret-garden/stats",
-    "/games/secret-garden/flowers/random",
+    "/games/secret-garden/reef",
     "/games/dear-little-me/quota",
     "/me",
     "/notifications",

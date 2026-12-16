@@ -76,12 +76,12 @@ async def test_migration_down_and_up_again(database: Database) -> None:
     await database.run("CREATE DATABASE migration_test OWNER ww_migrator")
     other = Database(database.address.replace("/workwell", "/migration_test"))
     await other.run("ALTER SCHEMA public OWNER TO ww_migrator")
-    for target in ("head", "0004", "0003", "0002", "0001", "head", "base", "head"):
-        down = target in {"base", "0001", "0002", "0003", "0004"}
+    for target in ("head", "0005", "0004", "0003", "0002", "0001", "head", "base", "head"):
+        down = target in {"base", "0001", "0002", "0003", "0004", "0005"}
         other.alembic("downgrade" if down else "upgrade", target)
         left = "SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace"
         functions = "SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamespace"
         if target == "base":
             # Chỉ còn bảng phiên bản của Alembic và khóa chính của nó.
             assert (await other.value(left), await other.value(functions)) == (2, 0)
-    assert await other.value("SELECT version_num FROM alembic_version") == "0005"
+    assert await other.value("SELECT version_num FROM alembic_version") == "0006"

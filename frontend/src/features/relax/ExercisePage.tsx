@@ -16,6 +16,7 @@ import { useKeyFor } from '@/lib/forms'
 import { formatCountdown, useCountdown } from '@/lib/useCountdown'
 
 import { EXERCISES, type Exercise } from './activities'
+import type { CertificatesState } from './CertificatesPage'
 import { certificateKeys } from './queries'
 
 const SECONDS = 60
@@ -37,10 +38,12 @@ function Session({ exercise }: { exercise: Exercise }) {
         }),
       )
     },
-    onSuccess: async () => {
+    onSuccess: async (created) => {
       keys.reset()
       await queryClient.invalidateQueries({ queryKey: certificateKeys.all })
-      await navigate('/employee/certificates')
+      // Trang chứng chỉ bắn pháo hoa cá ngựa và mở ngay chứng chỉ vừa nhận.
+      const state: CertificatesState = { celebrate: created.data }
+      await navigate('/employee/certificates', { state })
     },
   })
 

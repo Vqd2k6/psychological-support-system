@@ -140,7 +140,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
       {
         path: 'games/mini-garden',
         ...page(
-          () => import('@/features/games/MiniGardenPage'),
+          () => import('@/features/games/mini-garden/MiniGardenPage'),
           (m) => m.MiniGardenPage,
         ),
       },

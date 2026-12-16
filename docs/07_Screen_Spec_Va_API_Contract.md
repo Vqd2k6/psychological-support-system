@@ -20,7 +20,7 @@ flowchart TD
     EmpHome --> EmpProg["SCR-EMP-04 Lời khuyên, Lịch hẹn, Kế hoạch & Check-in"]
     EmpHome --> EmpRelax["SCR-EMP-05 Thư giãn 1 phút & Chứng chỉ PNG"]
     EmpHome --> EmpGames["SCR-EMP-06..11 Sáu Trò chơi Giải trí Tâm lý (tab Trò chơi)"]
-    EmpHome -.->|"Nút tài khoản ở Header"| EmpSet["SCR-EMP-12 Cài đặt cá nhân (SĐT liên hệ / Đổi MK / Giảm chuyển động)"]
+    EmpHome -.->|"Nút tài khoản ở Header"| EmpSet["SCR-EMP-12 Thông tin cá nhân (Hồ sơ / TLV phụ trách / SĐT liên hệ / Đổi MK / Giảm chuyển động)"]
 
     Root -->|"PSYCHOLOGIST"| PsyDash["SCR-PSY-01 Bảng điều khiển 4 Tab + Ca SOS định tuyến"]
     PsyDash --> PsyCase["SCR-PSY-02 Chi tiết Hồ sơ Độc lập + Tiền sử đợt cũ"]
@@ -55,18 +55,18 @@ flowchart TD
 
 | Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
 |---|---|---|---|
-| `SCR-EMP-01` | `/employee` | Lời chào thân thiện trên ảnh cảnh biển; 4 thẻ khu vực có icon giấy (*Trò chuyện*, *Tự đánh giá*, *Thư giãn*, *Lịch hẹn & Tiến trình*); thẻ thông tin tên **Tâm lý viên chính** & **Tâm lý viên dự phòng** (kèm chú thích quyền TLV dự phòng, không có nút đổi). | Thanh điều hướng 6 mục (Trang chủ, Trò chuyện, Tự đánh giá, Tiến trình, Thư giãn, Trò chơi) dưới cùng (Mobile) / trên cùng (Desktop); chuông thông báo real-time; nút chuyển Dark/Light mode; nút tài khoản mở *Cài đặt* và *Đăng xuất*. |
-| `SCR-EMP-02` | `/employee/chat` | Sidebar lịch sử 2 tab (*Lưu nội bộ* / *Đã gửi TLV*); khung chat chính hiển thị banner minh bạch AI, 3–5 thẻ câu hỏi gợi ý mẫu, vùng hội thoại streaming, bộ đếm lượt nhắn (`x/50`), nút **"Gửi cho Tâm lý viên"** (mở modal xác nhận đồng thuận), nút **"Xóa vĩnh viễn"** (phiên `PRIVATE`), nút **"Thu hồi"** (chỉ khi `SUBMITTED` & chưa đọc & không phải SOS). | Khi dính Nhóm 1: khóa ô nhập, nhúng ngay khối SOS (`SCR-PUB-04`), hiện trạng thái *"Đang xử lý an toàn"*, nút *"Tiếp tục khi bạn thấy an toàn"*. Không chặn từ ngữ Nhóm 2–5 (D31). Khi đạt 50 lượt: khóa gửi thêm, gợi ý lưu/gửi/mở phiên mới (lọc Nhóm 1 vẫn chạy trước giới hạn, D42). Sự kiện `reply_failed`: hiện thông báo AI tạm bận kèm đường dây nóng và nút *"Thử lại"*. Đóng tab giữa chừng không làm mất câu trả lời hay ca SOS. |
+| `SCR-EMP-01` | `/employee` | Lời chào thân thiện trên ảnh cảnh biển (từ 1024 px khung cao theo màn hình để cả trang, gồm 4 thẻ khu vực, vừa một màn hình laptop; thẻ chào nằm trên tờ giấy trống của ảnh, cá ngựa hiện trọn); 4 thẻ khu vực có icon giấy (*Trò chuyện*, *Tự đánh giá*, *Thư giãn*, *Lịch hẹn & Tiến trình*). Tên Tâm lý viên phụ trách nằm ở `SCR-EMP-12`. | Thanh điều hướng 6 mục (Trang chủ, Trò chuyện, Tự đánh giá, Tiến trình, Thư giãn, Trò chơi) dưới cùng (Mobile) / thanh bên trái thu gọn được (từ 768 px); Header một hàng có chuông thông báo real-time, nút chuyển Dark/Light mode, nút tài khoản mở *Thông tin cá nhân* và *Đăng xuất*. |
+| `SCR-EMP-02` | `/employee/chat` | Từ 768 px khung vừa một màn hình, ô nhập luôn ở đáy. Cột lịch sử cuộn riêng: nút *Cuộc trò chuyện mới*, 2 tab (*Lưu nội bộ* / *Đã gửi TLV*), chia nhóm *Hôm nay* / *7 ngày qua* / *Cũ hơn* (giờ Việt Nam), mỗi phiên `PRIVATE` có menu **"⋯"** (*Đổi tên*, *Xóa vĩnh viễn*), chân cột có link *Làm bài tự đánh giá*. Khung chat: banner minh bạch AI hiện đầy đủ khi phiên chưa có tin, sau đó thu vào nút **(i)** cạnh tiêu đề (câu báo AI gói miễn phí của bản demo luôn hiện); 3–5 thẻ câu hỏi gợi ý mẫu; vùng hội thoại streaming; bộ đếm lượt nhắn (`x/50`); trên thanh tiêu đề: nút **"Gửi cho Tâm lý viên"** (mở modal xác nhận đồng thuận), nút **"Thu hồi"** (chỉ khi `SUBMITTED` & chưa đọc & không phải SOS) và menu **"⋯"** của phiên `PRIVATE`. | Khi dính Nhóm 1: khóa ô nhập, nhúng ngay khối SOS (`SCR-PUB-04`) trong vùng hội thoại cuộn được (không bị khung cố định cắt mất), hiện trạng thái *"Đang xử lý an toàn"*, nút *"Tiếp tục khi bạn thấy an toàn"*. Không chặn từ ngữ Nhóm 2–5 (D31). Khi đạt 50 lượt: khóa gửi thêm, gợi ý lưu/gửi/mở phiên mới (lọc Nhóm 1 vẫn chạy trước giới hạn, D42). Sự kiện `reply_failed`: hiện thông báo AI tạm bận kèm đường dây nóng và nút *"Thử lại"*. Đóng tab giữa chừng không làm mất câu trả lời hay ca SOS. |
 | `SCR-EMP-03` | `/employee/assessment` | Màn hình giới thiệu -> 2 câu mở (có nút *"Bỏ qua câu này"*, chạy lọc Nhóm 1) -> 12 câu trắc nghiệm từng câu một (5 mức Likert + 2 tùy chọn đặc biệt) -> Màn hình xác nhận **"Nộp bài"** -> Popup hoàn tất. Màn hình giới thiệu có lưu ý ngoại lệ an toàn (`D40`). | Cho phép làm nhiều đợt theo thời gian; chặn nộp khi thiếu câu trắc nghiệm. Rời ô nhập câu mở gọi `PUT /assessments/open-answers/{position}`: dính Nhóm 1 thì hiện khối SOS ngay, kể cả khi chưa nộp bài. |
 | `SCR-EMP-04` | `/employee/progress` | Hiển thị **Hồ sơ đợt hiện tại**: trạng thái các phiên chat/bài đánh giá đã gửi, mục **Lời khuyên & Nhắn nhủ từ Tâm lý viên** (1 chiều, không có ô reply chat), **Lịch trao đổi** (giờ VN), **Kế hoạch hỗ trợ 2 chiều** & biểu mẫu **Gửi cập nhật tiến trình (Check-in)**; mục thu gọn xem lịch sử các đợt trước (chỉ đọc). | Empty State thân thiện khi chưa từng gửi phiên nào; khóa form Check-in khi hồ sơ đã `ARCHIVED`. |
-| `SCR-EMP-05` | `/employee/relax` & `/certificates` | 3 thẻ bài tập 1 phút (*Thở chậm* có vòng tròn nhịp thở, *Để ý xung quanh*, *Viết tự do* chỉ ở màn hình) + bộ đếm 60s + nút xác nhận; trang quản lý & tải Chứng chỉ PNG + xóa chứng chỉ. | Tắt hoạt ảnh thở chậm khi bật `prefers-reduced-motion`; nút *"Xác nhận hoàn thành"* chỉ mở khi đếm về `0s`. |
-| `SCR-EMP-06` | `/employee/games/dear-little-me` | Album giấy màu cát viền sóng biển, 2 khung ảnh Polaroid + lời nhắn viết tay ($\le 600$ ký tự) + sticker; **Modal đồng thuận riêng trước lần đầu dùng AI** (D7); hiển thị số lượt AI còn lại (`x/3`), thanh tiến trình sinh ảnh, fallback *"Tải ảnh ngày bé thủ công"*, nút **"Tải bưu thiếp PNG"** & **"Làm lại"**. | Nếu từ chối đồng thuận AI: không gọi bất kỳ API AI nào, chuyển thẳng chế độ tự tải 2 ảnh; hiện nhãn *"Ảnh tự động xóa trên máy chủ sau tối đa 15 phút"*. Máy chủ chưa bật tạo ảnh (`aiEnabled=false`) thì không có nút AI, chỉ còn tự tải 2 ảnh. **Giai đoạn thử** dùng khóa API AI Studio (gói miễn phí) như chat: bản build có `VITE_FREE_AI_NOTICE` thêm cảnh báo trong modal đồng thuận rằng Google có thể lưu và xem ảnh, chỉ dùng ảnh khuôn mặt tổng hợp. |
+| `SCR-EMP-05` | `/employee/relax` & `/certificates` | 3 thẻ bài tập 1 phút (*Thở chậm* có vòng tròn nhịp thở, *Để ý xung quanh*, *Viết tự do* chỉ ở màn hình) + bộ đếm 60s + nút xác nhận. Xác nhận xong: pháo hoa icon giấy (cá ngựa, san hô, vỏ sò, sao biển…) và mở ngay cửa sổ xem chứng chỉ vừa nhận. Trang chứng chỉ: *Xem chứng chỉ* ngay trên web (cùng ảnh với bản tải), tải PNG, xóa chứng chỉ. | Tắt hoạt ảnh thở chậm và pháo hoa khi giảm chuyển động (hệ điều hành hoặc Cài đặt); pháo hoa không nhận chuột, trình đọc màn hình bỏ qua, lời chúc mừng nằm ở tiêu đề cửa sổ; nút *"Xác nhận hoàn thành"* chỉ mở khi đếm về `0s`. |
+| `SCR-EMP-06` | `/employee/games/dear-little-me` | Album giấy màu cát viền sóng biển, 2 khung ảnh Polaroid + lời nhắn viết tay ($\le 600$ ký tự); phần *Hoàn thiện* hiện khi có ít nhất 1 ảnh, gồm **"Trang trí"** (cửa sổ hiện đúng bưu thiếp, kéo sticker giấy cắt từ khay vào thiệp hoặc bấm để thêm, tối đa 12, phím mũi tên để dời, × / *Delete* để gỡ, chọn màu băng keo, **"Trang trí mẫu"** / **"Bỏ hết trang trí"**) và **"Xem trước bưu thiếp"**; **Modal đồng thuận riêng trước lần đầu dùng AI** (D7); hiển thị số lượt AI còn lại (`x/3`), thanh tiến trình sinh ảnh, fallback *"Tải ảnh ngày bé thủ công"*, nút **"Tải bưu thiếp PNG"** & **"Làm lại"**. | Nếu từ chối đồng thuận AI: không gọi bất kỳ API AI nào, chuyển thẳng chế độ tự tải 2 ảnh; hiện nhãn *"Ảnh tự động xóa trên máy chủ sau tối đa 15 phút"*. Máy chủ chưa bật tạo ảnh (`aiEnabled=false`) thì không có nút AI, chỉ còn tự tải 2 ảnh. **Giai đoạn thử** dùng khóa API AI Studio (gói miễn phí) như chat: bản build có `VITE_FREE_AI_NOTICE` thêm cảnh báo trong modal đồng thuận rằng Google có thể lưu và xem ảnh, chỉ dùng ảnh khuôn mặt tổng hợp. |
 | `SCR-EMP-07` | `/employee/games/blend-your-mood` | 6 thẻ trái cây + ô nhập cảm xúc ($\le 50$ ký tự) + cối giấy tương tác trên nền cát biển + đồng hồ 60s + nút START / Dầm tiếp -> thành phẩm ly sinh tố. | Nút START `disabled` khi chưa chọn trái cây; hỗ trợ click/touch/phím Space. |
 | `SCR-EMP-08` | `/employee/games/fortune` | 4 màn hình nối tiếp (Mở đầu -> Nhập tên, ngày sinh tự tính Cung hoàng đạo & Con giáp, tâm trạng, nỗi lo -> Lắc ống xăm 3 lần nút bấm / cảm biến `DeviceMotion` -> Thẻ quẻ giấy kết quả + Tải PNG / Gieo lại); Thầy Mèo ngồi dưới mái chùa màu biển. | Xin quyền cảm biến trên iOS Safari; fallback mượt sang nút *"Lắc!"* nếu không có cảm biến. |
-| `SCR-EMP-09` | `/employee/games/secret-garden` | Rạn san hô dưới nước vẽ SVG, bộ đếm hoa nở real-time, icon *Hộp thư lời đáp* & *Lịch sử hoa đã trồng* (có nút *"Xóa bông hoa"* & nhãn *"Bài này đã bị ẩn khỏi khu vườn chung"*), 2 nút *Trồng bông hoa* (5 loài hoa biển, $\le 280$ ký tự, hiện lượt còn lại `x/3`) và *Hái bông hoa* (Thả tim, Gửi lời đáp tối đa 1 lần/hoa & 10 lần/ngày, Hái bông khác, Báo cáo). | Bộ lọc 5 nhóm + Regex liên hệ; dính Nhóm 1 hiện popup dịu dàng + SOS (ẩn danh); bị khóa báo cáo 7 ngày hiện *"Tính năng báo cáo tạm thời không khả dụng"*. |
+| `SCR-EMP-09` | `/employee/games/secret-garden` | Rạn san hô SVG gồm 4 khu cuộn ngang (*Rạn san hô*, *Rừng rong biển*, *Bãi cát vàng*, *Hang đá ngầm*; nút *Khu trước/Khu tiếp theo*, chấm chỉ khu) với cá, cua, tôm, sứa, cá ngựa và bong bóng chuyển động; bộ đếm hoa nở; mỗi bông nằm đúng vị trí đã trồng. *Trồng bông hoa*: khay 10 loài hoa biển, kéo thả vào rạn (hoặc bấm để đặt vào chỗ trống), hộp thoại lời nhắn $\le 280$ ký tự, lượt còn lại `x/3`; loài mang sang từ *Khu vườn nhỏ* đứng đầu khay. *Hái bông hoa*: bông hái được phát sáng, chạm một bông -> hỏi lại -> thẻ lời nhắn (Thả tim, Gửi lời đáp tối đa 1 lần/hoa & 10 lần/ngày, Báo cáo), bông rời rạn với mọi người, tối đa 3 bông/ngày (D51). Nút phụ *Giỏ hoa đã hái*, *Hộp thư lời đáp*, *Lịch sử hoa đã trồng* (nút *"Xóa bông hoa"*, nhãn *"Đang nở trên rạn"* / *"Đã có đồng nghiệp hái"* / *"Bài này đã bị ẩn khỏi khu vườn chung"*). | Bộ lọc 5 nhóm + Regex liên hệ; dính Nhóm 1 hiện popup dịu dàng + SOS (ẩn danh); bị khóa báo cáo 7 ngày hiện *"Tính năng báo cáo tạm thời không khả dụng"*. |
 | `SCR-EMP-10` | `/employee/games/energy-map` | Khung ngang 16:9 (dọc trên Mobile): bản đồ vòng nước (bãi cát ở giữa ra biển sâu) + avatar chibi + tối đa 12 bong bóng bấm sửa/xóa; bảng điều khiển thêm bong bóng ($\le 24$ ký tự, 6 màu), modal *Gợi ý ngẫu nhiên*, nút *Lưu bản đồ PNG* & *Làm lại*. | Khóa nút `+ Thổi bong bóng` khi đủ 12 bong bóng. |
-| `SCR-EMP-11` | `/employee/games/mini-garden` | Mầm san hô trong hũ thủy tinh, 4 giai đoạn (Mầm -> Nhú nhánh -> Lớn lên -> Nở) + nút *Thả bong bóng dinh dưỡng* / *Gieo một mầm mới*. | Tối giản, phản hồi tức thì client-side. |
-| `SCR-EMP-12` | `/employee/settings` (mở từ nút tài khoản) | Công tắc **Giảm chuyển động**; cập nhật **Số điện thoại liên hệ** & **Email liên hệ riêng (tùy chọn)** (ghi chú chỉ hiển thị cho Tâm lý viên khi cần liên lạc khẩn/ca nặng); Đổi mật khẩu; Xem lại Điều khoản bảo mật đã đồng thuận. | Validate định dạng SĐT Việt Nam/quốc tế; đổi MK hủy phiên thiết bị khác. |
+| `SCR-EMP-11` | `/employee/games/mini-garden` | Hũ thủy tinh trên kệ dưới nước, bên cạnh là bảng chăm sóc. Chọn 1 trong 10 gói hạt giống (cùng loài với Khu vườn bí mật) -> 4 giai đoạn (Mầm -> Nhú mầm -> Lớn lên -> Nở), mỗi lần lớn qua 3 bước: *Giữ để thổi bong bóng* (3 bong bóng, thả sớm thì vỡ; Enter thổi một bong bóng đầy), *Rắc dinh dưỡng*, *Bật đèn ấm*. Mục *Bạn trong hũ*: ốc sên, cua đỏ, cá ngựa và cá vàng dọn tới theo giai đoạn. Hoa nở: *Trồng sang Khu vườn bí mật* (mở khay trồng với loài này đứng đầu) / *Gieo một mầm mới*. | Chỉ chạy ở trình duyệt, không gọi API ngoài lượt chơi; tiến độ lưu theo tài khoản trong trình duyệt và bị xóa khi đăng xuất. |
+| `SCR-EMP-12` | `/employee/settings` (mở từ nút tài khoản, nhãn *Thông tin cá nhân*) | Hồ sơ chỉ đọc (Họ tên, Email công việc, Phòng ban); **Tâm lý viên chính** & **Tâm lý viên dự phòng** (kèm chú thích quyền TLV dự phòng, không có nút đổi); công tắc **Giảm chuyển động**; cập nhật **Số điện thoại liên hệ** & **Email liên hệ riêng (tùy chọn)** (ghi chú chỉ hiển thị cho Tâm lý viên khi cần liên lạc khẩn/ca nặng); Đổi mật khẩu; Xem lại Điều khoản bảo mật đã đồng thuận. | Validate định dạng SĐT Việt Nam/quốc tế; đổi MK hủy phiên thiết bị khác. |
 
 ### 2.3. Nhóm Cổng Tâm lý viên (`SCR-PSY`)
 
@@ -106,7 +106,8 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
 - `SCR-ADM-01` không có nút đánh dấu vắng mặt trên từng dòng, vì `GET /admin/sos-escalations` không trả id Tâm lý viên (Zero-PII). Tên hai Tâm lý viên là link sang `/admin/users`, nơi đánh dấu vắng mặt.
 - `SCR-ADM-03`: phạm vi xem của `MANAGER` gán ở `/admin/users/:id` (lúc tạo thì ở `/admin/users/new`), không ở trang phòng ban.
 - `/employee/games` là trang Trò chơi: thẻ của 6 trò, mỗi thẻ dẫn tới route riêng ở `SCR-EMP-06..11`. Trang Thư giãn chỉ còn một thẻ dẫn sang đây.
-- `SCR-EMP-12` không có trên thanh điều hướng; Nhân viên mở nó từ nút tài khoản ở Header.
+- `SCR-EMP-12` (nhãn *Thông tin cá nhân*) không có trên thanh điều hướng; Nhân viên mở nó từ nút tài khoản ở Header.
+- **Khung 4 cổng:** Header một hàng (logo, chuông, Dark/Light, Hỗ trợ ngay, tài khoản). Từ 768 px, điều hướng là thanh bên trái thu gọn được thành dải icon (nút ở đầu thanh bên, trên mục Trang chủ, nhớ lựa chọn trên trình duyệt; khi thu gọn, rê chuột hoặc Tab vào icon thì hiện tooltip tên tính năng). Dưới 768 px, Nhân viên dùng thanh dưới cùng; Tâm lý viên, Quản lý, Quản trị mở ngăn kéo từ nút Menu.
 - `SCR-EMP-05`: mỗi bài thư giãn có route riêng `/employee/relax/:activity`, nên rời trang là đồng hồ và chữ viết tự do mất theo.
 - `SCR-ADM-05`: Thông số không sửa được (`editable: false`) hoặc giao diện chưa biết kiểu thì chỉ hiện giá trị.
 
@@ -120,7 +121,7 @@ Giao diện theo prototype tranh giấy cắt dưới biển của khách hàng.
 - **Chế độ tối "biển đêm":** Bộ màu riêng; ảnh cảnh được phủ lớp tối, hình SVG của trò chơi giảm sáng.
 - **Độ tương phản:** `frontend/scripts/contrast.mjs` chạy trong `npm run lint`, kiểm mọi cặp chữ trên nền (≥ 4,5:1) và viền, icon, biểu đồ (≥ 3:1) ở cả hai chế độ.
 - **Giảm chuyển động:** Ngoài `prefers-reduced-motion`, Nhân viên có công tắc *Giảm chuyển động* ở `SCR-EMP-12` (lưu trên trình duyệt). Bật lên thì hoa không đung đưa, bong bóng không nổi, ống xăm không rung.
-- **Chứng chỉ Thư giãn:** PNG 1200 × 900 trên khung giấy biển, dùng chung cho cả ba bài.
+- **Chứng chỉ Thư giãn:** PNG 1200 × 900 trên khung giấy biển, dùng chung cho cả ba bài. Ảnh vẽ trên trình duyệt; cửa sổ xem và nút tải dùng cùng một ảnh.
 
 ---
 
@@ -243,15 +244,17 @@ Giao diện theo prototype tranh giấy cắt dưới biển của khách hàng.
 | `POST` | `/api/v1/games/dear-little-me/images` | `EMPLOYEE` | Upload ảnh (`multipart/form-data`, $\le 10$MB, `Idempotency-Key`) -> đồng thuận -> định dạng -> giữ một lượt -> `ImageGenerationProvider` (không kèm PII) -> URL ký **TTL $\le 15$ phút**. **Lỗi kỹ thuật, quá hạn, ảnh bị từ chối hoặc người dùng đóng trang trong lúc chờ không trừ lượt (D21).** Tính năng tắt -> `503 ERR-GAME-003`. Ảnh gốc chỉ xử lý trong RAM; ảnh kết quả (PNG, cạnh dài $\le 1024$ px) mã hóa trong Redis. |
 | `GET/DELETE` | `/api/v1/games/dear-little-me/images/:id` | `EMPLOYEE` | Tải ảnh bằng URL đã ký (mọi trường hợp không hợp lệ -> `404`) / xóa ngay khi đã tải xuống hoặc hủy. |
 | `GET` | `/api/v1/games/fortune/quotes` | `EMPLOYEE` | Mọi câu đang bật theo 4 nhóm, không phân trang. |
-| `GET` | `/api/v1/games/secret-garden/stats` | `EMPLOYEE` | `bloomingCount`, `flowersLeftToday`, `repliesLeftToday`, `canReport`. Giao diện gọi lại mỗi 30 giây. |
-| `POST` | `/api/v1/games/secret-garden/flowers` | `EMPLOYEE` | Trồng hoa (`Idempotency-Key`): bộ lọc 5 nhóm + Regex liên hệ trước, rồi hạn mức 3 hoa/ngày. Bài bị chặn không tốn lượt. |
-| `GET` | `/api/v1/games/secret-garden/flowers/random` | `EMPLOYEE` | Một hoa `VISIBLE` của người khác còn làm việc, chưa bị mình báo cáo (`?after` để tránh lặp); hết thì trả hoa mầm. **Không trường nào cho biết tác giả.** |
-| `GET` | `/api/v1/games/secret-garden/my-flowers` | `EMPLOYEE` | Hoa của mình (gồm `AUTO_HIDDEN`, không gồm đã tự xóa). |
+| `GET` | `/api/v1/games/secret-garden/stats` | `EMPLOYEE` | `bloomingCount` (bông chưa ai hái), `flowersLeftToday`, `picksLeftToday`, `repliesLeftToday`, `canReport`. Giao diện gọi lại mỗi 30 giây. |
+| `POST` | `/api/v1/games/secret-garden/flowers` | `EMPLOYEE` | Trồng hoa (`Idempotency-Key`; `flowerType`, `content`, vị trí `x`, `y` trong 0..1): bộ lọc 5 nhóm + Regex liên hệ trước, rồi hạn mức 3 hoa/ngày. Bài bị chặn không tốn lượt. |
+| `GET` | `/api/v1/games/secret-garden/reef` | `EMPLOYEE` | Rạn hoa (D51): tối đa 60 bông hái được (`VISIBLE`, chưa ai hái, của người khác còn làm việc, chưa bị mình báo cáo; cũ trước) và 20 bông còn nở của mình (`mine`). Mỗi bông chỉ có `id`, `flowerType`, `x`, `y`, `mine`, `isSeed`, **không có lời nhắn hay tác giả**. Không còn bông hái được thì có 3 hoa mầm. |
+| `POST` | `/api/v1/games/secret-garden/flowers/:id/pick` | `EMPLOYEE` | Hái bông (D51, đổi trạng thái nên không cần `Idempotency-Key`): bông rời rạn với mọi người, trả lời nhắn. 3 bông/ngày (`ERR-GAME-004`, `detail.code` là `DAILY_PICK_LIMIT`). Hái lại bông của mình đã hái trả `200`, không tốn lượt; hoa mầm không tốn lượt. Người khác hái trước, bông của mình hoặc đã bị ẩn -> `404`. **Không trường nào cho biết tác giả hay người hái.** |
+| `GET` | `/api/v1/games/secret-garden/my-picks` | `EMPLOYEE` | Giỏ hoa đã hái, mới nhất trước, phân trang (bông bị ẩn hoặc tác giả đã nghỉ thì không còn). |
+| `GET` | `/api/v1/games/secret-garden/my-flowers` | `EMPLOYEE` | Hoa của mình (gồm `AUTO_HIDDEN`, không gồm đã tự xóa), kèm `picked` cho biết đã có người hái chưa (không nói ai). |
 | `GET` | `/api/v1/games/secret-garden/my-inbox` | `EMPLOYEE` | Lời đáp, `?box=RECEIVED|SENT`, phân trang. |
 | `DELETE` | `/api/v1/games/secret-garden/flowers/:id` | `EMPLOYEE` | Tác giả tự xóa hoa (`DELETED_BY_AUTHOR`, D21). Không phải của mình -> `404`. |
-| `PUT/DELETE` | `/api/v1/games/secret-garden/flowers/:id/heart` | `EMPLOYEE` | Thả tim / bỏ tim (tối đa 1 tim/người/hoa); gọi lại không đảo ngược kết quả. |
-| `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Lời đáp ẩn danh (`Idempotency-Key`; 1 lần/người/hoa, 10 lời/ngày, cùng bộ lọc; D21). |
-| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục; hoa đủ 3 người thì `AUTO_HIDDEN`, lời đáp ẩn ngay ở báo cáo đầu tiên của người nhận (D48). |
+| `PUT/DELETE` | `/api/v1/games/secret-garden/flowers/:id/heart` | `EMPLOYEE` | Thả tim / bỏ tim bông mình đã hái (tối đa 1 tim/người/hoa); gọi lại không đảo ngược kết quả. |
+| `POST` | `/api/v1/games/secret-garden/flowers/:id/replies` | `EMPLOYEE` | Lời đáp ẩn danh cho bông mình đã hái (`Idempotency-Key`; 1 lần/người/hoa, 10 lời/ngày, cùng bộ lọc; D21, D51). |
+| `POST` | `/api/v1/games/secret-garden/reports` | `EMPLOYEE` | Báo cáo hoa/lời đáp (`Idempotency-Key`, 4 lý do): kiểm tra khóa 7 ngày (D15), 1 lần/người/mục; bông hoa ẩn ngay ở báo cáo của người hái (D51), lời đáp ẩn ngay ở báo cáo đầu tiên của người nhận (D48). |
 | `POST` | `/api/v1/games/plays` | `EMPLOYEE` | Ghi một lượt chơi cho thống kê ẩn danh (mỗi trò mỗi ngày một lượt), trả `204`. |
 
 ---
@@ -362,7 +365,7 @@ Với phiên chat, `messages` và `aiSignalSummary` có dữ liệu còn `openAn
 }
 ```
 
-#### 5. Hái một bông hoa (`GET /api/v1/games/secret-garden/flowers/random`)
+#### 5. Hái một bông hoa (`POST /api/v1/games/secret-garden/flowers/:id/pick`)
 ```json
 {
   "data": {
@@ -377,7 +380,17 @@ Với phiên chat, `messages` và `aiSignalSummary` có dữ liệu còn `openAn
   }
 }
 ```
-Không có tác giả, phòng ban hay thời điểm trồng.
+Không có tác giả, người hái, phòng ban hay thời điểm trồng. Rạn (`GET …/reef`) chỉ trả vị trí, chưa có lời nhắn:
+```json
+{
+  "data": {
+    "flowers": [
+      { "id": "6f1b6a3e-2c4d-4f6a-9b1e-0d7a5c2e8f10", "flowerType": "TULIP", "x": 0.41, "y": 0.62, "mine": false, "isSeed": false },
+      { "id": "0c9e2f4a-7b1d-4e3a-8f6c-5d2b1a0e9c87", "flowerType": "KELP", "x": 0.18, "y": 0.3, "mine": true, "isSeed": false }
+    ]
+  }
+}
+```
 
 #### 6. Hạn mức *Dear Little Me* (`GET /api/v1/games/dear-little-me/quota`)
 ```json
@@ -438,7 +451,7 @@ Không có tác giả, phòng ban hay thời điểm trồng.
 | `ERR-GAME-001` | `403` | Gọi AI *Dear Little Me* khi chưa bấm đồng thuận riêng (D7) | *"Vui lòng xác nhận đồng thuận xử lý ảnh trước khi dùng tính năng AI, hoặc chọn tự tải 2 ảnh thủ công."* |
 | `ERR-GAME-002` | `429` | Hết hạn mức 3 lượt tạo ảnh AI/ngày (*Dear Little Me*) | *"Bạn đã dùng hết 3 lượt tạo ảnh AI hôm nay. Bạn vẫn có thể tự tải ảnh ngày bé thủ công hoặc quay lại vào ngày mai."* |
 | `ERR-GAME-003` | `503` | Lỗi kỹ thuật/timeout từ nhà cung cấp AI tạo ảnh (đã hoàn quota, D21) | *"Dịch vụ tạo ảnh tạm thời bận. Lượt sử dụng của bạn không bị trừ; bạn có thể thử lại hoặc tự tải 2 ảnh thủ công."* |
-| `ERR-GAME-004` | `429` | Vượt hạn mức *Khu vườn bí mật*: `detail.code` là `DAILY_LIMIT` (3 hoa/ngày, 10 lời đáp/ngày) hoặc `ALREADY_REPLIED` | *"Bạn đã đạt giới hạn chia sẻ hôm nay (hoặc đã gửi lời đáp cho bông hoa này). Hẹn gặp lại bạn vào ngày mai nhé!"* |
+| `ERR-GAME-004` | `429` | Vượt hạn mức *Khu vườn bí mật*: `detail.code` là `DAILY_LIMIT` (3 hoa/ngày, 10 lời đáp/ngày), `DAILY_PICK_LIMIT` (hái 3 bông/ngày, D51) hoặc `ALREADY_REPLIED` | *"Bạn đã đạt giới hạn chia sẻ hôm nay (hoặc đã gửi lời đáp cho bông hoa này). Hẹn gặp lại bạn vào ngày mai nhé!"* |
 | `ERR-GAME-005` | `403` | Tài khoản đang bị tự động tạm khóa quyền Báo cáo 7 ngày (D15) | *"Tính năng báo cáo tạm thời không khả dụng."* |
 | `ERR-GAME-006` | `422` | Hoa/lời đáp dính từ cấm Nhóm 2–5 hoặc thông tin liên hệ | *"Lời nhắn có chứa từ ngữ chưa phù hợp, bạn điều chỉnh lại một chút nhé!"* |
 | `ERR-GAME-007` | `422` | Hoa/lời đáp dính Nhóm 1; giao diện mở khối SOS, không định danh | *"Có vẻ bạn đang trải qua khoảng thời gian khó khăn. Hãy hít thở sâu và chia sẻ với người thân hoặc chuyên gia nhé!"* |

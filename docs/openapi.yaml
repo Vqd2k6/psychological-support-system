@@ -1782,16 +1782,17 @@ components:
         isActive: { type: boolean }
     FlowerType:
       type: string
-      enum: [DAISY, TULIP, SUNFLOWER, LAVENDER, CHERRY]
+      enum: [DAISY, TULIP, SUNFLOWER, LAVENDER, CHERRY, KELP, SEA_FAN, MUSHROOM, SEA_LILY, PEARL]
     GardenPostStatus:
       type: string
       enum: [VISIBLE, AUTO_HIDDEN]
     GardenStats:
       type: object
-      required: [bloomingCount, flowersLeftToday, repliesLeftToday, canReport]
+      required: [bloomingCount, flowersLeftToday, picksLeftToday, repliesLeftToday, canReport]
       properties:
-        bloomingCount: { type: integer, minimum: 0 }
+        bloomingCount: { type: integer, minimum: 0, description: "Hoa còn nở trên rạn: chưa ai hái" }
         flowersLeftToday: { type: integer, minimum: 0 }
+        picksLeftToday: { type: integer, minimum: 0 }
         repliesLeftToday: { type: integer, minimum: 0 }
         canReport: { type: boolean, description: "false khi đang bị tạm khóa quyền báo cáo" }
     GardenStatsResponse:
@@ -1799,13 +1800,62 @@ components:
       required: [data]
       properties:
         data: { $ref: "#/components/schemas/GardenStats" }
+    ReefPosition:
+      type: number
+      minimum: 0
+      maximum: 1
+      description: "x: phần của cả dải rạn tính từ trái; y: phần của lớp đáy cát tính từ trên"
     FlowerCreateRequest:
       type: object
-      required: [flowerType, content]
+      required: [flowerType, content, x, y]
       additionalProperties: false
       properties:
         flowerType: { $ref: "#/components/schemas/FlowerType" }
         content: { type: string, minLength: 1, maxLength: 280 }
+        x: { $ref: "#/components/schemas/ReefPosition" }
+        y: { $ref: "#/components/schemas/ReefPosition" }
+    ReefItem:
+      type: object
+      description: "Một bông trên rạn. Không có lời nhắn và không có trường nào cho biết tác giả"
+      required: [id, flowerType, x, y, mine, isSeed]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        flowerType: { $ref: "#/components/schemas/FlowerType" }
+        x: { $ref: "#/components/schemas/ReefPosition" }
+        y: { $ref: "#/components/schemas/ReefPosition" }
+        mine: { type: boolean, description: "Hoa của chính mình: hiện trên rạn, không hái được" }
+        isSeed: { type: boolean }
+    Reef:
+      type: object
+      required: [flowers]
+      additionalProperties: false
+      properties:
+        flowers: { type: array, items: { $ref: "#/components/schemas/ReefItem" } }
+    ReefResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/Reef" }
+    MyPick:
+      type: object
+      description: "Bông hoa mình đã hái. Không có trường nào cho biết tác giả"
+      required: [id, flowerType, content, heartCount, likedByMe, repliedByMe, pickedAt]
+      additionalProperties: false
+      properties:
+        id: { $ref: "#/components/schemas/Uuid" }
+        flowerType: { $ref: "#/components/schemas/FlowerType" }
+        content: { type: string }
+        heartCount: { type: integer, minimum: 0 }
+        likedByMe: { type: boolean }
+        repliedByMe: { type: boolean }
+        pickedAt: { type: string, format: date-time }
+    MyPickListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/MyPick" } }
+        meta: { $ref: "#/components/schemas/PageMeta" }
     GardenFlower:
       type: object
       description: "Không có trường nào cho biết tác giả"
@@ -1827,7 +1877,7 @@ components:
         data: { $ref: "#/components/schemas/GardenFlower" }
     MyFlower:
       type: object
-      required: [id, flowerType, content, heartCount, replyCount, status, createdAt]
+      required: [id, flowerType, content, heartCount, replyCount, status, picked, createdAt]
       additionalProperties: false
       properties:
         id: { $ref: "#/components/schemas/Uuid" }
@@ -1836,6 +1886,7 @@ components:
         heartCount: { type: integer, minimum: 0 }
         replyCount: { type: integer, minimum: 0 }
         status: { $ref: "#/components/schemas/GardenPostStatus" }
+        picked: { type: boolean, description: "Đã có đồng nghiệp hái; không cho biết là ai" }
         createdAt: { type: string, format: date-time }
     MyFlowerResponse:
       type: object
@@ -4389,10 +4440,10 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: "Trồng một bông hoa ẩn danh"
+      summary: "Trồng một bông hoa ẩn danh tại một chỗ trên rạn"
       description: |
         Bộ lọc từ cấm chạy trước hạn mức ngày; bài bị chặn không tốn lượt. Dính Nhóm 1 thì không lưu gì,
-        không cảnh báo Tâm lý viên, giao diện mở khối SOS.
+        không cảnh báo Tâm lý viên, giao diện mở khối SOS. `x`, `y` là chỗ người trồng thả bông trên rạn.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -4420,23 +4471,74 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
-  /games/secret-garden/flowers/random:
+  /games/secret-garden/reef:
     get:
-      operationId: getGamesSecretGardenFlowersRandom
+      operationId: getGamesSecretGardenReef
       tags: [Games]
-      summary: "Hái ngẫu nhiên một bông hoa"
+      summary: "Hoa trên rạn, chưa kèm lời nhắn"
       description: |
-        Chỉ hoa VISIBLE của người khác còn làm việc, chưa bị mình báo cáo; tránh trả lại bông `after`.
-        Không còn hoa phù hợp thì trả một hoa mầm của hệ thống (`isSeed`), không thả tim, trả lời hay báo cáo được.
-        Không trường nào cho biết tác giả.
-      parameters:
-        - { name: after, in: query, description: Id bông vừa xem, schema: { type: string, format: uuid } }
+        Tối đa 60 bông người xem hái được (VISIBLE, chưa ai hái, của người khác còn làm việc, chưa bị mình
+        báo cáo; chờ lâu nhất trước) và tối đa 20 bông còn nở của chính mình (`mine`). Không còn bông nào để
+        hái thì thêm các hoa mầm của hệ thống (`isSeed`). Giao diện gọi lại mỗi 30 giây.
       responses:
         "200":
-          description: Một bông hoa
+          description: Hoa trên rạn
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReefResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /games/secret-garden/flowers/{id}/pick:
+    post:
+      operationId: postGamesSecretGardenFlowersByIdPick
+      tags: [Games]
+      security:
+        - SessionCookie: []
+          CsrfHeader: []
+      summary: "Hái một bông hoa trên rạn và đọc lời nhắn (D51)"
+      description: |
+        Bông được hái rời rạn với mọi người; chỉ người hái đọc, thả tim, trả lời hay báo cáo được.
+        Hai người cùng hái thì chỉ một người được, người kia nhận 404. Hái lại bông mình đã hái trả về
+        bông đó và không tốn thêm lượt (chuyển trạng thái, không dùng `Idempotency-Key`).
+        Hoa mầm (`isSeed`) trả lời nhắn và lời đáp mẫu, không tốn lượt. Không trường nào cho biết tác giả.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Bông hoa vừa hái
           content:
             application/json:
               schema: { $ref: "#/components/schemas/GardenFlowerResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: "ERR-COMMON-404 Không còn trên rạn: người khác vừa hái, đã bị ẩn, hoặc là hoa của mình"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429":
+          description: "ERR-GAME-004 Đã hái đủ số hoa trong ngày (detail.code DAILY_PICK_LIMIT)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /games/secret-garden/my-picks:
+    get:
+      operationId: getGamesSecretGardenMyPicks
+      tags: [Games]
+      summary: "Giỏ hoa: bông mình đã hái, mới nhất trước"
+      description: |
+        Để đọc lại và gửi lời đáp sau khi đóng thẻ. Bông đã bị ẩn, tác giả đã xóa hoặc tác giả đã nghỉ việc
+        không còn trong giỏ.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Bông mình đã hái
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyPickListResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/ValidationError" }
@@ -4505,7 +4607,7 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: "Thả tim; gọi lại vẫn là 1 tim"
+      summary: "Thả tim bông mình đã hái; gọi lại vẫn là 1 tim"
       parameters:
         - $ref: "#/components/parameters/Id"
       responses:
@@ -4547,7 +4649,7 @@ paths:
       summary: "Gửi lời đáp ẩn danh (D21)"
       description: |
         Một lời đáp mỗi người mỗi hoa. Cùng bộ lọc và thứ tự kiểm tra như khi trồng hoa.
-        Không trả lời được hoa của chính mình.
+        Chỉ người đã hái bông hoa trả lời được (D51); bông khác trả 404.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
         - $ref: "#/components/parameters/Id"
@@ -4586,9 +4688,10 @@ paths:
           CsrfHeader: []
       summary: "Báo cáo một bông hoa hoặc lời đáp"
       description: |
-        Mục bị báo cáo ẩn ngay với người báo cáo. Bông hoa đủ số báo cáo cấu hình (mặc định 3 người
-        khác nhau) thì ẩn với mọi người. Lời đáp chỉ tác giả bông hoa thấy nên chỉ người đó báo cáo được,
-        và một báo cáo là lời đáp chuyển `AUTO_HIDDEN`; người gửi thấy nhãn bị ẩn trong hộp thư (D48).
+        Bông hoa chỉ người hái đọc được nên chỉ người đó báo cáo được, và một báo cáo là bông chuyển
+        `AUTO_HIDDEN` (D51); tác giả thấy nhãn bị ẩn trong lịch sử. Lời đáp chỉ tác giả bông hoa thấy nên
+        chỉ người đó báo cáo được, và một báo cáo là lời đáp chuyển `AUTO_HIDDEN`; người gửi thấy nhãn bị
+        ẩn trong hộp thư (D48).
         Vượt ngưỡng lạm dụng (D24) thì báo cáo đó vẫn được tính, từ lượt sau bị khóa.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"

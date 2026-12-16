@@ -10,7 +10,9 @@ export type Box = 'RECEIVED' | 'SENT'
 export const gardenKeys = {
   all: ['garden'] as const,
   stats: ['garden', 'stats'] as const,
+  reef: ['garden', 'reef'] as const,
   mine: ['garden', 'mine'] as const,
+  picks: ['garden', 'picks'] as const,
   inbox: ['garden', 'inbox'] as const,
 }
 
@@ -20,6 +22,22 @@ export const statsQuery = queryOptions({
   queryFn: async () => unwrap(await api.GET('/games/secret-garden/stats')).data,
   refetchInterval: 30_000,
 })
+
+/** Hoa trên rạn, chưa kèm lời nhắn; gọi lại mỗi 30 giây để bông người khác vừa hái biến mất. */
+export const reefQuery = queryOptions({
+  queryKey: gardenKeys.reef,
+  queryFn: async () => unwrap(await api.GET('/games/secret-garden/reef')).data.flowers,
+  refetchInterval: 30_000,
+})
+
+export function myPicksQuery(page: number) {
+  return queryOptions({
+    queryKey: [...gardenKeys.picks, page],
+    queryFn: async () =>
+      unwrap(await api.GET('/games/secret-garden/my-picks', { params: { query: { page, limit: PAGE_SIZE } } })),
+    placeholderData: keepPreviousData,
+  })
+}
 
 export function myFlowersQuery(page: number) {
   return queryOptions({
