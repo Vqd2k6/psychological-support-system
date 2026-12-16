@@ -29,7 +29,7 @@ export function Composer({ value, onChange, onSend, locked, canSend, status, tex
 
   return (
     <form
-      className="grid gap-2 border-t px-4 pt-3 pb-4"
+      className="grid shrink-0 gap-2 border-t px-4 pt-2.5 pb-3"
       onSubmit={(event) => {
         event.preventDefault()
         if (sendable) onSend()
@@ -44,7 +44,7 @@ export function Composer({ value, onChange, onSend, locked, canSend, status, tex
           disabled={locked}
           maxLength={MAX_MESSAGE_LENGTH}
           aria-describedby={hintId}
-          className="max-h-48 min-h-18 bg-card"
+          className="max-h-36 min-h-14 bg-card"
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {

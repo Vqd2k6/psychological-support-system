@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Send, Trash2, Undo2 } from 'lucide-react'
-import { useState } from 'react'
+import { cn } from 'cn'
+import { Ellipsis, Pencil, Send, Trash2, Undo2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 
@@ -17,11 +18,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { meQuery } from '@/features/auth/session'
 import { api } from '@/lib/api/client'
 import { ApiError, errorMessage, unwrap } from '@/lib/api/errors'
 
 import { chatKeys, type ChatSessionDetail } from './queries'
+
+/** Đủ để đổi tên hoặc xóa: dùng được cho cả phiên đang mở và một mục trong lịch sử. */
+type SessionRef = { id: string; title: string }
+
+type ControlledDialog = { session: SessionRef; open: boolean; onOpenChange: (open: boolean) => void }
 
 function useRefreshSession(id: string) {
   const queryClient = useQueryClient()
@@ -32,15 +39,14 @@ function useRefreshSession(id: string) {
     ])
 }
 
-function RenameDialog({ session }: { session: ChatSessionDetail }) {
-  const [open, setOpen] = useState(false)
+function RenameDialog({ session, open, onOpenChange }: ControlledDialog) {
   const refresh = useRefreshSession(session.id)
   const rename = useMutation({
     mutationFn: async (title: string) =>
       unwrap(await api.PATCH('/chat/sessions/{id}', { params: { path: { id: session.id } }, body: { title } })),
     onSuccess: async () => {
       await refresh()
-      setOpen(false)
+      onOpenChange(false)
     },
   })
   const fieldError = rename.error instanceof ApiError ? rename.error.fieldErrors().title : undefined
@@ -49,16 +55,10 @@ function RenameDialog({ session }: { session: ChatSessionDetail }) {
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        setOpen(next)
+        onOpenChange(next)
         rename.reset()
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="outline">
-          <Pencil aria-hidden />
-          Đổi tên
-        </Button>
-      </DialogTrigger>
       <DialogContent>
         <form
           className="grid gap-4"
@@ -127,7 +127,7 @@ function SubmitDialog({ session, disabled }: { session: ChatSessionDetail; disab
       }}
     >
       <DialogTrigger asChild>
-        <Button disabled={disabled}>
+        <Button size="sm" disabled={disabled}>
           <Send aria-hidden />
           Gửi cho Tâm lý viên
         </Button>
@@ -182,16 +182,19 @@ function RetractButton({ session, disabled }: { session: ChatSessionDetail; disa
   })
 
   return (
-    <Button variant="outline" disabled={disabled || retract.isPending} onClick={() => retract.mutate()}>
+    <Button size="sm" variant="outline" disabled={disabled || retract.isPending} onClick={() => retract.mutate()}>
       <Undo2 aria-hidden />
       Thu hồi
     </Button>
   )
 }
 
-/** Xóa vĩnh viễn, xác nhận 2 bước (FR-EMP-02). */
-function DeleteDialog({ session, disabled }: { session: ChatSessionDetail; disabled: boolean }) {
-  const [step, setStep] = useState<0 | 1 | 2>(0)
+/**
+ * Xóa vĩnh viễn, xác nhận 2 bước (FR-EMP-02). Chỉ quay về trang chat mới khi xóa đúng phiên đang mở;
+ * xóa một mục khác trong lịch sử thì cuộc trò chuyện đang mở giữ nguyên.
+ */
+function DeleteDialog({ session, open, onOpenChange, activeId }: ControlledDialog & { activeId: string | undefined }) {
+  const [confirmed, setConfirmed] = useState(false)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const remove = useMutation({
@@ -200,47 +203,26 @@ function DeleteDialog({ session, disabled }: { session: ChatSessionDetail; disab
       unwrap(result)
     },
     onSuccess: async () => {
-      setStep(0)
+      setConfirmed(false)
+      onOpenChange(false)
       queryClient.removeQueries({ queryKey: chatKeys.session(session.id) })
       await queryClient.invalidateQueries({ queryKey: chatKeys.sessions })
       toast.success('Đã xóa vĩnh viễn cuộc trò chuyện.')
-      await navigate('/employee/chat', { replace: true })
+      if (session.id === activeId) await navigate('/employee/chat', { replace: true })
     },
   })
 
   return (
     <Dialog
-      open={step > 0}
+      open={open}
       onOpenChange={(next) => {
-        setStep(next ? 1 : 0)
+        setConfirmed(false)
         remove.reset()
+        onOpenChange(next)
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="outline" disabled={disabled}>
-          <Trash2 aria-hidden />
-          Xóa vĩnh viễn
-        </Button>
-      </DialogTrigger>
       <DialogContent>
-        {step === 1 ? (
-          <>
-            <DialogHeader>
-              <DialogTitle>Xóa cuộc trò chuyện này?</DialogTitle>
-              <DialogDescription>
-                Toàn bộ tin nhắn sẽ bị xóa khỏi hệ thống. Chỉ còn lại số đếm ẩn danh trong thống kê, không có nội dung.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">Giữ lại</Button>
-              </DialogClose>
-              <Button variant="destructive" onClick={() => setStep(2)}>
-                Tiếp tục
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
+        {confirmed ? (
           <>
             <DialogHeader>
               <DialogTitle>Bạn chắc chắn chứ?</DialogTitle>
@@ -256,22 +238,126 @@ function DeleteDialog({ session, disabled }: { session: ChatSessionDetail; disab
               </Button>
             </DialogFooter>
           </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Xóa “{session.title}”?</DialogTitle>
+              <DialogDescription>
+                Toàn bộ tin nhắn sẽ bị xóa khỏi hệ thống. Chỉ còn lại số đếm ẩn danh trong thống kê, không có nội dung.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline">Giữ lại</Button>
+              </DialogClose>
+              <Button variant="destructive" onClick={() => setConfirmed(true)}>
+                Tiếp tục
+              </Button>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
   )
 }
 
-/** Thao tác theo trạng thái phiên. `busy`: AI đang trả lời hoặc đang xác nhận an toàn (backend trả ERR-CHAT-006). */
-export function SessionActions({ session, busy }: { session: ChatSessionDetail; busy: boolean }) {
+const MENU_ITEM =
+  'flex h-11 w-full items-center gap-2 rounded-md px-3 text-left font-display font-semibold hover:bg-accent hover:text-accent-foreground'
+
+/**
+ * Nút "⋯" mở Đổi tên và Xóa vĩnh viễn cho một phiên Lưu nội bộ. Hộp thoại nằm ngoài menu,
+ * để menu đóng mà hộp thoại vẫn mở và focus quay về nút "⋯" khi đóng hộp thoại.
+ */
+export function SessionMenu({
+  session,
+  activeId,
+  disabled = false,
+  label = 'Tùy chọn cuộc trò chuyện',
+  className,
+}: {
+  session: SessionRef
+  activeId: string | undefined
+  disabled?: boolean
+  label?: string
+  className?: string
+}) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
+  const opening = useRef(false)
+
+  function choose(next: 'rename' | 'delete') {
+    opening.current = true
+    setMenuOpen(false)
+    setDialog(next)
+  }
+
+  return (
+    <>
+      <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={disabled}
+            aria-label={label}
+            className={cn('shrink-0', className)}
+          >
+            <Ellipsis aria-hidden className="size-5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="paper w-52 p-1"
+          onCloseAutoFocus={(event) => {
+            // Hộp thoại sắp mở tự giữ focus; đừng kéo focus về nút "⋯" giữa chừng.
+            if (opening.current) {
+              event.preventDefault()
+              opening.current = false
+            }
+          }}
+        >
+          <ul className="grid gap-0.5">
+            <li>
+              <button type="button" className={MENU_ITEM} onClick={() => choose('rename')}>
+                <Pencil aria-hidden className="size-4" />
+                Đổi tên
+              </button>
+            </li>
+            <li>
+              <button type="button" className={cn(MENU_ITEM, 'text-destructive')} onClick={() => choose('delete')}>
+                <Trash2 aria-hidden className="size-4" />
+                Xóa vĩnh viễn
+              </button>
+            </li>
+          </ul>
+        </PopoverContent>
+      </Popover>
+      <RenameDialog
+        session={session}
+        open={dialog === 'rename'}
+        onOpenChange={(open) => setDialog(open ? 'rename' : null)}
+      />
+      <DeleteDialog
+        session={session}
+        activeId={activeId}
+        open={dialog === 'delete'}
+        onOpenChange={(open) => setDialog(open ? 'delete' : null)}
+      />
+    </>
+  )
+}
+
+/**
+ * Thao tác trên thanh tiêu đề của phiên đang mở. `busy`: AI đang trả lời hoặc đang xác nhận an toàn
+ * (backend trả ERR-CHAT-006). Phiên SOS không có thao tác nào, kể cả thu hồi (FR-EMP-03).
+ */
+export function SessionHeaderActions({ session, busy }: { session: ChatSessionDetail; busy: boolean }) {
   const isPrivate = session.visibility === 'PRIVATE'
   return (
-    <div className="flex flex-wrap gap-2">
-      {isPrivate ? <RenameDialog session={session} /> : null}
+    <div className="flex items-center gap-1.5">
       {isPrivate && session.messageCount > 0 ? <SubmitDialog session={session} disabled={busy} /> : null}
-      {/* Phiên SOS không bao giờ có nút thu hồi (FR-EMP-03). */}
       {session.visibility === 'SUBMITTED' ? <RetractButton session={session} disabled={busy} /> : null}
-      {isPrivate ? <DeleteDialog session={session} disabled={busy} /> : null}
+      {isPrivate ? <SessionMenu session={session} activeId={session.id} disabled={busy} /> : null}
     </div>
   )
 }

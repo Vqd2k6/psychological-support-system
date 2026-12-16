@@ -18,13 +18,20 @@ type Props = {
   live: LiveChat
   /** Ẩn dòng nhắc hỗ trợ dưới tin dính Nhóm 1 khi khối SOS đầy đủ đang hiện. */
   hideSosNotes: boolean
+  /** Vẽ trước tin nhắn, ví dụ các câu gợi ý mở đầu. */
+  before?: ReactNode
+  /**
+   * Vẽ sau tin nhắn, trong cùng vùng cuộn: khối SOS, lỗi AI, báo đủ lượt. Để trong vùng cuộn thì
+   * khung chat cao cố định cũng không cắt mất số đường dây nóng trên màn hình thấp.
+   */
+  children?: ReactNode
 }
 
 /**
  * Vùng hội thoại. Tin đã lưu nằm trong `role="log"` nên trình đọc màn hình đọc khi có tin mới;
  * chữ AI đang hiện dần nằm ngoài vùng đó để không bị đọc từng mẩu.
  */
-export function ChatThread({ messages, live, hideSosNotes }: Props) {
+export function ChatThread({ messages, live, hideSosNotes, before, children }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   // Tin mới tải về (không có trước lần gửi) thay chỗ cho bản đang hiện tạm, tránh hiện hai lần.
   const fresh = messages.filter((message) => !live.knownIds.has(message.id))
@@ -44,8 +51,9 @@ export function ChatThread({ messages, live, hideSosNotes }: Props) {
       role="region"
       aria-label="Nội dung cuộc trò chuyện"
       tabIndex={0}
-      className="max-h-[60dvh] min-h-40 overflow-y-auto px-4 py-3"
+      className="max-h-[60dvh] min-h-40 overflow-y-auto px-4 py-3 md:max-h-none md:min-h-0 md:flex-1"
     >
+      {before}
       <div role="log" aria-label="Tin nhắn" className="grid gap-3">
         {messages.map((message) => (
           <div key={message.id} className="grid gap-1">
@@ -73,6 +81,7 @@ export function ChatThread({ messages, live, hideSosNotes }: Props) {
           </Bubble>
         </div>
       ) : null}
+      {children}
     </div>
   )
 }

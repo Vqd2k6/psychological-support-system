@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { apiError, controlledSse, json, mockApi, profile, renderRoute, sse } from '@/test/utils'
@@ -154,6 +154,8 @@ describe('Trang chat', () => {
 
     const heading = await screen.findByRole('heading', { name: 'Hỗ trợ trực tiếp' })
     await waitFor(() => expect(heading).toHaveFocus())
+    // Khối SOS nằm trong vùng cuộn để khung chat cao cố định không cắt mất số đường dây nóng.
+    expect(screen.getByRole('region', { name: 'Nội dung cuộc trò chuyện' })).toContainElement(heading)
     expect(screen.getByText('Mình đang ở đây cùng bạn.')).toBeInTheDocument()
     // Khối đã có nút "Gọi 115" riêng nên dòng 115 trong danh sách không lặp lại.
     expect(screen.getAllByRole('link', { name: /115/ })).toHaveLength(1)
@@ -302,7 +304,7 @@ describe('Trang chat', () => {
     expect(await submit?.json()).toEqual({ consentConfirmed: true })
   })
 
-  it('xóa vĩnh viễn phải qua 2 bước rồi về trang chat mới', async () => {
+  it('xóa vĩnh viễn (trong menu ⋯) phải qua 2 bước rồi về trang chat mới', async () => {
     const { calls } = mockApi(
       routes({
         [`GET /chat/sessions/${A}`]: () => json(200, { data: detail({ messageCount: 1 }) }),
@@ -311,6 +313,7 @@ describe('Trang chat', () => {
     )
     const { user, router } = renderRoute(`/employee/chat/${A}`)
 
+    await user.click(await screen.findByRole('button', { name: 'Tùy chọn cuộc trò chuyện' }))
     await user.click(await screen.findByRole('button', { name: 'Xóa vĩnh viễn' }))
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tiếp tục' }))
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
@@ -318,6 +321,94 @@ describe('Trang chat', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/employee/chat'))
     expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1)
+  })
+
+  it('banner minh bạch AI hiện khi chưa có tin, sau đó thu vào nút (i); câu báo gói miễn phí vẫn luôn hiện', async () => {
+    vi.stubEnv('VITE_FREE_AI_NOTICE', '1')
+    mockApi(
+      routes({
+        [`GET /chat/sessions/${A}`]: () =>
+          json(200, {
+            data: detail({ messageCount: 1, messages: [message('EMPLOYEE', 'Chào'), message('AI', 'Chào bạn.')] }),
+          }),
+      }),
+    )
+    const { user } = renderRoute('/employee/chat')
+    await screen.findByLabelText(INPUT)
+    expect(screen.getByText(/không phải nhà tham vấn chuyên môn/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Thông tin về trợ lý AI' })).not.toBeInTheDocument()
+    vi.unstubAllEnvs()
+
+    cleanup()
+    vi.stubEnv('VITE_FREE_AI_NOTICE', '1')
+    renderRoute(`/employee/chat/${A}`)
+    await screen.findByText('Chào bạn.')
+    expect(screen.queryByText(/không phải nhà tham vấn chuyên môn/)).not.toBeInTheDocument()
+    expect(screen.getByText(/gói miễn phí của Google/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Thông tin về trợ lý AI' }))
+    expect(await screen.findByText(/không phải nhà tham vấn chuyên môn/)).toBeInTheDocument()
+    vi.unstubAllEnvs()
+  })
+
+  it('lịch sử chia nhóm Hôm nay / 7 ngày qua / Cũ hơn theo giờ Việt Nam', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-16T03:00:00Z')) // 10:00 ngày 16/12 giờ Việt Nam
+    mockApi(
+      routes({
+        'GET /chat/sessions': () =>
+          page([
+            // 23:30 ngày 15/12 UTC là 06:30 ngày 16/12 giờ Việt Nam.
+            session({ id: A, title: 'Sáng nay', updatedAt: '2026-12-15T23:30:00Z' }),
+            session({ id: B, title: 'Đầu tuần', updatedAt: '2026-12-13T03:00:00Z' }),
+            session({ id: C, title: 'Tháng trước', updatedAt: '2026-11-20T03:00:00Z' }),
+          ]),
+      }),
+    )
+    renderRoute('/employee/chat')
+
+    const today = await screen.findByRole('region', { name: 'Hôm nay' })
+    expect(within(today).getByRole('link', { name: /Sáng nay/ })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: '7 ngày qua' })).getByRole('link', { name: /Đầu tuần/ }),
+    ).toBeInTheDocument()
+    const older = screen.getByRole('region', { name: 'Cũ hơn' })
+    expect(within(older).getByRole('link', { name: /Tháng trước/ })).toHaveTextContent('20/11/2026')
+    vi.useRealTimers()
+  })
+
+  it('đổi tên và xóa từ menu ⋯ của một mục lịch sử; xóa phiên khác thì cuộc trò chuyện đang mở giữ nguyên', async () => {
+    const { calls } = mockApi(
+      routes({
+        'GET /chat/sessions': () =>
+          page([
+            session({ id: A, title: 'Đang mở', messageCount: 1 }),
+            session({ id: B, title: 'Phiên cũ', messageCount: 1 }),
+          ]),
+        [`GET /chat/sessions/${A}`]: () => json(200, { data: detail({ title: 'Đang mở', messageCount: 1 }) }),
+        [`PATCH /chat/sessions/${B}`]: () => json(200, { data: session({ id: B, title: 'Tên mới' }) }),
+        [`DELETE /chat/sessions/${B}`]: () => new Response(null, { status: 204 }),
+      }),
+    )
+    const { user, router } = renderRoute(`/employee/chat/${A}`)
+
+    await user.click(await screen.findByRole('button', { name: 'Tùy chọn: Phiên cũ' }))
+    await user.click(await screen.findByRole('button', { name: 'Đổi tên' }))
+    const rename = await screen.findByRole('dialog')
+    await user.clear(within(rename).getByLabelText('Tên mới'))
+    await user.type(within(rename).getByLabelText('Tên mới'), 'Tên mới')
+    await user.click(within(rename).getByRole('button', { name: 'Lưu tên' }))
+    await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
+    expect(await calls.find((call) => call.method === 'PATCH')?.json()).toEqual({ title: 'Tên mới' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Tùy chọn: Phiên cũ' }))
+    await user.click(await screen.findByRole('button', { name: 'Xóa vĩnh viễn' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tiếp tục' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+
+    await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true))
+    expect(calls.find((call) => call.method === 'DELETE')?.url).toContain(B)
+    expect(router.state.location.pathname).toBe(`/employee/chat/${A}`)
   })
 
   it('mở lại phiên khi AI còn đang trả lời thì hỏi lại tới khi có câu trả lời', async () => {
