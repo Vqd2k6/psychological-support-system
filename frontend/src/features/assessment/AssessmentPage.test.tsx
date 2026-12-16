@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { setReduceMotion } from '@/lib/motion'
 import { apiError, json, mockApi, profile, renderRoute } from '@/test/utils'
 
 const CASE = '00000000-0000-4000-8000-0000000000ca'
@@ -176,5 +177,55 @@ describe('Bài tự đánh giá', () => {
     await user.click(home())
     await user.click(await screen.findByRole('button', { name: 'Rời trang' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/employee'))
+  })
+
+  it('không còn thanh %, giữ hướng trượt tiến/lùi, hỗ trợ phím Enter và tôn trọng giảm chuyển động', async () => {
+    delete document.documentElement.dataset.motion
+    setReduceMotion(false)
+    mockApi({ 'GET /me': () => json(200, { data: profile() }) })
+    const { user } = renderRoute('/employee/assessment')
+    const stepBody = () => screen.getByRole('region', { name: 'Bài tự đánh giá' }).lastElementChild
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+
+    await start(user)
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(stepBody()).toHaveAttribute('data-direction', 'forward')
+    expect(stepBody()).toHaveClass('assessment-step-forward')
+
+    await user.click(screen.getByRole('button', { name: 'Bỏ qua câu này' }))
+    expect(stepBody()).toHaveAttribute('data-direction', 'forward')
+
+    await user.click(screen.getByRole('button', { name: 'Bỏ qua câu này' }))
+    expect(await screen.findByText('Câu 1 / 12')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+
+    // Chưa chọn mà bấm Enter trên radio: báo lỗi, không sang câu sau.
+    const firstChoice = screen.getByRole('radio', { name: 'Rất không đồng ý' })
+    firstChoice.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('alert')).toHaveTextContent('Hãy chọn một phương án')
+    expect(screen.getByText('Câu 1 / 12')).toBeInTheDocument()
+
+    // Đã chọn rồi bấm Enter: sang câu tiếp theo.
+    const agreed = screen.getByRole('radio', { name: 'Đồng ý' })
+    await user.click(agreed)
+    agreed.focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('Câu 2 / 12')).toBeInTheDocument()
+    expect(stepBody()).toHaveAttribute('data-direction', 'forward')
+
+    // Quay lại: đổi sang hướng backward.
+    await user.click(screen.getByRole('button', { name: 'Quay lại' }))
+    expect(await screen.findByText('Câu 1 / 12')).toBeInTheDocument()
+    expect(stepBody()).toHaveAttribute('data-direction', 'backward')
+    expect(stepBody()).toHaveClass('assessment-step-backward')
+
+    // Bật Giảm chuyển động: tắt lớp hoạt ảnh trượt.
+    setReduceMotion(true)
+    await user.click(screen.getByRole('button', { name: 'Sang câu tiếp theo' }))
+    expect(await screen.findByText('Câu 2 / 12')).toBeInTheDocument()
+    expect(stepBody()).not.toHaveClass('assessment-step-forward')
+    setReduceMotion(false)
   })
 })

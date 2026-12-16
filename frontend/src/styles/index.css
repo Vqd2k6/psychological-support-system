@@ -254,11 +254,41 @@
 @theme {
   /* Vòng tròn nhịp thở: chu kỳ 10 giây (FR-RLX-01). */
   --animate-breathe: breathe 10s ease-in-out infinite;
-  /* Chày giấy dầm xuống cối một nhịp mỗi lần bấm (FR-GAME-02). */
-  --animate-mash: mash 0.34s ease-in-out;
+  /* Chày giấy dầm xuống cối và các phản hồi đàn hồi (FR-GAME-02). */
+  --animate-mash: mash 0.36s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
+  --animate-bowl-jiggle-a: bowl-jiggle-a 0.36s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
+  --animate-bowl-jiggle-b: bowl-jiggle-b 0.36s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
+  --animate-slosh-a: slosh-a 0.48s ease-out;
+  --animate-slosh-b: slosh-b 0.48s ease-out;
+  --animate-fruit-hop-a: fruit-hop-a 0.34s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
+  --animate-fruit-hop-b: fruit-hop-b 0.34s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
+  --animate-splash-left: splash-left 0.46s ease-out forwards;
+  --animate-splash-up: splash-up 0.44s ease-out forwards;
+  --animate-splash-right: splash-right 0.46s ease-out forwards;
+  --animate-pour-stream: pour-stream 0.78s ease-in-out forwards;
+  --animate-glass-pop: glass-pop 0.58s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  --animate-glass-fill: glass-fill 0.65s ease-out both;
+  --animate-plop-in: plop-in 0.36s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  --animate-ice-bob: ice-bob 3.2s ease-in-out infinite;
+  --animate-fizz: fizz 2.2s ease-out infinite;
+  --animate-twinkle: twinkle 2s ease-in-out infinite;
 
-  /* Ống xăm rung mỗi lần lắc (FR-GAME-03). */
+  /* Ống xăm rung, biểu cảm Thầy Mèo & hiệu ứng mở thẻ (FR-GAME-03). */
   --animate-rattle: rattle 0.45s ease-in-out;
+  --animate-rattle-strong: rattle-strong 0.52s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
+  --animate-stick-hop-a: stick-hop-a 0.44s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
+  --animate-stick-hop-b: stick-hop-b 0.48s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
+  --animate-stick-emerge: stick-emerge 0.72s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  --animate-cat-breathe: cat-breathe 3.6s ease-in-out infinite;
+  --animate-paw-wave: paw-wave 2.4s ease-in-out infinite;
+  --animate-tail-sway: tail-sway 3.2s ease-in-out infinite;
+  --animate-cat-blink: cat-blink 4.8s ease-in-out infinite;
+  --animate-comic-pop: comic-pop 0.9s ease-out forwards;
+  --animate-ring-pulse: ring-pulse 0.65s ease-out forwards;
+  --animate-steam-rise: steam-rise 2.6s ease-out infinite;
+  --animate-card-unfurl: card-unfurl 0.55s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  --animate-stamp-slam: stamp-slam 0.52s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) 0.16s both;
+  --animate-sparkle-pop: sparkle-pop 0.95s ease-out forwards;
   --animate-sway: sway 4s ease-in-out infinite;
   /* Bong bóng trên Bản đồ năng lượng nổi lên xuống nhẹ (FR-GAME-05). */
   --animate-float: float 5s ease-in-out infinite;
@@ -304,9 +334,356 @@
     }
   }
 
-  @keyframes mash {
+  @keyframes rattle-strong {
+    18% {
+      transform: rotate(-18deg) translateY(-4px);
+    }
+    45% {
+      transform: rotate(15deg) translateY(-6px);
+    }
+    72% {
+      transform: rotate(-9deg) translateY(-2px);
+    }
+  }
+
+  @keyframes stick-hop-a {
+    35% {
+      transform: translate(-2px, -16px) rotate(-8deg);
+    }
+    70% {
+      transform: translate(1px, 2px) rotate(3deg);
+    }
+  }
+
+  @keyframes stick-hop-b {
+    40% {
+      transform: translate(3px, -20px) rotate(9deg);
+    }
+    75% {
+      transform: translate(-1px, 2px) rotate(-3deg);
+    }
+  }
+
+  @keyframes stick-emerge {
+    0% {
+      opacity: 0;
+      transform: translateY(34px) scale(0.85) rotate(-8deg);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1.06) rotate(4deg);
+    }
+  }
+
+  @keyframes cat-breathe {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
     50% {
-      transform: translateY(14px) rotate(-6deg);
+      transform: translateY(-2px) scale(1.008, 0.992);
+    }
+  }
+
+  @keyframes paw-wave {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    45% {
+      transform: rotate(-13deg);
+    }
+    70% {
+      transform: rotate(6deg);
+    }
+  }
+
+  @keyframes tail-sway {
+    0%,
+    100% {
+      transform: rotate(-5deg);
+    }
+    50% {
+      transform: rotate(7deg);
+    }
+  }
+
+  @keyframes cat-blink {
+    0%,
+    90%,
+    100% {
+      transform: scaleY(1);
+    }
+    94% {
+      transform: scaleY(0.15);
+    }
+  }
+
+  @keyframes comic-pop {
+    0% {
+      opacity: 0;
+      transform: translateY(8px) scale(0.72) rotate(-6deg);
+    }
+    25% {
+      opacity: 1;
+      transform: translateY(-6px) scale(1.06) rotate(2deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-22px) scale(0.98) rotate(-2deg);
+    }
+  }
+
+  @keyframes ring-pulse {
+    0% {
+      opacity: 0.85;
+      transform: scale(0.6);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.75);
+    }
+  }
+
+  @keyframes steam-rise {
+    0% {
+      opacity: 0;
+      transform: translateY(6px) scale(0.85);
+    }
+    35% {
+      opacity: 0.72;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-14px) scale(1.1);
+    }
+  }
+
+  @keyframes card-unfurl {
+    0% {
+      opacity: 0;
+      transform: translateY(-12px) scaleY(0.9) scaleX(0.97);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scaleY(1) scaleX(1);
+    }
+  }
+
+  @keyframes stamp-slam {
+    0% {
+      opacity: 0;
+      transform: scale(1.65) rotate(-14deg);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) rotate(-4deg);
+    }
+  }
+
+  @keyframes sparkle-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.45);
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-16px) scale(1.15);
+    }
+  }
+
+  @keyframes mash {
+    35% {
+      transform: translateY(15px) rotate(-8deg) scaleY(0.96);
+    }
+    72% {
+      transform: translateY(-4px) rotate(2deg);
+    }
+  }
+
+  @keyframes bowl-jiggle-a {
+    30% {
+      transform: translateY(2px) scale(1.03, 0.96);
+    }
+    70% {
+      transform: translateY(-1px) scale(0.99, 1.02);
+    }
+  }
+
+  @keyframes bowl-jiggle-b {
+    30% {
+      transform: translateY(2px) scale(1.03, 0.96);
+    }
+    70% {
+      transform: translateY(-1px) scale(0.99, 1.02);
+    }
+  }
+
+  @keyframes slosh-a {
+    25% {
+      transform: translateX(-5px) rotate(-2deg);
+    }
+    65% {
+      transform: translateX(4px) rotate(1.5deg);
+    }
+  }
+
+  @keyframes slosh-b {
+    25% {
+      transform: translateX(-5px) rotate(-2deg);
+    }
+    65% {
+      transform: translateX(4px) rotate(1.5deg);
+    }
+  }
+
+  @keyframes fruit-hop-a {
+    35% {
+      transform: translateY(-9px) rotate(-7deg) scale(1.08);
+    }
+    75% {
+      transform: translateY(2px) rotate(3deg) scale(0.97);
+    }
+  }
+
+  @keyframes fruit-hop-b {
+    35% {
+      transform: translateY(-9px) rotate(-7deg) scale(1.08);
+    }
+    75% {
+      transform: translateY(2px) rotate(3deg) scale(0.97);
+    }
+  }
+
+  @keyframes splash-left {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0) scale(0.5);
+    }
+    28% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-18px, -24px) scale(0.85);
+    }
+  }
+
+  @keyframes splash-up {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0) scale(0.5);
+    }
+    28% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(2px, -28px) scale(0.85);
+    }
+  }
+
+  @keyframes splash-right {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0) scale(0.5);
+    }
+    28% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(18px, -22px) scale(0.85);
+    }
+  }
+
+  @keyframes pour-stream {
+    0% {
+      opacity: 0;
+      stroke-dashoffset: 90;
+    }
+    22% {
+      opacity: 0.95;
+    }
+    72% {
+      opacity: 0.9;
+      stroke-dashoffset: 0;
+    }
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -45;
+    }
+  }
+
+  @keyframes glass-pop {
+    0% {
+      opacity: 0;
+      transform: translateY(14px) scale(0.88);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes glass-fill {
+    from {
+      transform: scaleY(0.18);
+      opacity: 0.5;
+    }
+    to {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes plop-in {
+    0% {
+      opacity: 0;
+      transform: translateY(-22px) scale(1.22);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes ice-bob {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-3px) rotate(3deg);
+    }
+  }
+
+  @keyframes fizz {
+    0% {
+      opacity: 0;
+      transform: translateY(6px) scale(0.7);
+    }
+    30% {
+      opacity: 0.9;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-14px) scale(1.05);
+    }
+  }
+
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.45;
+      transform: scale(0.8) rotate(0deg);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.15) rotate(12deg);
     }
   }
 
@@ -352,7 +729,10 @@
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -361,7 +741,10 @@
 }
 :root[data-motion='reduce'] *,
 :root[data-motion='reduce'] *::before,
-:root[data-motion='reduce'] *::after {
+:root[data-motion='reduce'] *::after,
+:root[data-motion='reduce']::view-transition-group(*),
+:root[data-motion='reduce']::view-transition-old(*),
+:root[data-motion='reduce']::view-transition-new(*) {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
@@ -418,4 +801,75 @@
 }
 :root:has([data-demo-notice]) {
   --portal-chrome: calc(8.5rem + 1px);
+}
+
+/* Chuyển câu hỏi có hướng cho Bài tự đánh giá (tự tắt khi bật Giảm chuyển động). */
+@keyframes assessment-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(1.25rem);
+  }
+}
+@keyframes assessment-in-backward {
+  from {
+    opacity: 0;
+    transform: translateX(-1.25rem);
+  }
+}
+@keyframes assessment-out-forward {
+  to {
+    opacity: 0;
+    transform: translateX(-1.25rem);
+  }
+}
+@keyframes assessment-out-backward {
+  to {
+    opacity: 0;
+    transform: translateX(1.25rem);
+  }
+}
+.assessment-step-forward {
+  animation: assessment-in-forward 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.assessment-step-backward {
+  animation: assessment-in-backward 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-group(assessment-step) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html:active-view-transition-type(forward)::view-transition-old(assessment-step) {
+  animation-name: assessment-out-forward;
+}
+html:active-view-transition-type(forward)::view-transition-new(assessment-step) {
+  animation-name: assessment-in-forward;
+}
+html:active-view-transition-type(backward)::view-transition-old(assessment-step) {
+  animation-name: assessment-out-backward;
+}
+html:active-view-transition-type(backward)::view-transition-new(assessment-step) {
+  animation-name: assessment-in-backward;
+}
+
+/* Đàn hồi vật lý (linear() Baseline Widely Available, giữ fallback cubic-bezier cho trình duyệt cũ). */
+:root {
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-bounce: linear(
+    0,
+    0.214 14.7%,
+    0.386 23.7%,
+    0.598 31.9%,
+    0.999 44.7%,
+    0.807 52.6%,
+    0.762 56%,
+    0.747 59.4%,
+    0.758 62.4%,
+    0.793 65.6%,
+    0.999 77.4%,
+    0.961 81.2%,
+    0.949 84.8%,
+    0.956 88%,
+    0.993 95.5%,
+    1
+  );
 }

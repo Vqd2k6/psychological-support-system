@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useBlocker } from 'react-router'
 
 import { FormError } from '@/components/FormAlert'
@@ -26,6 +28,7 @@ import { SosPanel, type SosBlock } from '@/features/support/SosPanel'
 import { api, newIdempotencyKey } from '@/lib/api/client'
 import { errorMessage, unwrap } from '@/lib/api/errors'
 import type { components } from '@/lib/api/schema'
+import { motionReduced, useMotionReduced } from '@/lib/motion'
 
 import {
   CHOICES,
@@ -40,8 +43,24 @@ import { useOpenAnswerCheck, type Position } from './useOpenAnswerCheck'
 type Created = components['schemas']['AssessmentCreatedResponse']['data']
 
 type Step = { kind: 'intro' } | { kind: 'open'; index: 0 | 1 } | { kind: 'quiz'; index: number } | { kind: 'review' }
+type Direction = 'forward' | 'backward'
 
 const LAST_QUIZ = QUIZ_QUESTIONS.length - 1
+
+function stepOrder(step: Step): number {
+  if (step.kind === 'intro') return 0
+  if (step.kind === 'open') return 1 + step.index
+  if (step.kind === 'quiz') return 1 + OPEN_QUESTIONS.length + step.index
+  return 1 + OPEN_QUESTIONS.length + QUIZ_QUESTIONS.length
+}
+
+function supportsDirectionalViewTransition(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    typeof document.startViewTransition === 'function' &&
+    Boolean(globalThis.CSS?.supports?.('selector(:active-view-transition-type(forward))'))
+  )
+}
 
 interface Answers {
   /** Chữ trong ô nhập của 2 câu mở. */
@@ -53,15 +72,42 @@ interface Answers {
 
 const EMPTY: Answers = { drafts: ['', ''], open: [undefined, undefined], quiz: QUIZ_QUESTIONS.map(() => null) }
 
-/** Khung giống prototype: đầu khung có nhãn tiến độ, thân là nội dung câu hỏi. */
-function QuestionBox({ progress, children }: { progress: string; children: ReactNode }) {
+/** Khung thống nhất cho các bước: đầu khung gộp tiêu đề + nhãn tiến độ, thân trượt theo hướng tiến/lùi. */
+function AssessmentShell({
+  badge,
+  stepKey,
+  direction,
+  useViewTransition,
+  animateCss,
+  children,
+}: {
+  badge: string
+  stepKey: string
+  direction: Direction
+  useViewTransition: boolean
+  animateCss: boolean
+  children: ReactNode
+}) {
   return (
-    <section aria-label="Câu hỏi" className="paper grid w-full max-w-3xl gap-0 overflow-hidden">
-      <div className="flex items-center justify-between gap-4 border-b bg-sky px-4 py-3 text-sky-foreground">
-        <span className="font-display font-bold">Bài tự đánh giá</span>
-        <span className="rounded-full bg-card px-3 py-1 text-sm">{progress}</span>
+    <section
+      aria-label="Bài tự đánh giá"
+      className="paper flex min-h-[26.5rem] w-full max-w-3xl flex-col overflow-hidden sm:min-h-[28.5rem]"
+    >
+      <div className="flex items-center justify-between gap-4 border-b bg-sky px-4 py-2.5 text-sky-foreground">
+        <span className="font-display text-lg font-bold">Bài tự đánh giá</span>
+        <span className="rounded-full bg-card px-3 py-0.5 text-sm font-medium">{badge}</span>
       </div>
-      <div className="grid gap-4 p-4">{children}</div>
+      <div
+        key={stepKey}
+        data-direction={direction}
+        style={useViewTransition ? ({ viewTransitionName: 'assessment-step' } as CSSProperties) : undefined}
+        className={cn(
+          'flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4',
+          animateCss && (direction === 'forward' ? 'assessment-step-forward' : 'assessment-step-backward'),
+        )}
+      >
+        {children}
+      </div>
     </section>
   )
 }
@@ -69,7 +115,10 @@ function QuestionBox({ progress, children }: { progress: string; children: React
 /** SCR-EMP-03: 2 câu mở + 12 câu trắc nghiệm, nộp cho Tâm lý viên phụ trách (FR-EMP-05). */
 export function AssessmentPage() {
   const { data: me } = useQuery(meQuery)
+  const reducedMotion = useMotionReduced()
   const [step, setStep] = useState<Step>({ kind: 'intro' })
+  const [direction, setDirection] = useState<Direction>('forward')
+  const [hasNavigated, setHasNavigated] = useState(false)
   const [answers, setAnswers] = useState<Answers>(EMPTY)
   const [sos, setSos] = useState<{ block: SosBlock | undefined } | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
@@ -113,8 +162,32 @@ export function AssessmentPage() {
   const stepKey = step.kind === 'open' || step.kind === 'quiz' ? `${step.kind}-${step.index}` : step.kind
   const focusKey = sos ? 'sos' : stepKey
   useEffect(() => {
-    if (focusKey !== 'intro' && focusKey !== 'sos') questionRef.current?.focus()
+    if (focusKey !== 'intro' && focusKey !== 'sos') questionRef.current?.focus({ preventScroll: true })
   }, [focusKey])
+
+  const useViewTransition = !reducedMotion && supportsDirectionalViewTransition()
+  const animateCss = hasNavigated && !reducedMotion && !useViewTransition
+
+  function goToStep(next: Step) {
+    const dir: Direction = stepOrder(next) >= stepOrder(step) ? 'forward' : 'backward'
+    const reduced = motionReduced()
+    if (!reduced && supportsDirectionalViewTransition()) {
+      document.startViewTransition({
+        update: () => {
+          flushSync(() => {
+            setHasNavigated(true)
+            setDirection(dir)
+            setStep(next)
+          })
+        },
+        types: [dir],
+      })
+      return
+    }
+    setHasNavigated(true)
+    setDirection(dir)
+    setStep(next)
+  }
 
   function setDraft(index: 0 | 1, value: string) {
     setAnswers((previous) => {
@@ -131,7 +204,7 @@ export function AssessmentPage() {
       return { ...previous, open }
     })
     setOpenError(null)
-    setStep(index === 0 ? { kind: 'open', index: 1 } : { kind: 'quiz', index: 0 })
+    goToStep(index === 0 ? { kind: 'open', index: 1 } : { kind: 'quiz', index: 0 })
   }
 
   async function continueOpen(index: 0 | 1) {
@@ -155,12 +228,12 @@ export function AssessmentPage() {
     }
     setQuizError(null)
     if (index < LAST_QUIZ) {
-      setStep({ kind: 'quiz', index: index + 1 })
+      goToStep({ kind: 'quiz', index: index + 1 })
     } else {
       // Khóa mới mỗi lần vào bước nộp: sửa câu trả lời rồi nộp với khóa cũ sẽ bị từ chối (409).
       setSubmitKey(newIdempotencyKey())
       submit.reset()
-      setStep({ kind: 'review' })
+      goToStep({ kind: 'review' })
     }
   }
 
@@ -170,9 +243,12 @@ export function AssessmentPage() {
     setSubmitKey(null)
     setDialogOpen(false)
     submit.reset()
+    setHasNavigated(false)
+    setDirection('forward')
     setStep({ kind: 'intro' })
   }
 
+  const shellProps = { stepKey, direction, useViewTransition, animateCss }
   let content: ReactNode
   if (sos) {
     content = (
@@ -209,7 +285,7 @@ export function AssessmentPage() {
     )
   } else if (step.kind === 'intro') {
     content = (
-      <div className="paper grid w-full max-w-3xl gap-4 p-5">
+      <AssessmentShell badge="Chuẩn bị" {...shellProps}>
         <h2 className="text-xl font-bold">Trước khi bắt đầu</h2>
         <ul className="grid list-disc gap-2 pl-5">
           <li>Bài có 2 câu trả lời tự do và 12 câu trắc nghiệm về trải nghiệm làm việc trong hai tuần qua.</li>
@@ -217,39 +293,41 @@ export function AssessmentPage() {
           <li>Bạn có thể bỏ qua câu trả lời tự do, hoặc chọn "Chưa sẵn sàng trả lời" ở câu trắc nghiệm.</li>
           <li>Câu trả lời chưa nộp chỉ nằm trên trang này. Rời trang hay tải lại trang thì sẽ mất.</li>
         </ul>
-        <p className="rounded-lg border-2 border-sos p-3">
+        <p className="rounded-lg border-2 border-sos p-3 text-sm sm:text-base">
           <strong>Lưu ý an toàn:</strong> nếu câu trả lời tự do có dấu hiệu nguy hiểm, hệ thống sẽ hiện hỗ trợ khẩn cấp
           và có thể chuyển nội dung đó cho Tâm lý viên phụ trách ngay, kể cả khi bạn chưa nộp bài.
         </p>
         {me && !me.primaryPsychologist ? (
           <p>Bạn chưa có Tâm lý viên phụ trách nên chưa nộp được bài. Hãy liên hệ bộ phận nhân sự để được phân công.</p>
         ) : null}
-        <Button className="w-fit" onClick={() => setStep({ kind: 'open', index: 0 })}>
-          Bắt đầu tự đánh giá
-        </Button>
-      </div>
+        <div className="mt-auto pt-2">
+          <Button className="w-fit" onClick={() => goToStep({ kind: 'open', index: 0 })}>
+            Bắt đầu tự đánh giá
+          </Button>
+        </div>
+      </AssessmentShell>
     )
   } else if (step.kind === 'open') {
     const { index } = step
     const inputId = `${questionId}-open-${index}`
     const errorId = `${inputId}-error`
     content = (
-      <QuestionBox progress={`Câu mở ${index + 1} / ${OPEN_QUESTIONS.length}`}>
-        <div className="grid gap-2 rounded-2xl bg-muted p-4">
-          <p>{OPEN_INTROS[index]}</p>
+      <AssessmentShell badge={`Câu mở ${index + 1} / ${OPEN_QUESTIONS.length}`} {...shellProps}>
+        <div className="grid gap-1.5 rounded-2xl bg-muted p-3.5 sm:p-4">
+          <p className="text-sm text-muted-foreground">{OPEN_INTROS[index]}</p>
           <p
             id={`${questionId}-question`}
             ref={(element) => {
               questionRef.current = element
             }}
             tabIndex={-1}
-            className="font-bold outline-none"
+            className="text-base font-bold outline-none sm:text-lg"
           >
             {OPEN_QUESTIONS[index]}
           </p>
         </div>
         <form
-          className="grid gap-3"
+          className="flex flex-1 flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault()
             void continueOpen(index)
@@ -263,7 +341,7 @@ export function AssessmentPage() {
               maxLength={MAX_OPEN_ANSWER_LENGTH}
               aria-invalid={openError ? true : undefined}
               aria-describedby={openError ? errorId : undefined}
-              className="min-h-32 bg-card"
+              className="min-h-28 bg-card sm:min-h-32"
               onChange={(event) => setDraft(index, event.target.value)}
               onBlur={(event) => void check((index + 1) as Position, event.target.value)}
             />
@@ -277,13 +355,13 @@ export function AssessmentPage() {
             ) : null}
           </div>
           {notice ? <p role="status">{notice}</p> : null}
-          <div className="flex flex-wrap gap-2">
+          <div className="mt-auto flex flex-wrap gap-2 pt-1">
             {index === 1 ? (
               <Button
                 type="button"
                 variant="ghost"
                 disabled={checking}
-                onClick={() => setStep({ kind: 'open', index: 0 })}
+                onClick={() => goToStep({ kind: 'open', index: 0 })}
               >
                 <ArrowLeft aria-hidden />
                 Quay lại
@@ -297,22 +375,21 @@ export function AssessmentPage() {
             </Button>
           </div>
         </form>
-      </QuestionBox>
+      </AssessmentShell>
     )
   } else if (step.kind === 'quiz') {
     const { index } = step
     const question = QUIZ_QUESTIONS[index]
     const value = answers.quiz[index]
     content = (
-      <QuestionBox progress={`Câu ${index + 1} / ${QUIZ_QUESTIONS.length}`}>
+      <AssessmentShell badge={`Câu ${index + 1} / ${QUIZ_QUESTIONS.length}`} {...shellProps}>
         {index === 0 ? (
-          <p>
-            Mình sẽ đưa ra một số nhận định. Với mỗi câu, hãy chọn một phương án gần nhất với trải nghiệm của bạn trong
-            hai tuần qua.
+          <p className="text-sm text-muted-foreground">
+            Với mỗi nhận định dưới đây, hãy chọn một phương án gần nhất với trải nghiệm của bạn trong hai tuần qua.
           </p>
         ) : null}
         <form
-          className="grid gap-3"
+          className="flex flex-1 flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault()
             continueQuiz(index)
@@ -324,10 +401,12 @@ export function AssessmentPage() {
               questionRef.current = element
             }}
             tabIndex={-1}
-            className="grid gap-1 outline-none"
+            className="grid gap-1.5 outline-none"
           >
-            <span className="text-sm text-muted-foreground">{question?.topic}</span>
-            <span className="text-lg font-bold">{question?.statement}</span>
+            <span className="inline-block w-fit rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              {question?.topic}
+            </span>
+            <span className="text-lg leading-snug font-bold">{question?.statement}</span>
           </div>
           <RadioGroup
             aria-labelledby={`${questionId}-question`}
@@ -341,7 +420,7 @@ export function AssessmentPage() {
                 return { ...previous, quiz }
               })
             }}
-            className="gap-2"
+            className="grid gap-1.5"
           >
             {CHOICES.map((label, choice) => {
               const id = `${questionId}-choice-${choice}`
@@ -349,10 +428,22 @@ export function AssessmentPage() {
                 <Label
                   key={label}
                   htmlFor={id}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2 font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-secondary"
+                  className={cn(
+                    'flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-1.5 leading-snug font-normal transition-colors sm:min-h-10',
+                    'hover:bg-accent/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-secondary',
+                  )}
                 >
-                  <RadioGroupItem id={id} value={String(choice)} />
-                  {label}
+                  <RadioGroupItem
+                    id={id}
+                    value={String(choice)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        continueQuiz(index)
+                      }
+                    }}
+                  />
+                  <span>{label}</span>
                 </Label>
               )
             })}
@@ -362,13 +453,13 @@ export function AssessmentPage() {
               {quizError}
             </p>
           ) : null}
-          <div className="flex flex-wrap gap-2">
+          <div className="mt-auto flex flex-wrap gap-2 pt-1">
             <Button
               type="button"
               variant="ghost"
               onClick={() => {
                 setQuizError(null)
-                setStep(index === 0 ? { kind: 'open', index: 1 } : { kind: 'quiz', index: index - 1 })
+                goToStep(index === 0 ? { kind: 'open', index: 1 } : { kind: 'quiz', index: index - 1 })
               }}
             >
               <ArrowLeft aria-hidden />
@@ -377,13 +468,13 @@ export function AssessmentPage() {
             <Button type="submit">{index === LAST_QUIZ ? 'Hoàn tất câu cuối' : 'Sang câu tiếp theo'}</Button>
           </div>
         </form>
-      </QuestionBox>
+      </AssessmentShell>
     )
   } else {
     const answeredOpen = answers.open.filter((answer) => typeof answer === 'string').length
     const notReady = answers.quiz.filter((choice) => choice === NOT_READY_CHOICE).length
     content = (
-      <div className="paper grid w-full max-w-3xl gap-4 p-5">
+      <AssessmentShell badge="Hoàn tất" {...shellProps}>
         <h2
           ref={(element) => {
             questionRef.current = element
@@ -405,8 +496,8 @@ export function AssessmentPage() {
           </li>
         </ul>
         {submit.isError ? <FormError>{errorMessage(submit.error)}</FormError> : null}
-        <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => setStep({ kind: 'quiz', index: LAST_QUIZ })}>
+        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+          <Button variant="ghost" onClick={() => goToStep({ kind: 'quiz', index: LAST_QUIZ })}>
             <ArrowLeft aria-hidden />
             Quay lại
           </Button>
@@ -414,18 +505,16 @@ export function AssessmentPage() {
             {submit.isPending ? 'Đang nộp…' : 'Nộp bài'}
           </Button>
         </div>
-      </div>
+      </AssessmentShell>
     )
   }
 
   return (
     <Scene
       image={{ sm: conversationSm, lg: conversationLg }}
-      className="grid justify-items-center gap-4 p-2 sm:gap-6 sm:p-6 lg:p-10"
+      className="grid min-h-[calc(100dvh-var(--portal-chrome)-4rem)] place-items-center p-2 sm:p-4 md:min-h-[calc(100dvh-var(--portal-chrome))]"
     >
-      <div className="paper w-full max-w-3xl p-4 sm:p-5">
-        <PageTitle>Bài tự đánh giá</PageTitle>
-      </div>
+      <PageTitle className="sr-only">Bài tự đánh giá</PageTitle>
       {content}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

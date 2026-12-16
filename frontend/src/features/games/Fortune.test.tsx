@@ -2,9 +2,10 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import * as download from '@/lib/download'
+import { setReduceMotion } from '@/lib/motion'
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
 
-import { drawFortune, quoteGroup, type Quote } from './fortune'
+import { drawFortune, MOOD_TIPS, quoteGroup, WORRY_REACTIONS, type Quote } from './fortune'
 import { lunarAnimal, lunarYear, zodiac } from './lunar'
 
 const QUOTES: Quote[] = [1, 2, 3, 4].map((group) => ({
@@ -13,7 +14,10 @@ const QUOTES: Quote[] = [1, 2, 3, 4].map((group) => ({
   content: `Câu nhóm ${group}`,
 }))
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  setReduceMotion(false)
+  vi.restoreAllMocks()
+})
 
 describe('âm lịch Việt Nam', () => {
   it.each([
@@ -67,43 +71,100 @@ describe('luật bốc quẻ', () => {
 })
 
 describe('Gieo quẻ Thầy Mèo', () => {
-  it('đi hết bốn màn hình, chọn đúng nhóm câu và lưu thẻ', async () => {
+  it('đi hết bốn màn hình, giữ Thầy Mèo xuyên suốt, bật cao trào và không đưa tâm trạng vào PNG', async () => {
     const { calls } = mockApi({
       'GET /me': () => json(200, { data: profile() }),
       'POST /games/plays': () => new Response(null, { status: 204 }),
       'GET /games/fortune/quotes': () => json(200, { data: QUOTES }),
     })
+    const fillTextCalls: string[] = []
     const context = new Proxy(
-      { measureText: () => ({ width: 1 }) },
-      { get: (target, key) => (key in target ? target[key as 'measureText'] : () => {}), set: () => true },
+      { measureText: () => ({ width: 1 }), fillText: (text: string) => fillTextCalls.push(text) },
+      { get: (target, key) => (key in target ? target[key as keyof typeof target] : () => {}), set: () => true },
     )
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(new Blob(['png'])))
     const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {})
     const { user } = renderRoute('/employee/games/fortune')
 
-    await user.click(await screen.findByRole('button', { name: 'Bắt đầu xin quẻ' }))
+    // Trang 1: 1 cột giữa, không còn thanh 4 step hay 3 dòng hướng dẫn; công tắc âm thanh bật mặc định.
+    expect(await screen.findByTestId('thay-meo-stage')).toHaveAttribute('data-stage', 'intro')
+    expect(screen.queryByRole('list', { name: 'Các bước gieo quẻ' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Tính nhanh cung hoàng đạo/)).not.toBeInTheDocument()
+    const soundBtn = screen.getByRole('button', { name: 'Âm thanh: Bật' })
+    expect(soundBtn).toHaveAttribute('aria-pressed', 'true')
+    await user.click(soundBtn)
+    expect(screen.getByRole('button', { name: 'Âm thanh: Tắt' })).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(screen.getByRole('button', { name: 'Bắt đầu xin quẻ' }))
+    expect(screen.getByTestId('thay-meo-stage')).toHaveAttribute('data-stage', 'form')
+
     await user.type(screen.getByRole('textbox', { name: 'Tên hiển thị' }), 'An')
     fireEvent.change(screen.getByLabelText('Ngày sinh'), { target: { value: '1985-01-21' } })
     expect(screen.getByText('Cung Bảo Bình · Tuổi Sửu')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Hơi mệt' }))
+    expect(screen.getByText(MOOD_TIPS['Hơi mệt'])).toBeInTheDocument()
+
     const crush = screen.getByRole('button', { name: 'Crush chưa rep' })
     await user.click(crush)
     expect(crush).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: 'Lắc ống xăm' }))
+    expect(screen.getByTestId('thay-meo-stage')).toHaveAttribute('data-worry', 'CRUSH')
+    expect(screen.getByText(WORRY_REACTIONS.CRUSH)).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: 'Lắc ống xăm' }))
     for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Lắc!' }))
 
-    expect(screen.getByText('Câu nhóm 3')).toBeInTheDocument()
+    // Cảnh cao trào hiện que xăm bật sáng trước khi tự mở sang thẻ kết quả.
+    expect(screen.getByTestId('thay-meo-stage')).toHaveAttribute('data-stage', 'revealing')
+    expect(screen.getByText('Que xịn đang bật ra…')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Câu nhóm 3')).toBeInTheDocument(), { timeout: 2500 })
+
+    // Khi hiện thẻ kết quả ở chính giữa, cảnh Thầy Mèo & các phần khác ẩn đi như ban đầu.
+    expect(screen.queryByTestId('thay-meo-stage')).not.toBeInTheDocument()
     expect(screen.getByText('An · Cung Bảo Bình · Tuổi Sửu')).toBeInTheDocument()
+    expect(screen.getByText(MOOD_TIPS['Hơi mệt'])).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'Tải thẻ về' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.any(Blob), 'que-thay-meo.png'))
+    const pngText = fillTextCalls.join(' ')
+    expect(pngText).toContain('Câu nhóm 3')
+    expect(pngText).not.toContain('Hơi mệt')
+    expect(pngText).not.toContain('Tâm trạng')
+
+    // Gieo lại và lắc bằng cách chạm trực tiếp ống xăm trên SVG; thu thập dải lịch sử phiên.
     await user.click(screen.getByRole('button', { name: 'Gieo lại' }))
     expect(screen.getByRole('status', { name: 'Đã lắc 0 trên 3 lần' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Chạm hoặc kéo ống xăm để lắc' }))
+    expect(screen.getByRole('status', { name: 'Đã lắc 1 trên 3 lần' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lắc!' }))
+    await user.click(screen.getByRole('button', { name: 'Lắc!' }))
+    await user.click(screen.getByRole('button', { name: 'Mở thẻ ngay' }))
+    expect(screen.getByText(/Các quẻ vừa xin trong phiên \(2\)/)).toBeInTheDocument()
 
-    // Tên, ngày sinh, nỗi lo không được gửi đi đâu.
+    // Tên, ngày sinh, nỗi lo, tâm trạng không được gửi đi đâu.
     const writes = calls.filter((call) => call.method !== 'GET')
     expect(writes).toHaveLength(1)
     expect(await writes[0]!.json()).toEqual({ game: 'FORTUNE' })
+  })
+
+  it('mở thẻ ngay lập tức khi bật Giảm chuyển động và phản hồi khi vuốt Thầy Mèo', async () => {
+    setReduceMotion(true)
+    mockApi({
+      'GET /me': () => json(200, { data: profile() }),
+      'POST /games/plays': () => new Response(null, { status: 204 }),
+      'GET /games/fortune/quotes': () => json(200, { data: QUOTES }),
+    })
+    const { user } = renderRoute('/employee/games/fortune')
+    await user.click(await screen.findByRole('button', { name: 'Vuốt đầu Thầy Mèo' }))
+    expect(screen.getByText(/Meo~/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Bắt đầu xin quẻ' }))
+    await user.click(screen.getByRole('button', { name: 'Lắc ống xăm' }))
+    for (let i = 0; i < 3; i++) await user.click(screen.getByRole('button', { name: 'Lắc!' }))
+
+    expect(screen.queryByTestId('thay-meo-stage')).not.toBeInTheDocument()
+    expect(screen.getByText(/Câu nhóm/)).toBeInTheDocument()
   })
 
   it('đếm cú lắc của cảm biến, bỏ qua rung liên tiếp trong 650 ms', async () => {

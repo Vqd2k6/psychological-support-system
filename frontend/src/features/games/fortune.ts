@@ -14,7 +14,45 @@ export const WORRIES = [
 ] as const
 export type Worry = (typeof WORRIES)[number]['value']
 
+export const MOOD_TIPS = {
+  'Ổn áp / Vui vẻ': 'Năng lượng hôm nay sáng lắm! Giữ nhịp vui này lan qua cả ngày nha con.',
+  'Bình yên': 'Tâm tĩnh như mặt hồ sáng sớm, làm việc gì cũng sẽ mượt thôi.',
+  'Hơi mệt': 'Thầy dặn: nhấp một ngụm nước ấm, thả vai xuống 10 giây rồi hẵng chạy tiếp nha.',
+  'Rối như tơ / Bận tâm': 'Gỡ từng nút nhỏ một thôi, hôm nay xong trọn một việc là giỏi lắm rồi.',
+  'Lười vô đối': 'Nghỉ ngơi một nhịp cũng là sạc pin cho tim, đừng tự trách mình nha!',
+} as const
+
+export const DEFAULT_CAT_TIP = 'Gửi con một que an lành: cứ đi từng bước nhỏ, điều hay đang tới gần rồi.'
+
+export const WORRY_REACTIONS: Record<Worry, string> = {
+  DEADLINE: 'Deadline rượt sát lưng hả con? Để Thầy đeo kính soi xem đường thoát nè!',
+  CRUSH: 'Chuyện tim đập thình thịch phải hỏi nhẹ vũ trụ xem duyên tới đâu rồi nha!',
+  WALLET: 'Ví hơi mỏng cuối tháng hả? Thầy giữ đồng xu chiêu tài cầu lộc cho con đây!',
+  FOOD: 'Hôm nay ăn gì cũng ngon nếu lòng nhẹ tênh — để Thầy gieo quẻ gợi ý nha!',
+}
+
+export const PET_CAT_LINES = [
+  'Meo~ Chúc con một ngày nhẹ đầu và nhiều tin vui nha!',
+  'Gãi cằm Thầy là công lực may mắn tăng thêm 10 điểm đó!',
+  'Chạm đúng râu Thầy rồi! Hít sâu một hơi cho mát lòng nào~',
+  'Thầy giữ sẵn que xịn trong ống rồi, chỉ chờ con lắc thôi!',
+] as const
+
 const LUCKY_COLORS = ['Hồng đào', 'Vàng nắng', 'Xanh matcha', 'Tím oải hương', 'Cam san hô', 'Xanh da trời']
+
+export const LUCKY_COLOR_HEX: Record<string, string> = {
+  'Hồng đào': '#f4b5a7',
+  'Vàng nắng': '#f5cb66',
+  'Xanh matcha': '#9ac69b',
+  'Tím oải hương': '#b9abd9',
+  'Cam san hô': '#ef9a75',
+  'Xanh da trời': '#8ec7de',
+}
+
+export function moodTipFor(mood: string | null): string {
+  if (!mood) return DEFAULT_CAT_TIP
+  return (MOOD_TIPS as Record<string, string>)[mood] ?? DEFAULT_CAT_TIP
+}
 
 export type Fortune = {
   seal: 'ĐẠI CÁT' | 'TRUNG CÁT' | 'CÁT'
