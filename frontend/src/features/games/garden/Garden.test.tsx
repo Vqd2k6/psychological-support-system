@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -277,13 +277,14 @@ describe('Khu vườn bí mật', () => {
     expect(screen.queryByRole('dialog', { name: 'Bông hoa vừa hái' })).not.toBeInTheDocument()
   })
 
-  it('hoa mầm đọc không tốn lượt, không thả tim hay báo cáo được', async () => {
+  it('hoa mầm đọc không tốn lượt, không thả tim hay báo cáo được, và vào giỏ', async () => {
     base(
       {
         [`POST ${GARDEN}/flowers/${SEED}/pick`]: () =>
           json(200, {
             data: picked({ id: SEED, flowerType: 'DAISY', isSeed: true, sampleReply: 'Cảm ơn bạn đã ghé vườn 🌿' }),
           }),
+        [`GET ${GARDEN}/my-picks`]: () => json(200, emptyPage),
       },
       stats({ bloomingCount: 0 }),
       [item({ id: SEED, flowerType: 'DAISY', isSeed: true })],
@@ -297,8 +298,20 @@ describe('Khu vườn bí mật', () => {
     expect(within(card).getByText(/Lời đáp mẫu: “Cảm ơn bạn đã ghé vườn 🌿”/)).toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: /Thả tim/ })).not.toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: 'Báo cáo' })).not.toBeInTheDocument()
-    await user.click(within(card).getByRole('button', { name: 'Đóng' }))
+    await user.click(within(card).getByRole('button', { name: 'Cất vào giỏ' }))
     expect(await screen.findByText(/Rạn đang chờ những bông hoa mới/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Giỏ hoa đã hái' }))
+    const seeds = await screen.findByRole('list', { name: 'Hoa mầm đã đọc' })
+    expect(within(seeds).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(seeds).getByText('Hôm nay mình đã làm xong một việc khó.')).toBeInTheDocument()
+    expect(screen.queryByText(/Bạn chưa hái bông hoa nào/)).not.toBeInTheDocument()
+
+    // Mở lại trang: hoa mầm vẫn nằm trong giỏ.
+    cleanup()
+    const again = renderRoute(URL)
+    await again.user.click(await screen.findByRole('button', { name: 'Giỏ hoa đã hái' }))
+    expect(await screen.findByRole('list', { name: 'Hoa mầm đã đọc' })).toBeInTheDocument()
   })
 
   it('ẩn nút báo cáo khi đang bị tạm khóa', async () => {

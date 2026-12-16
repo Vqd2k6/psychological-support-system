@@ -5,6 +5,7 @@ import { useLocation } from 'react-router'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { meQuery } from '@/features/auth/session'
 import { api } from '@/lib/api/client'
 import { ApiError, errorMessage, unwrap } from '@/lib/api/errors'
 import { motionReduced } from '@/lib/motion'
@@ -20,6 +21,7 @@ import { PlantTray } from './PlantTray'
 import { gardenKeys, reefQuery, statsQuery } from './queries'
 import { freeSpot, zoneOf, type Spot } from './reef'
 import { ReefMap, type Pending } from './ReefMap'
+import { addSeedPick, readSeedPicks } from './seedBasket'
 
 type Mode = 'plant' | 'pick'
 type View = 'basket' | 'inbox' | 'history'
@@ -96,6 +98,8 @@ export function SecretGardenPage() {
   const frameRef = useRef<HTMLDivElement>(null)
   const stripRef = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
+  const { data: me } = useQuery(meQuery)
+  const [seedPicks, setSeedPicks] = useState(() => (me ? readSeedPicks(me.id) : []))
   const { data: stats } = useQuery(statsQuery)
   const { data: reef } = useQuery(reefQuery)
   const flowers = reef?.filter((flower) => !seen.has(flower.id))
@@ -136,8 +140,10 @@ export function SecretGardenPage() {
     try {
       const picked = await pick.mutateAsync(flower)
       await flight.done
-      if (flower.isSeed) setSeen((old) => new Set(old).add(flower.id))
-      else removeFromReef(flower.id)
+      if (flower.isSeed) {
+        setSeen((old) => new Set(old).add(flower.id))
+        if (me) setSeedPicks(addSeedPick(me.id, picked))
+      } else removeFromReef(flower.id)
       setReading(picked)
       await queryClient.invalidateQueries({ queryKey: gardenKeys.stats })
       await queryClient.invalidateQueries({ queryKey: gardenKeys.picks })
@@ -253,7 +259,7 @@ export function SecretGardenPage() {
           Lịch sử hoa đã trồng
         </ViewButton>
       </div>
-      {view === 'basket' ? <BasketView canReport={canReport} /> : null}
+      {view === 'basket' ? <BasketView canReport={canReport} seeds={seedPicks} /> : null}
       {view === 'inbox' ? <InboxView canReport={canReport} /> : null}
       {view === 'history' ? <HistoryView /> : null}
       {stats ? (

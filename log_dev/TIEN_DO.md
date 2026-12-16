@@ -27,6 +27,10 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Hoa mầm đã đọc cũng vào Giỏ hoa (nhánh `dev`)
+
+Người thử hái 3 bông mà giỏ vẫn trống: vườn chưa có hoa của đồng nghiệp nên cả 3 đều là hoa mầm, vốn không được ghi lại. Giỏ hoa thêm mục *Hoa mầm đã đọc* (`garden/seedBasket.ts`, lưu bằng `lib/userStorage.ts`, xóa khi đăng xuất); nút đóng thẻ hoa mầm đổi thành "Cất vào giỏ". Test hoa mầm kiểm thêm giỏ, kể cả sau khi mở lại trang. Cập nhật FR-GAME-04.
+
 ### 2026-12-16: Khu vườn nhỏ: chọn hạt giống, chăm mầm từng bước, bạn dọn vào hũ (nhánh `dev`)
 
 Chỉ đổi frontend, API giữ nguyên. Theo góp ý của khách: trò chơi quá đơn giản, một nút bấm là lớn.

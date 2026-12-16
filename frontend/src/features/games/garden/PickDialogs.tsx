@@ -85,14 +85,14 @@ export function ReadingDialog({
               <DialogTitle>Bông hoa vừa hái</DialogTitle>
               <DialogDescription>
                 {flower.isSeed
-                  ? 'Hoa mầm của khu vườn, không tốn lượt hái.'
+                  ? 'Hoa mầm của khu vườn, không tốn lượt hái. Bông hoa đã vào Giỏ hoa của bạn.'
                   : 'Lời nhắn ẩn danh của một đồng nghiệp, chỉ mình bạn đọc được. Bông hoa đã vào Giỏ hoa của bạn.'}
               </DialogDescription>
             </DialogHeader>
             <FlowerCard key={flower.id} flower={flower} canReport={canReport} onReported={onClose} />
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="outline">{flower.isSeed ? 'Đóng' : 'Cất vào giỏ'}</Button>
+                <Button variant="outline">Cất vào giỏ</Button>
               </DialogClose>
             </DialogFooter>
           </>
