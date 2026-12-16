@@ -29,7 +29,11 @@ class Scene:
     async def submit(
         self, answers: list[str | None] | None = None, choices: list[int] | None = None
     ) -> httpx.Response:
-        body = {"openAnswers": answers or [CALM, None], "quizChoices": choices or CHOICES}
+        body = {
+            "questionSet": 2,
+            "openAnswers": answers or [CALM, None, None],
+            "quizChoices": choices or CHOICES,
+        }
         return await self.api.create("/assessments", json=body)
 
     async def count(self, table: str, where: str = "TRUE") -> int:
@@ -113,6 +117,20 @@ async def test_the_psychologist_reads_the_answer_even_though_nothing_was_submitt
     assert detail["messages"] == []
 
 
+async def test_the_closing_answer_runs_sos_before_anything_is_submitted(scene: Scene) -> None:
+    response = await scene.check(3, SOS_TEXT)
+    assert response.json()["data"]["sosTriggered"] is True
+    await scene.settle()
+    [draft] = await scene.rows()
+    assert (draft["status"], draft["question_set"]) == ("DRAFT", 2)
+    assert await scene.read(draft["id"]) == ([None, None, SOS_TEXT], {3: SOS_TEXT})
+    primary = await scene.world.login_as(scene.primary)
+    [case] = (await primary.get("/psychologist/sos-escalations")).json()["data"]
+    detail = (await primary.get(f"/psychologist/sos-escalations/{case['id']}")).json()["data"]
+    assert detail["questionSet"] == 2
+    assert [(a["position"], a["answer"]) for a in detail["openAnswers"]] == [(3, SOS_TEXT)]
+
+
 async def test_a_figure_of_speech_deletes_the_draft_and_every_trace(scene: Scene) -> None:
     scene.world.ai.rules = {"tự tử": RiskLevel.LOW_RISK}
     response = await scene.check(1, "Cái báo cáo này làm mình muốn tự tử")
@@ -156,13 +174,13 @@ async def test_checking_again_keeps_one_draft_and_one_alert(scene: Scene) -> Non
     [draft] = await scene.rows()
     answers, triggers = await scene.read(draft["id"])
     assert triggers == {1: SOS_TEXT, 2: "mình thật sự muốn tự sát"}
-    assert answers == [SOS_TEXT, "mình thật sự muốn tự sát"]
+    assert answers == [SOS_TEXT, "mình thật sự muốn tự sát", None]
 
 
-async def test_the_answer_must_not_be_blank_and_the_position_must_be_1_or_2(scene: Scene) -> None:
+async def test_the_answer_must_not_be_blank_and_the_position_must_exist(scene: Scene) -> None:
     assert (await scene.check(1, "   ")).status_code == 422
     assert (await scene.check(1, "x" * 2001)).status_code == 422
-    assert (await scene.check(3, CALM)).status_code == 422
+    assert (await scene.check(4, CALM)).status_code == 422
     assert (await scene.api.put("/assessments/open-answers/1", json={})).status_code == 422
 
 
@@ -170,7 +188,7 @@ async def test_the_answer_must_not_be_blank_and_the_position_must_be_1_or_2(scen
 
 
 async def test_submitting_files_the_assessment_under_the_open_case(scene: Scene) -> None:
-    response = await scene.submit([CALM, "Mình muốn nghỉ phép dài."])
+    response = await scene.submit([CALM, "Mình muốn nghỉ phép dài.", None])
     assert response.status_code == 201
     data = response.json()["data"]
     assert data["sosTriggered"] is False
@@ -183,6 +201,7 @@ async def test_submitting_files_the_assessment_under_the_open_case(scene: Scene)
     assert row["case_id"] is not None
     assert str(row["case_id"]) == data["caseId"]
     assert CALM not in row["open_answers_encrypted"]
+    assert row["question_set"] == 2
     [case] = await scene.world.database.run("SELECT * FROM psychology_cases")
     assert (case["employee_id"], case["psychologist_id"]) == (scene.employee.id, scene.primary.id)
     [note] = await scene.world.database.run("SELECT * FROM notifications")
@@ -196,15 +215,15 @@ async def test_submitting_files_the_assessment_under_the_open_case(scene: Scene)
 
 
 async def test_the_open_answers_are_optional(scene: Scene) -> None:
-    response = await scene.submit([None, ""])
+    response = await scene.submit([None, "", "  "])
     assert response.status_code == 201
     [row] = await scene.rows()
-    assert await scene.read(row["id"]) == ([None, None], {})
+    assert await scene.read(row["id"]) == ([None, None, None], {})
 
 
 async def test_submitting_with_the_same_key_files_it_once(scene: Scene) -> None:
     key = uuid4()
-    body = {"openAnswers": [CALM, None], "quizChoices": CHOICES}
+    body = {"questionSet": 2, "openAnswers": [CALM, None, None], "quizChoices": CHOICES}
     first = await scene.api.create("/assessments", key=key, json=body)
     again = await scene.api.create("/assessments", key=key, json=body)
     assert first.json() == again.json()
@@ -222,13 +241,16 @@ async def test_each_round_is_a_new_submission_in_the_same_case(scene: Scene) -> 
 @pytest.mark.parametrize(
     "body",
     [
-        {"openAnswers": [CALM], "quizChoices": CHOICES},
-        {"openAnswers": [CALM, None], "quizChoices": CHOICES[:11]},
-        {"openAnswers": [CALM, None], "quizChoices": [*CHOICES[:11], 7]},
-        {"openAnswers": [CALM, None], "quizChoices": [*CHOICES[:11], -1]},
-        {"openAnswers": [CALM, "x" * 2001], "quizChoices": CHOICES},
-        {"openAnswers": [CALM, None]},
-        {"openAnswers": [CALM, None], "quizChoices": CHOICES, "extra": 1},
+        {"questionSet": 2, "openAnswers": [CALM, None], "quizChoices": CHOICES},
+        {"questionSet": 2, "openAnswers": [CALM, None, None], "quizChoices": CHOICES[:11]},
+        {"questionSet": 2, "openAnswers": [CALM, None, None], "quizChoices": [*CHOICES[:11], 7]},
+        {"questionSet": 2, "openAnswers": [CALM, None, None], "quizChoices": [*CHOICES[:11], -1]},
+        {"questionSet": 2, "openAnswers": [CALM, None, "x" * 2001], "quizChoices": CHOICES},
+        {"questionSet": 2, "openAnswers": [CALM, None, None]},
+        {"questionSet": 2, "openAnswers": [CALM, None, None], "quizChoices": CHOICES, "extra": 1},
+        # Trang mở từ bản cũ: không có `questionSet`, hoặc còn bộ câu 1.
+        {"openAnswers": [CALM, None, None], "quizChoices": CHOICES},
+        {"questionSet": 1, "openAnswers": [CALM, None, None], "quizChoices": CHOICES},
     ],
 )
 async def test_invalid_bodies_are_refused(scene: Scene, body: dict[str, Any]) -> None:
@@ -246,7 +268,7 @@ async def test_submitting_completes_the_sos_draft_instead_of_creating_a_duplicat
     await scene.check(1, SOS_TEXT)
     await scene.settle()
     [draft] = await scene.rows()
-    response = await scene.submit(["Mình đã viết lại câu trả lời cho nhẹ nhàng hơn.", None])
+    response = await scene.submit(["Mình đã viết lại câu trả lời cho nhẹ nhàng hơn.", None, None])
     assert response.status_code == 201
     data = response.json()["data"]
     assert data["id"] == str(draft["id"])
@@ -323,7 +345,7 @@ async def test_the_nightly_cleanup_closes_stale_drafts_only(scene: Scene) -> Non
 
 
 async def test_a_group_one_answer_at_submit_time_runs_sos_too(scene: Scene) -> None:
-    response = await scene.submit([SOS_TEXT, None])
+    response = await scene.submit([None, None, SOS_TEXT])
     assert response.status_code == 201
     assert response.json()["data"]["sosTriggered"] is True
     await scene.settle()
@@ -337,7 +359,7 @@ async def test_a_group_one_answer_at_submit_time_runs_sos_too(scene: Scene) -> N
 
 async def test_a_figure_of_speech_at_submit_time_keeps_the_submission(scene: Scene) -> None:
     scene.world.ai.rules = {"tự tử": RiskLevel.LOW_RISK}
-    response = await scene.submit(["Deadline này làm mình muốn tự tử", None])
+    response = await scene.submit(["Deadline này làm mình muốn tự tử", None, None])
     assert response.status_code == 201
     await scene.settle()
     [row] = await scene.rows()
@@ -385,7 +407,7 @@ async def test_only_employees_can_use_assessments(scene: Scene) -> None:
         assert (
             await client.put("/assessments/open-answers/1", json={"answer": CALM})
         ).status_code == 403
-        body = {"openAnswers": [None, None], "quizChoices": CHOICES}
+        body = {"questionSet": 2, "openAnswers": [None, None, None], "quizChoices": CHOICES}
         assert (await client.create("/assessments", json=body)).status_code == 403
 
 

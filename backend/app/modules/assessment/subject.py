@@ -73,7 +73,7 @@ class AssessmentSubject:
         submission = await self._get(db, ref)
         if submission is None:
             return SosContent([], [], None)
-        return SosContent([], self._book.shown(submission), None)
+        return SosContent([], self._book.shown(submission), None, submission.question_set)
 
     async def mark_escalated(self, db: AsyncSession, ref: SosRef) -> None:
         submission = await self._get(db, ref, lock=True)

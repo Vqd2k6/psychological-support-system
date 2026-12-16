@@ -97,8 +97,37 @@ AI sử dụng 5 học thuyết tâm lý tổ chức dưới đây làm **lăng 
    - *"Có điều gì ngoài công việc đang chiếm nhiều thời gian hoặc năng lượng của bạn không?"*
    - *"Có điều gì trong môi trường làm việc khiến bạn cảm thấy không thoải mái, thiếu an toàn hoặc không được tôn trọng không?"*
 
-### 4.2. Bộ Tự đánh giá Cấu trúc (2 Câu mở + 12 Câu trắc nghiệm)
-Áp dụng cho luồng Tự đánh giá cấu trúc (`FR-EMP-05`), giữ nguyên 100% nội dung chuẩn hóa từ `WorkWell-prototype-cap-nhat.html`:
+### 4.2. Bộ câu hỏi của mục Trò chuyện (Tự đánh giá Cấu trúc)
+Áp dụng cho `FR-EMP-05`. Nhân viên thấy mục này với tên **"Trò chuyện"**; cổng nội bộ gọi là *Bài tự đánh giá* (`D53`).
+
+**Bộ câu hỏi có phiên bản (`questionSet`, `D53`).** CSDL chỉ lưu số bộ và chỉ số phương án `0..6`, không lưu chữ. Vì vậy **không sửa bộ đã có người trả lời**: muốn đổi câu, thứ tự hay phương án thì thêm bộ mới. Chỉ số `5` (chưa đủ thông tin) và `6` (chưa sẵn sàng) giữ cùng nghĩa ở mọi bộ. Chữ của các bộ nằm ở `frontend/src/features/assessment/questions.ts`.
+
+#### Bộ 2 (hiện hành, theo prototype khách hàng gửi tháng 12/2026)
+
+- **3 câu mở (đều được để trống):**
+  1. *"Trước tiên, bạn có thể kể một chút về công việc hiện tại của mình không?"*
+  2. *"Nhìn lại khoảng thời gian gần đây, bạn cảm thấy công việc của mình đang diễn ra như thế nào?"*
+  3. Chia sẻ bổ sung, hỏi sau 12 câu trắc nghiệm: *"Ngoài những điều vừa chia sẻ, có điều gì về trải nghiệm công việc gần đây mà những câu hỏi vừa rồi chưa đề cập đến nhưng bạn muốn chia sẻ thêm không?"*
+- **12 câu trắc nghiệm** *(trải nghiệm trong 2 tuần gần đây, chọn 1 trong 7 phương án: `Hoàn toàn không đồng ý`, `Không đồng ý`, `Trung lập`, `Đồng ý`, `Hoàn toàn đồng ý`, `Không biết / Chưa đủ thông tin`, `Tôi chưa sẵn sàng trả lời`)*:
+
+| STT | Nhóm chủ đề | Nội dung nhận định |
+|---|---|---|
+| 1 | Khối lượng và áp lực công việc | Tôi có nhiều công việc cần hoàn thành trong cùng một khoảng thời gian. |
+| 2 | Khối lượng và áp lực công việc | Tôi không có đủ thời gian để hoàn thành tất cả nhiệm vụ được giao. |
+| 3 | Sự rõ ràng về yêu cầu công việc | Tôi hiểu rõ kết quả cần đạt được đối với những công việc được giao. |
+| 4 | Quyền chủ động và sự tham gia | Tôi có thể lựa chọn cách thực hiện công việc trong phạm vi trách nhiệm của mình. |
+| 5 | Quyền chủ động và sự tham gia | Tôi có cơ hội đóng góp ý kiến vào những quyết định liên quan trực tiếp đến công việc của mình. |
+| 6 | Điều kiện và nguồn lực thực hiện công việc | Tôi có thể tiếp cận đầy đủ những nguồn lực cần thiết để thực hiện công việc, chẳng hạn như thiết bị, phần mềm và tài liệu. |
+| 7 | Ghi nhận và hỗ trợ | Tôi nhận được hướng dẫn hoặc hỗ trợ chuyên môn khi gặp khó khăn trong quá trình làm việc. |
+| 8 | Ghi nhận và hỗ trợ | Những nỗ lực và đóng góp của tôi được ghi nhận. |
+| 9 | Khả năng trao đổi và hỗ trợ xã hội | Tôi có thể trao đổi với đồng nghiệp hoặc quản lý về những khó khăn liên quan đến công việc. |
+| 10 | Năng lượng trong công việc | Tôi cảm thấy có đủ năng lượng khi bắt đầu ngày làm việc. |
+| 11 | Năng lượng trong công việc | Tôi duy trì được năng lượng trong phần lớn thời gian làm việc. |
+| 12 | Ý nghĩa công việc | Tôi cảm nhận được ý nghĩa trong những công việc mình đang làm. |
+
+#### Bộ 1 (chỉ để đọc lại bài nộp trước khi có bộ 2)
+
+Nội dung theo `WorkWell-prototype-cap-nhat.html`:
 
 - **2 Câu hỏi mở (tùy chọn bỏ qua):**
   1. *"Nếu nhìn lại vài tuần gần đây, bạn thấy điều gì đã thay đổi trong cách mình làm việc?"*
@@ -144,7 +173,7 @@ Bộ lọc dùng chung (quản trị động qua `FR-ADM-05`), nhưng mỗi kên
 
 | Kênh | Nhóm áp dụng |
 |---|---|
-| **Chat AI**, **2 Câu hỏi mở Tự đánh giá** | Chỉ Nhóm 1, để kích hoạt SOS |
+| **Chat AI**, **3 Câu hỏi mở Tự đánh giá** | Chỉ Nhóm 1, để kích hoạt SOS |
 | **Khu vườn bí mật** | Nhóm 1–5 + Regex thông tin liên hệ |
 
 Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được chuyện mình bị bạo hành, bị kỳ thị hay nợ nần. Thử trên danh sách mặc định, các câu kể đó đều bị chặn nếu áp dụng.

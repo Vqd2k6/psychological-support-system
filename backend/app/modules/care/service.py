@@ -347,6 +347,7 @@ class CareService:
                     for m in chat.messages
                 ],
                 ai_signal_summary=chat.ai_signal_summary,
+                question_set=None,
                 open_answers=[],
                 quiz_choices=None,
                 not_ready_count=None,
@@ -358,6 +359,7 @@ class CareService:
             **base,
             messages=[],
             ai_signal_summary=None,
+            question_set=assessment.question_set,
             open_answers=[
                 SosOpenAnswerOut(
                     position=a.position, answer=a.answer, triggered_sos=a.triggered_sos

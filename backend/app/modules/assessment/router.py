@@ -20,6 +20,7 @@ from app.modules.assessment.service import AssessmentService
 class Position(IntEnum):
     FIRST = 1
     SECOND = 2
+    THIRD = 3
 
 
 router = APIRouter(prefix="/assessments", tags=["Employee"])

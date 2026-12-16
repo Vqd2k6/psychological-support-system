@@ -359,6 +359,7 @@ CREATE TABLE assessment_submissions (
     employee_id             UUID REFERENCES users(id) ON DELETE SET NULL,
     case_id                 UUID REFERENCES psychology_cases(id) ON DELETE CASCADE, -- NULL khi còn nháp
     status                  VARCHAR(12) NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('DRAFT', 'SUBMITTED', 'EXPIRED')),
+    question_set            SMALLINT NOT NULL DEFAULT 1 CHECK (question_set IN (1, 2)), -- bộ câu hỏi đã trả lời; bài mới ghi 2 (D53)
     open_answers_encrypted  TEXT NOT NULL,
     sos_answer_encrypted    TEXT, -- câu mở đã kích hoạt SOS, giữ riêng dù nhân viên sửa lại (D40)
     quiz_choices            JSONB, -- NULL khi còn nháp
@@ -570,7 +571,7 @@ CREATE INDEX idx_stat_events_submitted ON anonymized_stat_events (employee_anon_
 CREATE TABLE relax_certificates (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    activity_type   VARCHAR(20) NOT NULL CHECK (activity_type IN ('BREATH', 'SENSES', 'WRITING')),
+    activity_type   VARCHAR(20) NOT NULL CHECK (activity_type IN ('WATER', 'BREATH', 'MOVE', 'SENSES', 'WRITING')),
     completed_date  DATE NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, activity_type, completed_date)
@@ -832,7 +833,7 @@ class ImageGenerationProvider(Protocol):
 1. `PUT /api/v1/assessments/open-answers/{position}` khi nhân viên rời ô nhập: `scan_text(content, channel="ASSESSMENT")`.
 2. Không khớp: **không lưu gì**, trả `{ sosTriggered: false }`.
 3. Khớp: lưu `assessment_submissions (status='DRAFT', sos_answer_encrypted=...)` (tối đa một nháp cho mỗi nhân viên), tạo `sos_escalations (assessment_id=..., state='PENDING_AI_CONFIRM')`, trả khối SOS ngay và chạy `classify_risk` ở nền với cùng luật chốt kết quả như mục 5.2 (`LOW_RISK` xóa bản ghi ca và xóa nháp).
-4. `POST /api/v1/assessments` (nộp bài): có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó (`status='SUBMITTED'`, gắn `case_id`), không tạo ca trùng; câu đã kích hoạt SOS giữ ở `sos_answer_encrypted` dù nhân viên sửa lại. Nháp quá 24 giờ chuyển sang `status='EXPIRED'` (khi nhân viên gửi câu mở hoặc nộp bài, và trong tác vụ `purge_expired_data`): không được hoàn tất nữa, nhưng vẫn giữ nguyên để Tâm lý viên đọc từ ca SOS của nó; câu mở dính Nhóm 1 sau đó tạo nháp và ca mới.
+4. `POST /api/v1/assessments` (nộp bài): chỉ nhận `questionSet = 2`, trang mở từ bản cũ nhận `422` để câu trả lời không bị đọc nhầm câu hỏi (`D53`; migration `0008` chuyển nháp của bộ 1 sang `EXPIRED`); có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó (`status='SUBMITTED'`, gắn `case_id`), không tạo ca trùng; câu đã kích hoạt SOS giữ ở `sos_answer_encrypted` dù nhân viên sửa lại. Nháp quá 24 giờ chuyển sang `status='EXPIRED'` (khi nhân viên gửi câu mở hoặc nộp bài, và trong tác vụ `purge_expired_data`): không được hoàn tất nữa, nhưng vẫn giữ nguyên để Tâm lý viên đọc từ ca SOS của nó; câu mở dính Nhóm 1 sau đó tạo nháp và ca mới.
 
 ---
 

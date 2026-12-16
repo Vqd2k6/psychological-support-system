@@ -131,6 +131,7 @@ erDiagram
         uuid employee_id FK
         uuid case_id FK "NULL khi còn nháp"
         enum status "DRAFT_SUBMITTED (D40)"
+        int question_set "Bộ câu hỏi đã trả lời: 1 cũ, 2 hiện hành (D53)"
         json open_answers_encrypted
         text sos_answer_encrypted "Câu mở đã kích hoạt SOS, giữ riêng dù sửa lại"
         json quiz_choices "NULL khi còn nháp"
@@ -257,7 +258,7 @@ erDiagram
     RELAX_CERTIFICATE {
         uuid id PK
         uuid user_id FK
-        enum activity_type "BREATH_SENSES_WRITING"
+        enum activity_type "WATER_BREATH_MOVE_SENSES_WRITING"
         date completed_date
     }
     AI_GENERATION_QUOTA {
@@ -356,7 +357,7 @@ Ký hiệu: **C** = Tạo (Create), **R** = Xem (Read), **U** = Sửa (Update), 
 | **Nháp câu mở Tự đánh giá kích hoạt SOS (`ASSESSMENT_SUBMISSION.status = DRAFT`, `D40`)** | **C, R, U** *(chỉ của mình; xóa khi `LOW_RISK`)* | **R** *(chỉ qua ca SOS được gửi, TLV chính; dự phòng khi đã leo thang)* | **✕** | **✕** | Nộp bài trong 24 giờ thì hoàn tất chính nháp đó, không tạo ca trùng. |
 | **Phiên Chat AI — Khẩn cấp (`SOS_ESCALATED`)** | **R** *(không được thu hồi)* | **R, U** *(TLV chính; **TLV dự phòng** chỉ thấy đúng phiên SOS được định tuyến cho mình)* | **✕** | **✕** | Email SOS chỉ chứa liên kết đăng nhập, không có nội dung/tên (D14). |
 | **Trạng thái ca SOS & thông báo leo thang (`SOS_ESCALATION`)** | **✕** | **R, U** *(ca của mình; TLV dự phòng chỉ từ lúc leo thang tới mình cho tới khi có kết luận, `D44`; người cũ mất quyền khi chuyển giao, `D45`)* | **R** *(chỉ trạng thái, thời gian chờ và tên hai TLV; không id ca/nhân viên, không nội dung)* | **✕** | Quản trị nhận thông báo "có ca SOS chưa xử lý" khi cả TLV chính và dự phòng chưa tiếp nhận quá X phút giờ làm việc, hoặc ngay khi cả hai cùng vắng. |
-| **Bài Tự đánh giá (2 mở + 12 trắc nghiệm)** | **C, R** | **R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** | TLV khác không xem được. |
+| **Bài Tự đánh giá (3 mở + 12 trắc nghiệm)** | **C, R** | **R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** | TLV khác không xem được. |
 | **Phiếu Đánh giá chuẩn hóa (chi tiết theo NV)** | **✕** | **C, R, U** *(chỉ NV mình là TLV chính)* | **✕** | **✕** *(chỉ số liệu gộp ẩn danh)* | Bắt buộc $\ge 1$ phiếu trước khi lưu trữ hồ sơ. |
 | **Lời khuyên & Nhắn nhủ của Tâm lý viên (`PSYCHOLOGIST_ADVICE`, D17)** | **R** *(chỉ của mình, 1 chiều)* | **C, R** *(chỉ NV mình là TLV chính; khóa khi hồ sơ đóng)* | **✕** | **✕** | Không mở chat 1-1 trên web. |
 | **SĐT & Email liên hệ khẩn của Nhân viên (D17)** | **R, U** *(cập nhật của chính mình)* | **R** *(chỉ NV mình là TLV chính, hoặc trên ca SOS định tuyến cho TLV dự phòng)* | **C, R, U** *(quản trị nhân sự)* | **✕** | Dùng để TLV chủ động gọi/nhắn ngoài hệ thống với ca nặng; không bao giờ lộ lên Dashboard. |

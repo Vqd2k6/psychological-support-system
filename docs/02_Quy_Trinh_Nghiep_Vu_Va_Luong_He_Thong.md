@@ -135,25 +135,26 @@ stateDiagram-v2
 
 ---
 
-## 3. Luồng 3: Bài Tự đánh giá Cấu trúc (2 Câu mở + 12 Câu trắc nghiệm)
+## 3. Luồng 3: Trò chuyện (Bài Tự đánh giá Cấu trúc, 3 Câu mở + 12 Câu trắc nghiệm)
 
 ### 3.1. Mô tả nghiệp vụ
-1. Nhân viên truy cập mục **Tự đánh giá cấu trúc** (chủ động thực hiện định kỳ hoặc theo lời mời trao đổi từ Tâm lý viên phụ trách).
-2. Màn hình giới thiệu nêu rõ cấu trúc (2 câu mở + 12 câu trắc nghiệm), cơ chế gửi kết quả vào hồ sơ Tâm lý viên phụ trách và quyền bỏ qua / chọn *"Chưa sẵn sàng trả lời"*, kèm lưu ý: *"Nếu câu trả lời mở có nội dung cho thấy bạn có thể đang gặp nguy hiểm, hệ thống sẽ hiện thông tin hỗ trợ khẩn cấp và có thể chuyển nội dung cho Tâm lý viên phụ trách ngay, kể cả khi bạn chưa nộp bài."* (`D40`).
-3. **Phần 1 — 2 Câu hỏi mở:** Mỗi câu nhân viên có thể nhập câu trả lời tự do hoặc bấm **"Bỏ qua câu này"**. Mỗi câu trả lời tự do đều đi qua **Bộ lọc Nhóm 1 (Tự hại)** khi nhân viên rời ô nhập, tương tự Chat AI (nếu dính Nhóm 1: lưu **nháp mã hóa**, hiện khối SOS ngay, rồi áp dụng cùng quy trình **AI xác nhận ngữ cảnh -> gửi TLV chính -> leo thang** như Chat AI — **kể cả khi nhân viên chưa bấm Nộp bài**, `D40`). Câu không dính Nhóm 1 thì chưa lưu gì. `LOW_RISK` thì xóa câu nháp. Khi nộp bài có nháp SOS trong 24 giờ, hệ thống hoàn tất chính nháp đó, không tạo ca trùng; câu đã kích hoạt SOS được giữ riêng dù nhân viên sửa lại.
-4. **Phần 2 — 12 Câu trắc nghiệm** (thuộc 6 nhóm: Động lực, Khối lượng công việc, Quyền chủ động, Nguồn lực, Kỳ vọng & ghi nhận, Môi trường làm việc, Hiệu suất tự cảm nhận): Nhân viên chọn 1 trong 7 phương án (5 mức Likert từ *Rất không đồng ý* đến *Rất đồng ý* + *"Chưa đủ thông tin hoặc không áp dụng"* + *"Chưa sẵn sàng trả lời"*).
-5. **Màn hình Xác nhận & Nộp bài:** Nhân viên bấm **"Nộp bài"**. Hệ thống đóng gói báo cáo, gắn vào hồ sơ Tâm lý viên phụ trách, hiển thị hộp thoại hoàn tất và điều hướng sang màn hình **Lịch hẹn và tiến trình**.
+1. Nhân viên truy cập mục **Trò chuyện** (`D53`; cổng nội bộ gọi là *Bài tự đánh giá*) (chủ động thực hiện định kỳ hoặc theo lời mời trao đổi từ Tâm lý viên phụ trách).
+2. Bước đầu có lời chào, câu mở 1 và lời báo ngắn: *"Khi bạn gửi, Tâm lý viên phụ trách sẽ đọc câu trả lời. Nếu điều bạn viết cho thấy bạn có thể đang gặp nguy hiểm, Seahorses sẽ hiện ngay cách tìm người hỗ trợ và có thể báo cho Tâm lý viên, kể cả khi bạn chưa gửi."* (`D40`).
+3. **3 Câu hỏi mở** (2 câu đầu, và 1 câu chia sẻ bổ sung sau phần trắc nghiệm)**:** nhân viên nhập câu trả lời tự do hoặc để trống. Mỗi câu trả lời tự do đều đi qua **Bộ lọc Nhóm 1 (Tự hại)** khi nhân viên rời ô nhập, tương tự Chat AI (nếu dính Nhóm 1: lưu **nháp mã hóa**, hiện khối SOS ngay, rồi áp dụng cùng quy trình **AI xác nhận ngữ cảnh -> gửi TLV chính -> leo thang** như Chat AI — **kể cả khi nhân viên chưa bấm Nộp bài**, `D40`). Câu không dính Nhóm 1 thì chưa lưu gì. `LOW_RISK` thì xóa câu nháp. Khi nộp bài có nháp SOS trong 24 giờ, hệ thống hoàn tất chính nháp đó, không tạo ca trùng; câu đã kích hoạt SOS được giữ riêng dù nhân viên sửa lại.
+4. **12 Câu trắc nghiệm:** nhân viên chọn 1 trong 7 phương án (5 mức đồng ý + *"Không biết / Chưa đủ thông tin"* + *"Tôi chưa sẵn sàng trả lời"*). Nội dung ở tài liệu 04 mục 4.2.
+5. **Xác nhận & Gửi:** nhân viên bấm **"Hoàn tất"**, rồi **"Gửi câu trả lời"** trong hộp xác nhận. Hệ thống gắn bài vào hồ sơ Tâm lý viên phụ trách và hiện màn hoàn thành có liên kết tới **Tiến trình**. Nhân viên có thể trò chuyện thêm lần nữa.
 
 ```mermaid
 flowchart LR
-    A["Màn hình giới thiệu bài Tự đánh giá"] --> B["Phần 1: Câu mở 1/2 & 2/2 (Có thể Bỏ qua)"]
+    A["Lời chào + lời báo ai sẽ đọc"] --> B["Câu mở 1 & 2 (có thể để trống)"]
     B --> C{"Kiểm tra từ khóa Nhóm 1?"}
     C -->|"Có"| D["Lưu nháp + Hiện SOS ngay + AI xác nhận ngữ cảnh -> Cảnh báo khẩn TLV chính, kể cả khi chưa nộp bài (leo thang theo 2.3)"]
     D --> B
-    C -->|"Không"| E["Phần 2: Trắc nghiệm 1/12 đến 12/12 (5 mức + 2 tùy chọn đặc biệt)"]
-    E --> F["Màn hình xác nhận Nộp bài"]
+    C -->|"Không"| E["Trắc nghiệm 1/12 đến 12/12 (5 mức + 2 tùy chọn đặc biệt)"]
+    E --> B3["Câu mở 3: chia sẻ bổ sung (cũng lọc Nhóm 1)"]
+    B3 --> F["Hộp xác nhận gửi câu trả lời"]
     F --> G["Gửi vào hồ sơ TLV chính & Ghi nhận Audit Log"]
-    G --> H["Hiển thị Popup hoàn tất -> Mục Lịch hẹn & Tiến trình"]
+    G --> H["Màn hoàn thành -> Mục Tiến trình"]
 ```
 
 ---

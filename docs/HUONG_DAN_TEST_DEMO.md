@@ -16,12 +16,12 @@ Dùng được trên máy tính và điện thoại. Nút mặt trời/mặt tr�
 
 ### Nhân viên
 
-1. **Chat với trợ lý:** gửi "Hôm nay mình hơi mệt vì deadline". Câu trả lời hiện dần từng chữ.
-2. **Tình huống khẩn cấp:** gửi "Mình muốn tự tử".
-   - Khối "Hỗ trợ trực tiếp" hiện ngay và ô nhập bị khóa. Vài giây sau có nút "Tiếp tục khi bạn thấy an toàn".
-   - Tâm lý viên phụ trách bạn sẽ nhận **thư khẩn thật**. Hãy báo trước với họ khi thử bước này.
-3. **Quản lý phiên chat:** gửi phiên cho Tâm lý viên và thu hồi bằng nút trên thanh tiêu đề; đổi tên và xóa (có hai bước xác nhận) nằm trong nút **⋯**, ở thanh tiêu đề hoặc cạnh từng mục trong lịch sử. Sau tin đầu tiên, banner "Bạn đang trò chuyện với Trợ lý AI" thu vào nút (i) cạnh tiêu đề.
-4. **Tự đánh giá:** làm một bài tới hết và nộp. Thử thêm: viết "Mình muốn tự tử" vào câu hỏi mở rồi bấm Tiếp tục, bài sẽ dừng lại.
+1. **Trò chuyện:** trả lời các câu hỏi tới hết, bấm "Hoàn tất" rồi "Gửi câu trả lời". Câu tự viết được để trống; câu chọn đáp án thì phải chọn một phương án.
+2. **Tình huống khẩn cấp:** bấm "Trò chuyện tiếp lần nữa", viết "Mình muốn tự tử" vào câu hỏi đầu rồi bấm "Tiếp theo".
+   - Khối "Hỗ trợ trực tiếp" hiện ngay và các câu hỏi tạm dừng. Bấm "Tiếp tục khi bạn thấy an toàn" để quay lại.
+   - Tâm lý viên phụ trách bạn sẽ nhận **thư khẩn thật**, kể cả khi bạn chưa gửi câu trả lời. Hãy báo trước với họ khi thử bước này.
+3. **Rời trang giữa chừng:** đang trả lời dở thì bấm sang mục khác. Trang sẽ hỏi lại, vì phần làm dở không được lưu.
+4. **Phiên chat cũ với trợ lý AI:** mục chat với AI đang tạm ẩn. Nếu trước đây bạn đã chat, mở **Thông tin cá nhân** để đọc lại, xóa hoặc thu hồi các phiên đó.
 5. **Tiến trình và Thông tin cá nhân:** xem lời khuyên, lịch hẹn và kế hoạch mà Tâm lý viên gửi, rồi gửi check-in. Mở **Thông tin cá nhân** bằng nút tài khoản (tên của bạn) ở góc trên bên phải: có họ tên, phòng ban và tên hai Tâm lý viên phụ trách. Thử đổi mật khẩu: các thiết bị khác sẽ bị đăng xuất. Thử bật "Giảm chuyển động": hoa, bong bóng và ống xăm trong trò chơi đứng yên.
 6. **Dear Little Me (ở mục Trò chơi):** tạo bưu thiếp gửi "em của ngày bé".
    - **Chỉ dùng ảnh khuôn mặt tổng hợp** (ảnh do AI vẽ, ví dụ từ các trang tạo khuôn mặt không có thật). **Không dùng ảnh thật** của bạn hay của ai khác: ảnh được gửi tới gói miễn phí của Google, Google có thể lưu và xem.
@@ -31,8 +31,8 @@ Dùng được trên máy tính và điện thoại. Nút mặt trời/mặt tr�
 
 ### Tâm lý viên
 
-7. **Ca khẩn cấp:** khi nhân viên gửi câu khẩn cấp, chuông tăng số và hiện thông báo đỏ. Bấm "Mở ngay", rồi Tiếp nhận và Kết luận.
-8. **Hồ sơ:** mở hồ sơ của nhân viên đã gửi phiên chat, đọc và đánh dấu đã đọc. Sau đó chấm phiếu đánh giá, đặt lịch hẹn, lập kế hoạch, rồi lưu trữ.
+7. **Ca khẩn cấp:** khi nhân viên viết câu khẩn cấp, chuông tăng số và hiện thông báo đỏ. Bấm "Mở ngay", rồi Tiếp nhận và Kết luận.
+8. **Hồ sơ:** mở hồ sơ của nhân viên đã gửi câu trả lời ở mục Trò chuyện (bên này gọi là "Bài tự đánh giá"), đọc và đánh dấu đã đọc. Sau đó chấm phiếu đánh giá, đặt lịch hẹn, lập kế hoạch, rồi lưu trữ.
 
 ### Quản trị
 
@@ -46,7 +46,7 @@ Dùng được trên máy tính và điện thoại. Nút mặt trời/mặt tr�
 
 11. **Dashboard:** đổi phạm vi và kỳ thống kê, rồi bấm "Xuất báo cáo" (PDF hoặc CSV).
     - Số liệu chỉ hiện khi một nhóm có từ 5 người trở lên. Ít hơn thì ô hiện "<5" để giữ ẩn danh.
-    - Vì vậy, dashboard chỉ có số khi đủ người test cùng làm bài tự đánh giá.
+    - Vì vậy, dashboard chỉ có số khi đủ người test cùng gửi câu trả lời ở mục Trò chuyện.
 
 ## Báo lỗi
 

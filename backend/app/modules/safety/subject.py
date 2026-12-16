@@ -49,6 +49,8 @@ class SosContent:
     messages: list[SosMessage]
     open_answers: list[SosOpenAnswer]
     ai_signal_summary: str | None
+    # Bộ câu hỏi của bài tự đánh giá; None với phiên chat.
+    question_set: int | None = None
 
 
 class SosSubject(Protocol):

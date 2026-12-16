@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BeforeValidator, Field
@@ -28,6 +28,12 @@ NOT_READY = 6
 Choice = Annotated[int, Field(ge=0, le=6)]
 
 
+# Bộ câu hỏi đang dùng (D53). Đổi câu, thứ tự hay phương án thì tăng số, không sửa bộ cũ.
+QUESTION_SET = 2
+# 2 câu mở đầu bài và câu chia sẻ bổ sung ở cuối.
+OPEN_QUESTIONS = 3
+
+
 class OpenAnswerRequest(RequestModel):
     answer: Answer
 
@@ -38,7 +44,11 @@ class OpenAnswerResult(ResponseModel):
 
 
 class SubmitAssessment(RequestModel):
-    open_answers: Annotated[list[OptionalAnswer], Field(min_length=2, max_length=2)]
+    # Bắt buộc, để tab mở từ bản cũ không nộp nhầm câu trả lời của bộ câu cũ.
+    question_set: Literal[2]
+    open_answers: Annotated[
+        list[OptionalAnswer], Field(min_length=OPEN_QUESTIONS, max_length=OPEN_QUESTIONS)
+    ]
     quiz_choices: Annotated[list[Choice], Field(min_length=12, max_length=12)]
 
 
