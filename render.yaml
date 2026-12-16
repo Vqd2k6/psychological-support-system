@@ -19,10 +19,7 @@ services:
         value: render
       - key: API_HOSTPORT
         fromService: { type: pserv, name: workwell-api, property: host }
-      # Render đưa biến môi trường vào lúc build: bật dải băng "Bản thử nghiệm".
-      - key: VITE_DEMO_NOTICE
-        value: "1"
-      # Báo AI đang chạy gói miễn phí. Đổi sang Vertex thì xóa cùng ALLOW_GEMINI_API_KEY.
+      # Render đưa biến môi trường vào lúc build: báo AI đang chạy gói miễn phí. Đổi sang Vertex thì xóa cùng ALLOW_GEMINI_API_KEY.
       - key: VITE_FREE_AI_NOTICE
         value: "1"
 

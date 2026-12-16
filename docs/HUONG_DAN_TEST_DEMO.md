@@ -2,7 +2,7 @@
 
 Cảm ơn bạn đã giúp thử Seahorses, hệ thống hỗ trợ tâm lý cho nhân viên. Bản demo chạy trên máy chủ thật: thư là thư thật, trợ lý AI là AI thật. Riêng dữ liệu thì phải là dữ liệu giả.
 
-> **Chỉ dùng thông tin giả.** Đừng kể chuyện thật của bạn hay của người khác, đừng nhập số điện thoại hay địa chỉ thật. Bản demo dùng AI gói miễn phí: Google được giữ lại nội dung chat để cải thiện sản phẩm, và người của Google có thể đọc. Mọi trang đều có dải băng màu vàng để nhắc điều này.
+> **Chỉ dùng thông tin giả.** Đừng kể chuyện thật của bạn hay của người khác, đừng nhập số điện thoại hay địa chỉ thật. Bản demo dùng AI gói miễn phí: Google được giữ lại nội dung chat để cải thiện sản phẩm, và người của Google có thể đọc.
 
 ## Bắt đầu
 
@@ -54,7 +54,7 @@ Gửi người tổ chức các thông tin sau:
 
 - **Bạn đang làm gì:** vai trò, trang, các bước đã bấm.
 - **Kết quả:** điều bạn mong đợi và điều thực tế xảy ra.
-- **Ảnh chụp màn hình:** chụp cả dải băng và thanh địa chỉ.
+- **Ảnh chụp màn hình:** chụp cả thanh địa chỉ.
 - **Thiết bị:** máy tính hay điện thoại, trình duyệt nào.
 - **Thời điểm:** giờ xảy ra lỗi, để đối chiếu nhật ký máy chủ.
 
