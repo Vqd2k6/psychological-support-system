@@ -91,7 +91,7 @@ describe('Thông tin cá nhân', () => {
     const psychologists = screen.getByRole('region', { name: 'Tâm lý viên phụ trách' })
     expect(within(psychologists).getByText('Trần Bình')).toBeInTheDocument()
     expect(within(psychologists).getByText(/chỉ thấy phiên khẩn cấp được chuyển tới mình/)).toBeInTheDocument()
-    expect(screen.getByText(/Phiên bản v1/)).toBeInTheDocument()
+    expect(screen.getByText(/Phiên bản v2/)).toBeInTheDocument()
   })
 
   it('hiện tên phòng ban khi đã được phân công', async () => {

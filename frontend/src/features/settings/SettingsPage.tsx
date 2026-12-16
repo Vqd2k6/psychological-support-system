@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Save } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import { FormError } from '@/components/FormAlert'
@@ -13,8 +14,11 @@ import { Label } from '@/components/ui/label'
 import { CONSENT_ITEMS, CONSENT_VERSION } from '@/features/auth/consent'
 import { PASSWORD_HINT, passwordProblems } from '@/features/auth/password'
 import { meQuery } from '@/features/auth/session'
+import { CHAT_ARCHIVE_PATH } from '@/features/chat/paths'
+import { sessionsQuery } from '@/features/chat/queries'
 import { api } from '@/lib/api/client'
 import { ApiError, unwrap } from '@/lib/api/errors'
+import { aiChatEnabled } from '@/lib/features'
 import { formLevelError, without } from '@/lib/forms'
 import type { components } from '@/lib/api/schema'
 
@@ -185,6 +189,22 @@ function MotionSetting() {
   )
 }
 
+/** Lối vào phiên chat AI cũ khi chat đang ẩn (D52). Người chưa từng chat thì không thấy gì. */
+function OldChats() {
+  const hidden = !aiChatEnabled()
+  const sessions = useInfiniteQuery({ ...sessionsQuery, enabled: hidden })
+  const total = sessions.data?.pages[0]?.meta.total ?? 0
+  if (!hidden || total === 0) return null
+  return (
+    <Panel title="Phiên chat với trợ lý AI trước đây">
+      <p>Bạn có {total} phiên chat cũ. Bạn vẫn đọc lại, xóa vĩnh viễn hoặc thu hồi phiên chưa được đọc.</p>
+      <Button asChild variant="outline" className="w-fit">
+        <Link to={CHAT_ARCHIVE_PATH}>Xem phiên chat cũ</Link>
+      </Button>
+    </Panel>
+  )
+}
+
 /**
  * SCR-EMP-12 Thông tin cá nhân: hồ sơ, Tâm lý viên phụ trách, liên hệ khẩn, đổi mật khẩu, giao diện
  * và điều khoản đã đồng ý. Route vẫn là /employee/settings để không gãy link cũ.
@@ -226,6 +246,7 @@ export function SettingsPage() {
       <Panel title="Giao diện">
         <MotionSetting />
       </Panel>
+      <OldChats />
       <Panel title="Điều khoản bảo mật bạn đã đồng ý">
         <p className="text-sm text-muted-foreground">Phiên bản {CONSENT_VERSION}</p>
         <ol className="grid list-decimal gap-2 pl-5">

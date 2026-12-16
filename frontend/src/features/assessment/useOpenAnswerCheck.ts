@@ -4,22 +4,22 @@ import type { SosBlock } from '@/features/support/SosPanel'
 import { api } from '@/lib/api/client'
 import { ApiError, unwrap } from '@/lib/api/errors'
 
-export type Position = 1 | 2
+export type Position = 1 | 2 | 3
 
 const BUSY_NOTICE =
-  'Hệ thống đang bận nên chưa kiểm tra được câu trả lời. Bạn cứ làm tiếp, câu trả lời sẽ được kiểm tra lại khi nộp bài.'
+  'Hệ thống đang bận nên chưa kiểm tra được câu trả lời. Bạn cứ làm tiếp, câu trả lời sẽ được kiểm tra lại khi gửi.'
 const OFFLINE_NOTICE =
-  'Chưa kiểm tra được câu trả lời lúc này. Bạn cứ làm tiếp, câu trả lời sẽ được kiểm tra lại khi nộp bài.'
+  'Chưa kiểm tra được câu trả lời lúc này. Bạn cứ làm tiếp, câu trả lời sẽ được kiểm tra lại khi gửi.'
 
 /**
  * Kiểm câu mở khi nhân viên rời ô nhập (D40): `PUT /assessments/open-answers/{position}`.
  * Không dính Nhóm 1 thì backend không lưu gì; dính thì backend giữ nháp mã hóa và chạy SOS ngay.
  *
  * Chỉ gọi khi có chữ và chữ đã đổi so với lần kiểm trước, vì mỗi lần gọi tính vào hạn mức chung với chat.
- * Lỗi (429, mất mạng) không chặn nhân viên làm tiếp: lúc nộp bài backend lọc lại cả hai câu.
+ * Lỗi (429, mất mạng) không chặn nhân viên làm tiếp: lúc gửi backend lọc lại cả ba câu.
  */
 export function useOpenAnswerCheck(onSos: (block: SosBlock | undefined) => void) {
-  const checked = useRef<Record<Position, string | null>>({ 1: null, 2: null })
+  const checked = useRef<Record<Position, string | null>>({ 1: null, 2: null, 3: null })
   const inflight = useRef(new Map<string, Promise<boolean>>())
   const [notice, setNotice] = useState<string | null>(null)
 

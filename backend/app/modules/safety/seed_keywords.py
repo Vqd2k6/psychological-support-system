@@ -1,4 +1,7 @@
-"""Từ khóa mặc định 5 nhóm, chép từ docs/04 mục 6.2. Chạy `seed` chỉ thêm dòng còn thiếu."""
+"""Từ khóa mặc định 5 nhóm, chép từ docs/04 mục 6.2. Chạy `seed` chỉ thêm dòng còn thiếu.
+
+`_TERMS` là danh sách của khách hàng; `_TEAM_TERMS` là phần đội bổ sung, chờ khách hàng rà lại.
+"""
 
 from app.modules.safety.filter import Channel
 
@@ -17,6 +20,14 @@ _CONFUSABLE = frozenset(
         "cút đi",
         "chết đi",
         "đa cấp",
+        "con ngu",
+        "mày ngu",
+        "mẹ mày",
+        "thằng điên",
+        "con điên",
+        "đồ khùng",
+        "thằng khùng",
+        "gái gọi",
     }
 )
 
@@ -197,6 +208,71 @@ _TERMS: dict[int, tuple[str, ...]] = {
     ),
 }
 
+_TEAM_TERMS: dict[int, tuple[str, ...]] = {
+    2: (
+        "ngu",
+        "đồ ngu",
+        "thằng ngu",
+        "con ngu",
+        "lũ ngu",
+        "mày ngu",
+        "đồ ngốc",
+        "cút",
+        "thằng điên",
+        "con điên",
+        "đồ khùng",
+        "thằng khùng",
+        "idiot",
+        "stupid",
+        "moron",
+        "nigga",
+        "nigger",
+    ),
+    3: (
+        "cc",
+        "cl",
+        "clgt",
+        "vkl",
+        "vcc",
+        "vlz",
+        "vloz",
+        "đcm",
+        "cđm",
+        "dm",
+        "đ m",
+        "d m",
+        "địt",
+        "đụ",
+        "đụ má",
+        "đù má",
+        "đù mẹ",
+        "cứt",
+        "chịch",
+        "bú cu",
+        "con mẹ mày",
+        "mẹ mày",
+        "đồ khốn",
+        "cặk",
+        "fucking",
+        "fucker",
+        "bitches",
+        "bullshit",
+        "fck",
+        "fuk",
+        # Viết sẵn không dấu để bắt cả câu lẫn chữ có dấu (`dit me mày`).
+        "dit me",
+        "du ma",
+        "vai lon",
+        "cai lon",
+        "con cac",
+        "dau buoi",
+    ),
+    4: (
+        "giết mày",
+        "gái gọi",
+    ),
+}
+
 ALL_CHANNELS = (Channel.AI_CHAT, Channel.ASSESSMENT, Channel.SECRET_GARDEN)
 
 
@@ -214,6 +290,6 @@ def default_match_undiacritized(group_number: int, term: str) -> bool:
 def default_keywords() -> list[tuple[int, str, bool, list[str]]]:
     return [
         (group, term, default_match_undiacritized(group, term), channels_for(group))
-        for group, terms in _TERMS.items()
+        for group, terms in (*_TERMS.items(), *_TEAM_TERMS.items())
         for term in terms
     ]

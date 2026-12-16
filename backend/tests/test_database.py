@@ -76,12 +76,26 @@ async def test_migration_down_and_up_again(database: Database) -> None:
     await database.run("CREATE DATABASE migration_test OWNER ww_migrator")
     other = Database(database.address.replace("/workwell", "/migration_test"))
     await other.run("ALTER SCHEMA public OWNER TO ww_migrator")
-    for target in ("head", "0005", "0004", "0003", "0002", "0001", "head", "base", "head"):
-        down = target in {"base", "0001", "0002", "0003", "0004", "0005"}
+    for target in ("head", "0007", "0005", "0004", "0003", "0002", "0001", "head", "base", "head"):
+        down = target in {"base", "0001", "0002", "0003", "0004", "0005", "0007"}
         other.alembic("downgrade" if down else "upgrade", target)
         left = "SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace"
         functions = "SELECT count(*) FROM pg_proc WHERE pronamespace = 'public'::regnamespace"
         if target == "base":
             # Chỉ còn bảng phiên bản của Alembic và khóa chính của nó.
             assert (await other.value(left), await other.value(functions)) == (2, 0)
-    assert await other.value("SELECT version_num FROM alembic_version") == "0006"
+    assert await other.value("SELECT version_num FROM alembic_version") == "0008"
+
+
+async def test_old_assessments_keep_the_old_questions(database: Database) -> None:
+    """0008: bài có từ trước thuộc bộ câu 1, nháp đang mở không được nộp tiếp thành bài bộ 2."""
+    await database.run("CREATE DATABASE question_set_test OWNER ww_migrator")
+    other = Database(database.address.replace("/workwell", "/question_set_test"))
+    await other.run("ALTER SCHEMA public OWNER TO ww_migrator")
+    other.alembic("upgrade", "0007")
+    await other.run(
+        "INSERT INTO assessment_submissions (status, open_answers_encrypted) VALUES ('DRAFT', 'x')"
+    )
+    other.alembic("upgrade", "head")
+    [row] = await other.run("SELECT status, question_set FROM assessment_submissions")
+    assert (row["status"], row["question_set"]) == ("EXPIRED", 1)

@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { errorMessage } from '@/lib/api/errors'
 import { addDays, formatDate, formatDateTime, vnToday } from '@/lib/format'
 
+import { chatPath } from './paths'
 import { SENT_VISIBILITIES, sessionsQuery, VISIBILITY_LABEL, type ChatSession } from './queries'
 import { SessionMenu } from './SessionActions'
 
@@ -34,7 +35,7 @@ function Item({ session, group, activeId }: { session: ChatSession; group: Group
   return (
     <li className="group flex items-center rounded-md hover:bg-accent has-[[aria-current=page]]:bg-accent">
       <NavLink
-        to={`/employee/chat/${session.id}`}
+        to={chatPath(session.id)}
         title={`${session.title} · ${formatDateTime(session.updatedAt)}`}
         className={({ isActive }) =>
           cn(

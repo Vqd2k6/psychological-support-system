@@ -18,6 +18,7 @@ class SharedSubmission:
 
 @dataclass(frozen=True, slots=True)
 class SharedAssessment:
+    question_set: int
     open_answers: list[SosOpenAnswer]
     quiz_choices: list[int] | None
     not_ready_count: int | None

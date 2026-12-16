@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: WorkWell Psychological Support System API
-  version: 1.10.0
+  version: 1.11.0
   description: |
     Hợp đồng REST & SSE API cho hệ thống WorkWell (Single-Tenant · Nginx Same-Origin + Vite/React SPA + FastAPI).
     Quy ước thiết kế (8 nguyên tắc, `D38`) xem docs/10 mục 3. Tóm tắt:
@@ -512,8 +512,9 @@ components:
       allOf:
         - { $ref: "#/components/schemas/SubmissionSummary" }
         - type: object
-          required: [messages, aiSignalSummary, openAnswers, quizChoices, notReadyCount]
+          required: [messages, aiSignalSummary, questionSet, openAnswers, quizChoices, notReadyCount]
           properties:
+            questionSet: { $ref: "#/components/schemas/QuestionSet" }
             messages:
               type: array
               description: "Toàn bộ phiên chat theo thứ tự thời gian; rỗng với bài tự đánh giá"
@@ -892,19 +893,24 @@ components:
         content: { type: string }
         triggeredSos: { type: boolean, description: "Để giao diện đánh dấu đoạn khớp từ khóa Nhóm 1" }
         createdAt: { type: string, format: date-time }
+    QuestionSet:
+      type: [integer, "null"]
+      enum: [1, 2, null]
+      description: "Bộ câu hỏi nhân viên đã trả lời (D53): 1 là bộ cũ (2 câu mở), 2 là bộ \"Trò chuyện\" (3 câu mở). Giao diện dùng số này để hiện đúng câu hỏi và nhãn phương án; null với phiên chat"
     SosOpenAnswer:
       type: object
       required: [position, answer, triggeredSos]
       properties:
-        position: { type: integer, enum: [1, 2] }
+        position: { type: integer, enum: [1, 2, 3], description: "Câu 3 (chia sẻ bổ sung) chỉ có ở bộ câu hỏi 2" }
         answer: { type: string }
         triggeredSos: { type: boolean }
     SosEscalationDetail:
       allOf:
         - { $ref: "#/components/schemas/SosEscalationSummary" }
         - type: object
-          required: [contact, caseId, messages, openAnswers, aiSignalSummary]
+          required: [contact, caseId, messages, questionSet, openAnswers, aiSignalSummary]
           properties:
+            questionSet: { $ref: "#/components/schemas/QuestionSet" }
             contact:
               type: object
               required: [email, phoneNumber, personalEmail]
@@ -1652,7 +1658,8 @@ components:
         unreadCount: { type: integer, minimum: 0 }
     RelaxActivity:
       type: string
-      enum: [BREATH, SENSES, WRITING]
+      enum: [WATER, BREATH, MOVE, SENSES, WRITING]
+      description: "Hoạt động thư giãn hiện hành: WATER, BREATH, MOVE. SENSES và WRITING đang tạm ẩn trên giao diện nhưng giữ lại cho chứng chỉ cũ."
     RelaxCertificateRequest:
       type: object
       required: [activityType]
@@ -2525,7 +2532,7 @@ paths:
         - name: position
           in: path
           required: true
-          schema: { type: integer, enum: [1, 2] }
+          schema: { type: integer, enum: [1, 2, 3] }
       requestBody:
         required: true
         content:
@@ -2549,8 +2556,9 @@ paths:
       security:
         - SessionCookie: []
           CsrfHeader: []
-      summary: Nộp bài Tự đánh giá cấu trúc (2 câu mở + 12 câu trắc nghiệm)
+      summary: Gửi bài "Trò chuyện" (tự đánh giá cấu trúc, 3 câu mở + 12 câu trắc nghiệm)
       description: |
+        `questionSet` là bộ câu hỏi nhân viên đã thấy (D53). Chỉ nhận bộ hiện hành; trang mở từ bản cũ nhận 422 và cần tải lại, để câu trả lời không bị đọc nhầm câu hỏi.
         Có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó, không tạo ca trùng. Câu đã kích hoạt SOS được giữ riêng dù nhân viên sửa lại.
         Câu mở dính Nhóm 1 lúc nộp cũng chạy SOS 2 bước.
       requestBody:
@@ -2559,13 +2567,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [openAnswers, quizChoices]
+              required: [questionSet, openAnswers, quizChoices]
               additionalProperties: false
               properties:
+                questionSet: { type: integer, enum: [2] }
                 openAnswers:
                   type: array
-                  minItems: 2
-                  maxItems: 2
+                  description: "2 câu mở đầu và câu chia sẻ bổ sung ở cuối; null hoặc chuỗi trống là không trả lời"
+                  minItems: 3
+                  maxItems: 3
                   items: { type: [string, "null"], maxLength: 2000 }
                 quizChoices:
                   type: array

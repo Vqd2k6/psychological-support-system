@@ -11,18 +11,11 @@ import { meQuery } from '@/features/auth/session'
 
 const AREAS: { to: string; title: string; text: string; art: SeaIconName; tone: string }[] = [
   {
-    to: '/employee/chat',
+    to: '/employee/assessment',
     title: 'Trò chuyện',
-    text: 'Kể với trợ lý AI điều bạn đang nghĩ.',
+    text: 'Vài câu hỏi nhẹ nhàng để nhìn lại công việc gần đây.',
     art: 'letter',
     tone: 'bg-secondary text-secondary-foreground',
-  },
-  {
-    to: '/employee/assessment',
-    title: 'Tự đánh giá',
-    text: 'Vài câu hỏi để nhìn lại tuần làm việc.',
-    art: 'scroll',
-    tone: 'bg-sunny text-sunny-foreground',
   },
   {
     to: '/employee/relax',
@@ -40,7 +33,7 @@ const AREAS: { to: string; title: string; text: string; art: SeaIconName; tone: 
   },
 ]
 
-/** SCR-EMP-01: lời chào trên cảnh biển và bốn khu vực chính. Tâm lý viên phụ trách nằm ở Thông tin cá nhân. */
+/** SCR-EMP-01: lời chào trên cảnh biển và ba khu vực chính. Tâm lý viên phụ trách nằm ở Thông tin cá nhân. */
 export function EmployeeHome() {
   const { data: me } = useQuery(meQuery)
   if (!me) return null
@@ -48,7 +41,7 @@ export function EmployeeHome() {
   return (
     <div className="@container grid gap-6">
       {/* Ảnh 3:2, cá ngựa chiếm từ 13% tới 73% chiều cao. Từ 1024 px khung cao theo màn hình (trừ header,
-          khoảng đệm và hàng 4 thẻ) để cả trang vừa một màn hình; không cao quá 2/3 chiều rộng để ảnh không bị
+          khoảng đệm và hàng 3 thẻ) để cả trang vừa một màn hình; không cao quá 2/3 chiều rộng để ảnh không bị
           cắt hai bên. Thẻ chào nằm trên tờ giấy trống bên trái ảnh (tới khoảng 70% chiều ngang). */}
       <Scene
         image={{ sm: welcomeSm, lg: welcomeLg }}
@@ -60,12 +53,12 @@ export function EmployeeHome() {
             Dành vài phút nhìn lại ngày làm việc, hoặc chỉ cần một khoảng nghỉ nhỏ cho mình.
           </p>
           <Button asChild className="w-fit">
-            <Link to="/employee/chat">Bắt đầu trò chuyện</Link>
+            <Link to="/employee/assessment">Bắt đầu trò chuyện</Link>
           </Button>
         </div>
       </Scene>
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-4 sm:grid-cols-3">
         {AREAS.map((area) => (
           <li key={area.to}>
             <Link

@@ -64,6 +64,37 @@ export type Fortune = {
   luckyNumber: number
 }
 
+export const SEAL_TITLES: Record<Fortune['seal'], string> = {
+  'ĐẠI CÁT': 'Đại Cát',
+  'TRUNG CÁT': 'Trung Cát',
+  CÁT: 'Cát',
+}
+
+export type WorryMeta = {
+  icon: string
+  label: string
+  woodTag: string | null
+  paper: '#F8E6B9' | '#F7D9CB'
+}
+
+const DEFAULT_WORRY_META: WorryMeta = {
+  icon: '✨',
+  label: 'Lộc Thầy Mèo',
+  woodTag: null,
+  paper: '#F8E6B9',
+}
+
+const WORRY_META: Record<Worry, WorryMeta> = {
+  DEADLINE: { icon: '⏰', label: 'Deadline', woodTag: 'DEADLINE', paper: '#F8E6B9' },
+  CRUSH: { icon: '💛', label: 'Crush chưa rep', woodTag: 'TÌNH DUYÊN', paper: '#F7D9CB' },
+  WALLET: { icon: '💰', label: 'Ví tiền', woodTag: 'VÍ TIỀN', paper: '#F8E6B9' },
+  FOOD: { icon: '🎲', label: 'Ăn gì / Vui chơi', woodTag: 'VUI CHƠI', paper: '#F7D9CB' },
+}
+
+export function worryMetaFor(worry: Worry | null | undefined): WorryMeta {
+  return worry ? WORRY_META[worry] : DEFAULT_WORRY_META
+}
+
 /** Nỗi lo quyết định nhóm câu; còn lại theo dấu mộc. */
 export function quoteGroup(worry: Worry | null, luck: number): number {
   if (worry === 'CRUSH') return 3

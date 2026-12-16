@@ -137,17 +137,33 @@ describe('Đọc bài gửi', () => {
     const { user } = renderRoute(`${CASE_URL}/submissions/${SUB}`)
 
     expect(await screen.findByText('Mình làm thêm giờ nhiều hơn.')).toBeInTheDocument()
-    expect(screen.getByText('Nhân viên bỏ qua câu này.')).toBeInTheDocument()
+    // Bộ 2 có 3 câu mở, câu cuối là phần chia sẻ bổ sung.
+    expect(screen.getAllByText('Nhân viên bỏ qua câu này.')).toHaveLength(2)
+    expect(screen.getByText(/^Chia sẻ bổ sung\. Ngoài những điều vừa chia sẻ/)).toBeInTheDocument()
     const quiz = screen.getByRole('region', { name: '12 câu trắc nghiệm' })
     const items = within(quiz).getAllByRole('listitem')
     expect(items).toHaveLength(12)
-    expect(items[0]).toHaveTextContent('Rất không đồng ý')
-    expect(items[6]).toHaveTextContent('Chưa sẵn sàng trả lời')
-    expect(within(quiz).getByText(/câu nhân viên chọn “Chưa sẵn sàng trả lời”/)).toBeInTheDocument()
+    expect(items[0]).toHaveTextContent('Hoàn toàn không đồng ý')
+    expect(items[6]).toHaveTextContent('Tôi chưa sẵn sàng trả lời')
+    expect(within(quiz).getByText(/câu nhân viên chọn “Tôi chưa sẵn sàng trả lời”/)).toBeInTheDocument()
     expect(calls.some((call) => call.method === 'POST')).toBe(false)
 
     await user.click(screen.getByRole('button', { name: 'Đánh dấu đã đọc' }))
     await waitFor(() => expect(calls.some((call) => call.url.endsWith('/read'))).toBe(true))
+  })
+
+  it('bài nộp theo bộ câu cũ vẫn hiện đúng câu hỏi và nhãn phương án cũ', async () => {
+    mockApi({
+      'GET /me': psychologist,
+      [`GET ${CASE_URL}/submissions/${SUB}`]: () => json(200, { data: submission({ questionSet: 1 }) }),
+    })
+    renderRoute(`${CASE_URL}/submissions/${SUB}`)
+
+    expect(await screen.findByText(/^Câu mở 1\. Nếu nhìn lại vài tuần gần đây/)).toBeInTheDocument()
+    expect(screen.queryByText(/Chia sẻ bổ sung/)).not.toBeInTheDocument()
+    const items = within(screen.getByRole('region', { name: '12 câu trắc nghiệm' })).getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Tôi vẫn thấy hứng thú')
+    expect(items[0]).toHaveTextContent('Rất không đồng ý')
   })
 })
 

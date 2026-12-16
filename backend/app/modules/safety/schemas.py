@@ -91,7 +91,7 @@ class SosChatMessage(ResponseModel):
 
 
 class SosOpenAnswerOut(ResponseModel):
-    position: Literal[1, 2]
+    position: Literal[1, 2, 3]
     answer: str
     triggered_sos: bool
 
@@ -100,6 +100,7 @@ class SosDetail(SosSummary):
     contact: SosContact
     case_id: UUID | None
     messages: list[SosChatMessage]
+    question_set: int | None
     open_answers: list[SosOpenAnswerOut]
     ai_signal_summary: str | None
 

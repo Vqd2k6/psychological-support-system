@@ -24,18 +24,34 @@ async def test_one_certificate_per_activity_per_vietnam_day(world: World) -> Non
     # 23:30 UTC ngày 1 là 06:30 ngày 2 theo giờ Việt Nam.
     world.clock.freeze(datetime(2026, 3, 1, 23, 30, tzinfo=UTC))
 
-    first = await client.create(URL, json={"activityType": "BREATH"})
-    again = await client.create(URL, json={"activityType": "BREATH"})
-    other = await client.create(URL, json={"activityType": "SENSES"})
+    first = await client.create(URL, json={"activityType": "WATER"})
+    again = await client.create(URL, json={"activityType": "WATER"})
+    breath = await client.create(URL, json={"activityType": "BREATH"})
+    move = await client.create(URL, json={"activityType": "MOVE"})
+    # Chứng chỉ cũ vẫn được hỗ trợ tương thích ngược trên API.
+    legacy = await client.create(URL, json={"activityType": "SENSES"})
 
-    assert (first.status_code, again.status_code, other.status_code) == (201, 200, 201)
+    assert (
+        first.status_code,
+        again.status_code,
+        breath.status_code,
+        move.status_code,
+        legacy.status_code,
+    ) == (201, 200, 201, 201, 201)
     assert first.json()["data"]["completedDate"] == "2026-03-02"
     assert again.json()["data"] == first.json()["data"]
     listed = (await client.get(URL)).json()
-    assert listed["meta"]["total"] == 2
-    assert [item["activityType"] for item in listed["data"]] == ["SENSES", "BREATH"]
+    assert listed["meta"]["total"] == 4
+    assert [item["activityType"] for item in listed["data"]] == [
+        "SENSES",
+        "MOVE",
+        "BREATH",
+        "WATER",
+    ]
     assert await _events(world, "RELAX_DONE") == [
+        '{"activityType": "WATER"}',
         '{"activityType": "BREATH"}',
+        '{"activityType": "MOVE"}',
         '{"activityType": "SENSES"}',
     ]
 

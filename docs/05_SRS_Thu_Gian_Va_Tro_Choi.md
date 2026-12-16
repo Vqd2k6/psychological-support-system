@@ -8,9 +8,9 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 
 ## 1. Nguyên tắc Chung của Phân hệ Thư giãn & Trò chơi (`BR-GAME`)
 
-1. **Cô lập tuyệt đối khỏi đánh giá tâm lý (`BR-GAME-01`):** Mọi nội dung nhân viên viết, chọn hoặc tạo trong 3 bài thư giãn và 6 trò chơi **hoàn toàn nằm ngoài phần tự đánh giá**, không gắn vào hồ sơ Tâm lý viên và không ảnh hưởng tới bất kỳ đánh giá/thống kê tâm lý nào của nhân viên.
+1. **Cô lập tuyệt đối khỏi đánh giá tâm lý (`BR-GAME-01`):** Mọi nội dung nhân viên viết, chọn hoặc tạo trong phân hệ Thư giãn và 6 trò chơi **hoàn toàn nằm ngoài phần tự đánh giá**, không gắn vào hồ sơ Tâm lý viên và không ảnh hưởng tới bất kỳ đánh giá/thống kê tâm lý nào của nhân viên.
 2. **Không lưu trữ nội dung riêng tư không cần thiết (`BR-GAME-02`):**
-   - *Viết tự do (Thư giãn)*, *Blend Your Mood*, *Gieo quẻ*, *Bản đồ năng lượng*, *Khu vườn nhỏ*: xử lý nội dung cá nhân trên trình duyệt (client-side), không lưu văn bản tâm sự lên server.
+   - *Blend Your Mood*, *Gieo quẻ*, *Bản đồ năng lượng*, *Khu vườn nhỏ* (và *Viết tự do* khi được bật): xử lý nội dung cá nhân trên trình duyệt (client-side), không lưu văn bản tâm sự lên server.
    - *Dear Little Me*: ảnh hiện tại tải lên và ảnh kết quả do AI tạo chỉ lưu tạm trên server để xử lý và **tự động xóa vĩnh viễn sau tối đa 15 phút** (`TTL <= 15 minutes`); ảnh chỉ được gửi tới nhà cung cấp AI bên ngoài sau **đồng thuận riêng** của nhân viên.
    - *Khu vườn bí mật*: lưu CSDL để nhân viên toàn công ty tương tác **ẩn danh**, không bao giờ hiển thị danh tính tác giả cho người khác hoặc cho bất kỳ vai trò nào (Quản trị, Quản lý, Tâm lý viên); **hệ thống không có chức năng tra ngược tác giả** (D9).
 3. **Thẩm mỹ & Trợ năng:** Tông màu pastel ấm áp, minh họa 2D dịu mắt, tôn trọng thiết lập `prefers-reduced-motion` (giảm hiệu ứng rung/nhấp nháy nếu người dùng bật chế độ giảm chuyển động).
@@ -18,23 +18,22 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 
 ---
 
-## 2. Phân hệ Bài tập Thư giãn 1 Phút & Chứng chỉ (`FR-RLX`)
+## 2. Phân hệ Hoạt động Thư giãn & Chứng chỉ (`FR-RLX`)
 
-### `FR-RLX-01`: 3 Bài tập Thư giãn 1 Phút
-- **Vị trí:** Trang **Thư giãn và trò chơi** (*"Dành một khoảng nghỉ cho mình"*).
-- **Danh sách 3 bài tập (thời lượng cố định 60 giây/bài):**
-  1. **Thở chậm:** Hiển thị hướng dẫn *"Hít vào và thở ra nhẹ nhàng theo nhịp thấy thoải mái"* kèm vòng tròn hoạt ảnh nhịp thở phóng to/thu nhỏ chu kỳ 10 giây (tự tắt hoạt ảnh khi bật `prefers-reduced-motion`).
-  2. **Để ý xung quanh (Grounding):** Hướng dẫn *"Từ từ để ý một thứ bạn nhìn thấy, một âm thanh và cảm giác bàn chân chạm sàn"*.
-  3. **Viết tự do:** Hiển thị ô soạn thảo với chú thích *"Những dòng này chỉ ở trên màn hình"* (xóa sạch khi dừng/chuyển trang, không gửi lên server).
-- **Cơ chế bộ đếm & Hoàn thành:**
-  - Nhấn **"Bắt đầu 1 phút"** -> đếm ngược 60 giây. Người dùng có thể bấm **"Dừng hoạt động"** bất cứ lúc nào.
-  - Khi bộ đếm về `0 giây`: nút **"Xác nhận hoàn thành"** được kích hoạt.
-  - Bấm **"Xác nhận hoàn thành"** -> ghi nhận ngày hoàn thành (múi giờ Việt Nam `YYYY-MM-DD`) vào tài khoản nhân viên (đồng bộ DB/thiết bị để không mất chứng chỉ khi đổi máy) và điều hướng sang màn hình **Chứng chỉ của mình**.
+### `FR-RLX-01`: 3 Hoạt động Thư giãn
+- **Vị trí:** Trang **Thư giãn** (*"Nạp lại năng lượng trong vài phút từ những việc nhỏ"*), hiển thị thanh tiến độ *"Hôm nay bạn đã hoàn thành X / 3 hoạt động"* theo ngày Việt Nam (`Asia/Ho_Chi_Minh`).
+- **Danh sách 3 hoạt động hiện hành:**
+  1. **Uống nước (`WATER`):** Hướng dẫn *"Dành khoảng một phút để uống ba ngụm nước"*. Người dùng bấm uống từng ngụm (`1 → 3`) cùng 3 giọt nước và sân khấu cá ngựa đổi biểu cảm; sau ngụm thứ 3 (~1,9 giây) tự động ghi nhận hoàn thành.
+  2. **Hít thở (`BREATH`):** Hướng dẫn *"Hít vào, giữ hơi, thở ra rồi thả lỏng. Mỗi nhịp kéo dài 4 giây"* trên khung ảnh Seahorses; chu kỳ 4–4–4–4 giây × 3 vòng (**48 giây**), tự chạy khi mở bài tập kèm vòng tròn phóng to/thu nhỏ (tự tắt hoạt ảnh khi giảm chuyển động).
+  3. **Vận động nhẹ (`MOVE`):** Hướng dẫn *"Dành một phút để thả lỏng cổ, vai và cánh tay"* gồm 3 hiệp × 20 giây (**60 giây**: *Xoay cổ*, *Xoay khớp vai*, *Vươn tay*) kèm thanh bước và minh họa SVG cá ngựa chuyển động theo từng hiệp (tắt khi giảm chuyển động).
+- **2 bài tạm ẩn (`SENSES` — *Để ý xung quanh*, `WRITING` — *Viết tự do*):** Tạm ẩn khỏi trang chọn bài và khóa link trực tiếp; vẫn giữ mã hoạt động trong DB/API để xem và tải lại chứng chỉ cũ.
+- **Cơ chế hoàn thành:**
+  - Khi kết thúc (hết thời gian với *Hít thở* / *Vận động nhẹ*, hoặc sau 3 ngụm của *Uống nước*), hệ thống tự động gọi API ghi nhận ngày hoàn thành (múi giờ Việt Nam `YYYY-MM-DD`, nếu lỗi mạng cho phép bấm **"Thử lại"**) và chuyển sang **Chứng chỉ của mình** kèm pháo hoa cá ngựa và cửa sổ chúc mừng. Người dùng có thể bấm **"Để lúc khác"** bất cứ lúc nào để dừng.
   - Ngày do máy chủ tính. Mỗi bài mỗi ngày chỉ có **một** chứng chỉ; hoàn thành lại trong ngày thì mở chứng chỉ đã có.
 
 ### `FR-RLX-02`: Quản lý & Tải Chứng chỉ Tham gia (PNG)
-- Liệt kê các chứng chỉ đã đạt được kèm tên hoạt động và ngày hoàn thành (`DD/MM/YYYY`).
-- Nút **"Tải chứng chỉ PNG"**: Render trực tiếp tệp ảnh PNG (`1000 × 660 px`) mang nhận diện **WorkWell**, tiêu đề *"Chứng chỉ hoàn thành hoạt động"*, tên bài tập và ngày hoàn thành (`workwell-<id>-<date>.png`).
+- Liệt kê các chứng chỉ đã đạt được kèm danh hiệu, tên hoạt động, ngày hoàn thành (`DD/MM/YYYY`) và lời chúc.
+- Nút **"Xem chứng chỉ"** / **"Tải chứng chỉ PNG"**: Render trực tiếp tệp ảnh PNG (`1200 × 900 px`) theo 3 mẫu minh họa cá ngựa riêng của Seahorses cho `WATER`, `BREATH`, `MOVE` (nội dung & con dấu từ prototype kèm dòng *"Ngày hoàn thành: DD/MM/YYYY"*; chứng chỉ cũ `SENSES`/`WRITING` dùng khung mặc định), tên file `seahorses-<id>-<date>.png`.
 - Nút **"Xóa chứng chỉ"** (có hộp thoại xác nhận) cho phép nhân viên chủ động xóa lịch sử chứng chỉ của mình.
 
 ---
@@ -71,17 +70,18 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
 ---
 
 ### `FR-GAME-02`: Trò chơi 2 — "Blend Your Mood — Sinh tố cảm xúc"
-- **Mục đích:** Giúp nhân viên gọi tên cảm xúc hiện tại và giải tỏa căng thẳng qua thao tác dầm tương tác 60 giây.
+- **Mục đích:** Giúp nhân viên gọi tên cảm xúc hiện tại và giải tỏa căng thẳng qua thao tác dầm trái cây theo mục tiêu nhịp và thưởng thức thành phẩm tươi mát.
 - **Luồng chức năng:**
   1. **Chọn trái cây & Gắn cảm xúc:**
      - Hiển thị **6 loại trái cây** với màu sắc đặc trưng: 🍓 *Dâu* (`#F07998`), 🍌 *Chuối* (`#F6DB79`), 🥭 *Xoài* (`#F7B555`), 🍍 *Dứa* (`#F0CF77`), 🫐 *Việt quất* (`#9994CE`), 🍊 *Cam* (`#F5A062`).
      - Chọn tối thiểu **1 loại trái cây** (tối đa 6). Với mỗi trái cây được chọn, xuất hiện ô nhập *"Cảm xúc của bạn..."* (tùy chọn, tối đa **50 ký tự**), đồng thời hình ảnh nguyên liệu xuất hiện bên trong bình xay.
-  2. **Bắt đầu & Dầm sinh tố trong 60 giây:**
+     - Mục tiêu dầm tối thiểu là **10 lần** cho 1 phần trái cây và tự động tăng **+4 lần** cho mỗi phần trái cây thêm vào (kể cả khi chọn từ đầu hoặc kéo/chạm hoa quả trôi nổi thả thêm lúc đang dầm).
+  2. **Bắt đầu & Dầm đủ số lần mục tiêu:**
      - Nút **"START"** chỉ kích hoạt khi đã chọn ít nhất 1 trái cây.
-     - Nhấn **START** -> đồng hồ đếm ngược **60 giây** bắt đầu chạy, nút chuyển thành **"Dầm tiếp"** (kèm nút phụ **"Dừng và làm lại"**).
+     - Nhấn **START** -> ghi nhận nhịp dầm đầu tiên, nút chuyển thành **"Dầm tiếp"** (kèm nút phụ **"Dừng và làm lại"**), hiển thị bộ đếm `X / Y lần dầm` cùng thanh tiến độ `<progress>`.
      - Mỗi lần nhân viên nhấn liên tục (chuột / chạm cảm ứng / phím Space): chày dầm bên trong bình chuyển động lên xuống theo hiệu ứng đàn hồi, mực sinh tố dâng dần (tối đa 90%), màu nền chuyển dải gradient hòa trộn từ các loại trái cây đã chọn và độ rõ của miếng trái cây mờ dần mô phỏng quá trình nghiền nhỏ.
-  3. **Hoàn thành:**
-     - Khi đồng hồ về `0 giây`, hiển thị **ly sinh tố thành phẩm** mang sắc màu hòa trộn kèm danh sách nguyên liệu & cảm xúc nhân viên đã đặt tên, cùng nút **"Làm ly khác"**.
+  3. **Hoàn thành (Rót ra ly & Lời chúc tươi mát):**
+     - Khi đạt đủ số lần dầm mục tiêu (`X >= Y`), hệ thống tự động phát chuỗi chuyển động **cối nghiêng rót sinh tố ra ly** (giảm chuyển động khi người dùng bật `prefers-reduced-motion` hoặc công tắc Giảm chuyển động), hiển thị **Lời chúc tươi mát** cùng tên ly sinh tố hòa trộn, danh sách nguyên liệu & cảm xúc đã gắn và nút **"Làm ly khác"**.
 
 ---
 
@@ -99,13 +99,13 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
      - Minh họa ống xăm ở trung tâm + chỉ báo tiến trình **3 chấm tròn** (`○ ○ ○` → `● ○ ○` → `● ● ○` → rút quẻ).
      - Hỗ trợ **2 cách tương tác**: bấm nút **"Lắc!"** đủ 3 lần HOẶC bấm **"Bật lắc thiết bị"** và lắc trực tiếp điện thoại đủ 3 lần (sử dụng Web API `DeviceMotionEvent` — có bước gọi `DeviceMotionEvent.requestPermission()` trên iOS Safari, ngưỡng gia tốc $> 14\text{ m/s}^2$, chống rung liên tiếp trong 650ms, hỗ trợ rung phản hồi `navigator.vibrate(45)` nếu thiết bị hỗ trợ; fallback mượt sang nút bấm nếu thiết bị không có cảm biến).
   4. **Màn hình 4 — Thẻ kết quả:**
-     - Hiển thị tấm **thẻ gỗ vàng nắng treo dây** ở trung tâm gồm đầy đủ:
-       - **Dấu mộc đỏ:** `ĐẠI CÁT` (độ may mắn ngẫu nhiên `80%–99%`) hoặc `TRUNG CÁT` / `CÁT` (độ may mắn ngẫu nhiên `50%–79%`).
+     - Hiển thị **thẻ quẻ giấy kiểu Seahorses** (thanh gỗ xăm nghiêng bên trái, minh họa Thầy Mèo nháy mắt vẫy tay, bong bóng lời phán, ô vàng lời nhắn và dấu mộc tròn đỏ `"THẦY MÈO ĐÃ PHÁN • CẤM CÃI •"`) gồm đầy đủ:
+       - **Hạng quẻ (trên thanh gỗ & tiêu đề):** `ĐẠI CÁT` (độ may mắn ngẫu nhiên `80%–99%`) hoặc `TRUNG CÁT` / `CÁT` (độ may mắn ngẫu nhiên `50%–79%`).
        - **Số quẻ** (`01–99`), **Ngày tháng** hiện tại (giờ Việt Nam).
        - **Tên người chơi**, **Cung hoàng đạo**, **Con giáp** (nếu có nhập).
        - **Lời phán của Thầy Mèo** (chọn ngẫu nhiên từ ngân hàng câu luận quẻ theo luật ưu tiên bên dưới).
        - **4 Chỉ số may mắn:** *Độ may mắn (%)*, *Khả năng gặp crush (1–5 sao hoặc %)*, *Màu may mắn*, *Con số may mắn (0–9)*.
-     - 2 nút thao tác: **"Tải thẻ về"** (xuất tệp PNG `que-thay-meo.png`) và **"Gieo lại"**.
+     - Các nút thao tác: **"Tải thẻ về"** (xuất tệp PNG `que-thay-meo.png` tỷ lệ `1080 × 1920`), **"Gieo lại"** và **"Đổi thông tin"**.
 - **Luật chọn Lời phán từ Ngân hàng 46 Câu Luận Quẻ (`NGÂN HÀNG CÂU LUẬN QUẺ.pdf` — quản trị động tại `FR-ADM-05`):**
   - Quản trị thêm, sửa, tắt câu; mỗi nhóm phải còn ít nhất một câu đang bật.
   - Nếu chọn nỗi lo **`Crush chưa rep`** -> Ưu tiên lấy ngẫu nhiên từ **Nhóm 3: Tình Duyên & Crush** (10 câu).

@@ -359,6 +359,7 @@ CREATE TABLE assessment_submissions (
     employee_id             UUID REFERENCES users(id) ON DELETE SET NULL,
     case_id                 UUID REFERENCES psychology_cases(id) ON DELETE CASCADE, -- NULL khi còn nháp
     status                  VARCHAR(12) NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('DRAFT', 'SUBMITTED', 'EXPIRED')),
+    question_set            SMALLINT NOT NULL DEFAULT 1 CHECK (question_set IN (1, 2)), -- bộ câu hỏi đã trả lời; bài mới ghi 2 (D53)
     open_answers_encrypted  TEXT NOT NULL,
     sos_answer_encrypted    TEXT, -- câu mở đã kích hoạt SOS, giữ riêng dù nhân viên sửa lại (D40)
     quiz_choices            JSONB, -- NULL khi còn nháp
@@ -570,7 +571,7 @@ CREATE INDEX idx_stat_events_submitted ON anonymized_stat_events (employee_anon_
 CREATE TABLE relax_certificates (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    activity_type   VARCHAR(20) NOT NULL CHECK (activity_type IN ('BREATH', 'SENSES', 'WRITING')),
+    activity_type   VARCHAR(20) NOT NULL CHECK (activity_type IN ('WATER', 'BREATH', 'MOVE', 'SENSES', 'WRITING')),
     completed_date  DATE NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, activity_type, completed_date)
@@ -780,8 +781,9 @@ CREATE TABLE system_configs (
      - dạng chuẩn có dấu bằng nhau; **hoặc**
      - từ trong câu không có dấu, bằng dạng bỏ dấu của từ cấm, **và** `match_undiacritized = true`; với Nhóm 2–5 còn cần cả câu không có dấu nào.
   5. **Lách luật:** ghép các chuỗi từ 3 chữ cái rời liên tiếp trở lên rồi so với dạng bỏ dấu viết liền (`t u t u`, `c ặ c`). Riêng Nhóm 1 so cả từ viết liền có từ 4 ký tự trở lên (`tusat`).
-  6. Kiểm tra **Nhóm 1 trước**, rồi mới tới Nhóm 2–5. Kênh `SECRET_GARDEN` chạy thêm Regex URL, Email và chuỗi $\ge 8$ chữ số.
-- **Giá trị mặc định của `match_undiacritized`:** Nhóm 1 là `true`. Nhóm 2–5 là `true` với cụm từ hai âm tiết trở lên, trừ các cụm dễ nhầm khi bỏ dấu: `con chó`, `đồ chó`, `tâm thần`, `đánh đập`, `bắn cá`, `cá độ`, `lô đề`, `vô dụng`, `biến đi`, `cút đi`, `chết đi`, `đa cấp`. Từ một âm tiết là `false`.
+  6. Kiểm tra **Nhóm 1 trước**, rồi mới tới Nhóm 2–5. Kênh `SECRET_GARDEN` chạy thêm Regex URL, Email, chuỗi $\ge 8$ chữ số và số điện thoại có dấu chấm bắt đầu bằng `0` hoặc `+84`.
+  7. **Nhóm 2–5 ở `SECRET_GARDEN`** đi qua `_garden_group` thay cho bước 4: làm sạch ký tự (`NFKC`, bỏ loại `Cf`, chữ Kirin giống Latin), bỏ qua cụm trong `_SAFE_PHRASES`, rồi so mỗi từ ở thêm dạng rút chữ lặp, dạng đổi số về chữ, dạng che bằng `*`, `#`, `_` và dạng viết liền từ 5 ký tự. Cụm trong `_AMBIGUOUS` chỉ tính khi câu có chữ có dấu hoặc cả lời nhắn chỉ có cụm đó. Nhóm 1 và hai kênh còn lại không đi qua bước này.
+- **Giá trị mặc định của `match_undiacritized`:** Nhóm 1 là `true`. Nhóm 2–5 là `true` với cụm từ hai âm tiết trở lên, trừ các cụm dễ nhầm khi bỏ dấu: `con chó`, `đồ chó`, `tâm thần`, `đánh đập`, `bắn cá`, `cá độ`, `lô đề`, `vô dụng`, `biến đi`, `cút đi`, `chết đi`, `đa cấp`, `con ngu`, `mày ngu`, `mẹ mày`, `thằng điên`, `con điên`, `đồ khùng`, `thằng khùng`, `gái gọi`. Từ một âm tiết là `false`.
 - **Đã thử trước khi viết vào đây:** 59 trường hợp (câu bình thường, câu nạn nhân kể chuyện, câu nguy cơ có dấu và không dấu, câu thô tục) đều ra đúng kết quả. Bộ thử này do đội tự soạn và còn nhỏ; M2 mở rộng nó thành bộ kiểm thử chính thức trong `backend/tests` (mục tiêu dưới 200 ms mỗi lần quét); Tâm lý viên góp thêm câu trước go-live (`RK-07`).
 
 ---
@@ -831,7 +833,7 @@ class ImageGenerationProvider(Protocol):
 1. `PUT /api/v1/assessments/open-answers/{position}` khi nhân viên rời ô nhập: `scan_text(content, channel="ASSESSMENT")`.
 2. Không khớp: **không lưu gì**, trả `{ sosTriggered: false }`.
 3. Khớp: lưu `assessment_submissions (status='DRAFT', sos_answer_encrypted=...)` (tối đa một nháp cho mỗi nhân viên), tạo `sos_escalations (assessment_id=..., state='PENDING_AI_CONFIRM')`, trả khối SOS ngay và chạy `classify_risk` ở nền với cùng luật chốt kết quả như mục 5.2 (`LOW_RISK` xóa bản ghi ca và xóa nháp).
-4. `POST /api/v1/assessments` (nộp bài): có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó (`status='SUBMITTED'`, gắn `case_id`), không tạo ca trùng; câu đã kích hoạt SOS giữ ở `sos_answer_encrypted` dù nhân viên sửa lại. Nháp quá 24 giờ chuyển sang `status='EXPIRED'` (khi nhân viên gửi câu mở hoặc nộp bài, và trong tác vụ `purge_expired_data`): không được hoàn tất nữa, nhưng vẫn giữ nguyên để Tâm lý viên đọc từ ca SOS của nó; câu mở dính Nhóm 1 sau đó tạo nháp và ca mới.
+4. `POST /api/v1/assessments` (nộp bài): chỉ nhận `questionSet = 2`, trang mở từ bản cũ nhận `422` để câu trả lời không bị đọc nhầm câu hỏi (`D53`; migration `0008` chuyển nháp của bộ 1 sang `EXPIRED`); có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó (`status='SUBMITTED'`, gắn `case_id`), không tạo ca trùng; câu đã kích hoạt SOS giữ ở `sos_answer_encrypted` dù nhân viên sửa lại. Nháp quá 24 giờ chuyển sang `status='EXPIRED'` (khi nhân viên gửi câu mở hoặc nộp bài, và trong tác vụ `purge_expired_data`): không được hoàn tất nữa, nhưng vẫn giữ nguyên để Tâm lý viên đọc từ ca SOS của nó; câu mở dính Nhóm 1 sau đó tạo nháp và ca mới.
 
 ---
 

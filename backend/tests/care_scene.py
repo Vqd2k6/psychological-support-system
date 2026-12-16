@@ -44,7 +44,11 @@ class CareScene:
         return await self.case_id(), str(session_id)
 
     async def submit_assessment(self, answers: list[str | None] | None = None) -> str:
-        body = {"openAnswers": answers or ["Việc nhiều quá.", None], "quizChoices": QUIZ}
+        body = {
+            "questionSet": 2,
+            "openAnswers": answers or ["Việc nhiều quá.", None, None],
+            "quizChoices": QUIZ,
+        }
         response = await self.worker.create("/assessments", json=body)
         assert response.status_code == 201, response.text
         await self.world.container.assessment.idle()

@@ -15,7 +15,7 @@ import { api } from '@/lib/api/client'
 import { errorMessage, unwrap } from '@/lib/api/errors'
 import { formatDate } from '@/lib/format'
 
-import { activityTitle, type Certificate } from './activities'
+import { activityMeta, activityTitle, type Certificate } from './activities'
 import { downloadCertificate } from './certificate'
 import { CertificateViewer } from './CertificateViewer'
 import { CERTIFICATE_PAGE_SIZE, certificateKeys, certificatesQuery } from './queries'
@@ -77,26 +77,32 @@ export function CertificatesPage() {
       {data && data.data.length > 0 ? (
         <>
           <ul className="grid gap-2">
-            {data.data.map((certificate) => (
-              <li key={certificate.id} className="paper flex flex-wrap items-center justify-between gap-3 p-4">
-                <span className="grid">
-                  <span className="font-semibold">{activityTitle(certificate.activityType)}</span>
-                  <span className="text-sm text-muted-foreground">
-                    Hoàn thành ngày {formatDate(certificate.completedDate)}
+            {data.data.map((certificate) => {
+              const meta = activityMeta(certificate.activityType)
+              const title = activityTitle(certificate.activityType)
+              return (
+                <li key={certificate.id} className="paper flex flex-wrap items-center justify-between gap-3 p-4">
+                  <span className="grid gap-0.5">
+                    <span className="font-display text-lg font-bold text-heading">{meta?.badge ?? title}</span>
+                    {meta ? <span className="text-sm font-medium">{title}</span> : null}
+                    <span className="text-sm text-muted-foreground">
+                      Hoàn thành ngày {formatDate(certificate.completedDate)}
+                    </span>
+                    {meta?.wish ? <span className="text-sm text-muted-foreground">{meta.wish}</span> : null}
                   </span>
-                </span>
-                <span className="flex flex-wrap gap-2">
-                  <Button onClick={() => setViewing(certificate)}>
-                    <Eye aria-hidden />
-                    Xem chứng chỉ
-                  </Button>
-                  <Button variant="outline" onClick={() => download(certificate)}>
-                    <Download aria-hidden />
-                    Tải chứng chỉ PNG
-                  </Button>
-                </span>
-              </li>
-            ))}
+                  <span className="flex flex-wrap gap-2">
+                    <Button onClick={() => setViewing(certificate)}>
+                      <Eye aria-hidden />
+                      Xem chứng chỉ
+                    </Button>
+                    <Button variant="outline" onClick={() => download(certificate)}>
+                      <Download aria-hidden />
+                      Tải chứng chỉ PNG
+                    </Button>
+                  </span>
+                </li>
+              )
+            })}
           </ul>
           <Pagination
             label="Trang danh sách chứng chỉ"

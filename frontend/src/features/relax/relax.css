@@ -1,0 +1,565 @@
+/* Kiểu dáng và hoạt ảnh của 3 bài Thư giãn (Uống nước, Hít thở, Vận động nhẹ) theo prototype Seahorses. */
+
+.relax-progress {
+  --progress-bar-radius: 9999px;
+  appearance: none;
+  display: block;
+  inline-size: min(100%, 20rem);
+  block-size: 0.75rem;
+  border: 0 solid;
+  border-radius: var(--progress-bar-radius);
+  overflow: clip;
+  background: var(--muted);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.relax-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.relax-progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.35s ease-out;
+}
+
+.relax-progress::-moz-progress-bar {
+  background: var(--primary);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.35s ease-out;
+}
+
+.breath-studio {
+  isolation: isolate;
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(6px, 1.2cqw, 14px);
+  width: min(100%, 58rem);
+  width: min(100%, max(45rem, calc((100dvh - var(--portal-chrome) - 4.5rem) * 1.5)), 58rem);
+  aspect-ratio: 3 / 2;
+  min-height: 500px;
+  margin-inline: auto;
+  padding: clamp(20px, 3.8%, 36px) clamp(18px, 12%, 140px);
+  background-color: #f1efda;
+  text-align: center;
+}
+
+.breath-studio-head,
+.breath-circle,
+.breath-studio-actions {
+  translate: clamp(-11px, -1.2cqw, -8px) 0;
+}
+
+.breath-studio-head {
+  align-self: start;
+}
+
+.breath-studio-actions {
+  align-self: end;
+}
+
+.breath-circle {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: clamp(168px, 24cqw, 224px);
+  aspect-ratio: 1;
+  align-self: center;
+  text-align: center;
+}
+
+.breath-circle::before {
+  content: '';
+  position: absolute;
+  inset: 2%;
+  z-index: -1;
+  border: 2px solid #9bbba380;
+  border-radius: 50%;
+  background: #faf0d355;
+}
+
+.breath-status-pill {
+  background: #fff2d7;
+  color: #023b55;
+  border: 1.5px solid #23505266;
+  border-radius: 9px 13px 10px 11px;
+  padding: 4px 12px;
+}
+
+/* Chế độ tối: giữ chữ dễ đọc trên lớp phủ tối --scene-veil của ảnh cảnh. */
+[data-theme='dark'] .breath-studio-head,
+[data-theme='dark'] .breath-circle-inner {
+  background: rgb(20 48 58 / 0.88);
+  border-radius: var(--cut);
+  padding: 0.5rem 0.9rem;
+}
+
+[data-theme='dark'] .breath-circle-inner {
+  border-radius: 999px;
+  padding: 0.75rem 1rem;
+}
+
+[data-theme='dark'] .breath-status-pill {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border-color: var(--border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .breath-studio-head,
+  :root:not([data-theme='light']) .breath-circle-inner {
+    background: rgb(20 48 58 / 0.88);
+    border-radius: var(--cut);
+    padding: 0.5rem 0.9rem;
+  }
+
+  :root:not([data-theme='light']) .breath-circle-inner {
+    border-radius: 999px;
+    padding: 0.75rem 1rem;
+  }
+
+  :root:not([data-theme='light']) .breath-status-pill {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    border-color: var(--border);
+  }
+}
+
+@media (max-width: 760px) {
+  .relax-progress {
+    --progress-bar-radius: 9999px;
+    appearance: none;
+    display: block;
+    inline-size: min(100%, 20rem);
+    block-size: 0.75rem;
+    border: 0 solid;
+    border-radius: var(--progress-bar-radius);
+    overflow: clip;
+    background: var(--muted);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
+  }
+
+  .relax-progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  .relax-progress::-webkit-progress-value {
+    background: var(--primary);
+    border-radius: var(--progress-bar-radius);
+    transition: inline-size 0.35s ease-out;
+  }
+
+  .relax-progress::-moz-progress-bar {
+    background: var(--primary);
+    border-radius: var(--progress-bar-radius);
+    transition: inline-size 0.35s ease-out;
+  }
+
+  .breath-studio {
+    min-height: 500px;
+    padding: clamp(18px, 4vw, 24px) clamp(16px, 6vw, 28px);
+  }
+}
+
+/* ---- 3 thẻ Thư giãn dạng diorama giấy cắt ---- */
+.relax-card[data-activity='WATER'] {
+  --relax-card-bg: var(--secondary);
+  --relax-stage-top: #edf8f4;
+  --relax-stage-bg: #c6e6df;
+}
+
+.relax-card[data-activity='BREATH'] {
+  --relax-card-bg: var(--sky);
+  --relax-stage-top: #ebf6fa;
+  --relax-stage-bg: #c4e1ea;
+}
+
+.relax-card[data-activity='MOVE'] {
+  --relax-card-bg: var(--sunny);
+  --relax-stage-top: #fff9e5;
+  --relax-stage-bg: #fce6b0;
+}
+
+.relax-card-stage {
+  background: linear-gradient(175deg, var(--relax-stage-top), var(--relax-stage-bg));
+  background: linear-gradient(175deg in oklab, var(--relax-stage-top), var(--relax-stage-bg));
+}
+
+.relax-card-wave {
+  fill: var(--relax-card-bg);
+}
+
+.relax-paper-layer {
+  filter: drop-shadow(1px 2.5px 1.5px rgb(2 59 85 / 0.18));
+}
+
+.relax-art-bubble,
+.relax-art-drop-lead,
+.relax-art-breath-ring,
+.relax-art-seahorse-breath,
+.relax-art-stretch,
+.relax-art-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+[data-theme='dark'] .relax-card[data-activity='WATER'] {
+  --relax-stage-top: #143339;
+  --relax-stage-bg: #1b4248;
+}
+
+[data-theme='dark'] .relax-card[data-activity='BREATH'] {
+  --relax-stage-top: #102a36;
+  --relax-stage-bg: #163746;
+}
+
+[data-theme='dark'] .relax-card[data-activity='MOVE'] {
+  --relax-stage-top: #2f2511;
+  --relax-stage-bg: #3e3116;
+}
+
+[data-theme='dark'] .relax-stage-art {
+  filter: brightness(0.88) saturate(0.92);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .relax-card[data-activity='WATER'] {
+    --relax-stage-top: #143339;
+    --relax-stage-bg: #1b4248;
+  }
+
+  :root:not([data-theme='light']) .relax-card[data-activity='BREATH'] {
+    --relax-stage-top: #102a36;
+    --relax-stage-bg: #163746;
+  }
+
+  :root:not([data-theme='light']) .relax-card[data-activity='MOVE'] {
+    --relax-stage-top: #2f2511;
+    --relax-stage-bg: #3e3116;
+  }
+
+  :root:not([data-theme='light']) .relax-stage-art {
+    filter: brightness(0.88) saturate(0.92);
+  }
+}
+
+@media (forced-colors: active) {
+  .relax-card-wave {
+    fill: Canvas;
+  }
+}
+
+/* ---- Uống nước ---- */
+.water-drop {
+  width: 33px;
+  height: 41px;
+  fill: #e8eee7;
+  stroke: #779a9e;
+  stroke-width: 1.7;
+}
+
+.water-drop.is-filled {
+  fill: #59c6e7;
+  stroke: #126e99;
+  filter: drop-shadow(0 3px 0 #badbe0);
+}
+
+.water-drop .drop-shine {
+  opacity: 0;
+  fill: none;
+  stroke: #fff8e9;
+  stroke-linecap: round;
+}
+
+.water-drop.is-filled .drop-shine {
+  opacity: 1;
+}
+
+.water-stage {
+  display: block;
+  width: min(100%, 306px);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #d8edf1;
+  box-shadow:
+    0 0 0 4px #fbecd1,
+    0 0 0 8px #a4cbd0,
+    0 12px 0 5px #dcc79e;
+}
+
+.water-stage .water-paper {
+  filter: drop-shadow(2px 4px 2px #023b5540);
+}
+
+.water-horse,
+.water-tail,
+.water-bubble {
+  transform-box: fill-box;
+}
+
+.water-tail {
+  transform-origin: 28% 10%;
+}
+
+.water-stage[data-sips='0'] .water-horse {
+  transform-origin: center;
+  transform: rotate(-8deg) translateY(5px);
+}
+
+/* ---- Vận động nhẹ ---- */
+.movement-stage {
+  display: block;
+  width: min(100%, 280px);
+  height: auto;
+  margin: 0 auto;
+}
+
+.movement-stage .move-paper {
+  filter: drop-shadow(1px 3px 2px #1f5e7b40);
+}
+
+.movement-stage :is(.move-head, .move-arm, .move-spark) {
+  transform-box: fill-box;
+}
+
+.movement-stage .move-head {
+  transform-origin: 70% 88%;
+}
+
+.movement-stage .move-arm {
+  transform-origin: 50% 15%;
+}
+
+.movement-stage .move-reach,
+.movement-stage .move-spark {
+  display: none;
+}
+
+.movement-stage[data-phase='2'] .move-rest {
+  display: none;
+}
+
+.movement-stage[data-phase='2'] :is(.move-reach, .move-spark) {
+  display: inline;
+}
+
+/* ---- Keyframes chỉ chạy khi không bật Giảm chuyển động ---- */
+@keyframes box-breathing {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  25%,
+  50% {
+    transform: scale(1.22);
+  }
+  75% {
+    transform: scale(1);
+  }
+}
+
+@keyframes water-rise {
+  from {
+    opacity: 0.3;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-15px);
+  }
+}
+
+@keyframes water-wag {
+  25% {
+    transform: rotate(-13deg);
+  }
+  75% {
+    transform: rotate(13deg);
+  }
+}
+
+@keyframes water-swim {
+  30% {
+    transform: translate(29px, -22px) rotate(12deg);
+  }
+  70% {
+    transform: translate(-28px, -10px) rotate(-13deg);
+  }
+}
+
+@keyframes water-glint {
+  50% {
+    filter: drop-shadow(0 0 6px #1f9fd7);
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes move-neck {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes move-shoulder {
+  25% {
+    transform: translate(3px, -4px) rotate(8deg);
+  }
+  50% {
+    transform: translate(0, -7px);
+  }
+  75% {
+    transform: translate(-3px, -4px) rotate(-8deg);
+  }
+}
+
+@keyframes move-stretch {
+  50% {
+    transform: translateY(-5px) scaleY(1.07);
+  }
+}
+
+@keyframes move-shine {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes relax-card-bubble {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}
+
+@keyframes relax-card-breath {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.92;
+  }
+}
+
+@keyframes relax-card-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes relax-card-sparkle {
+  0%,
+  100% {
+    transform: scale(0.84) rotate(0deg);
+    opacity: 0.58;
+  }
+  50% {
+    transform: scale(1.1) rotate(8deg);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduce']) .relax-art-bubble {
+    animation: relax-card-bubble 4.2s ease-in-out infinite;
+  }
+
+  :root:not([data-motion='reduce']) .relax-art-bubble-delay {
+    animation-delay: -1.6s;
+  }
+
+  :root:not([data-motion='reduce']) .relax-art-bubble-slow {
+    animation-duration: 5.4s;
+    animation-delay: -2.4s;
+  }
+
+  :root:not([data-motion='reduce']) .relax-card:hover .relax-art-drop-lead,
+  :root:not([data-motion='reduce']) .relax-card:focus-visible .relax-art-drop-lead {
+    animation: relax-card-float 1.8s ease-in-out infinite;
+  }
+
+  :root:not([data-motion='reduce']) .relax-art-breath-ring {
+    animation: relax-card-breath 6s ease-in-out infinite;
+  }
+
+  :root:not([data-motion='reduce']) .relax-art-seahorse-breath {
+    animation: relax-card-float 6s ease-in-out infinite;
+  }
+
+  :root:not([data-motion='reduce']) .relax-art-stretch {
+    animation: relax-card-float 4.4s ease-in-out infinite;
+  }
+
+  :root:not([data-motion='reduce']) .relax-art-sparkle {
+    animation: relax-card-sparkle 3.2s ease-in-out infinite;
+  }
+
+  :root:not([data-motion='reduce']) .relax-art-sparkle-delay {
+    animation-delay: -1.4s;
+  }
+
+  :root:not([data-motion='reduce']) .breath-circle.is-running::before {
+    animation: box-breathing var(--breath-cycle, 16s) linear var(--breath-repeats, 3) both;
+  }
+
+  :root:not([data-motion='reduce']) .water-bubble {
+    animation: water-rise 1.3s steps(9, end) both;
+  }
+
+  :root:not([data-motion='reduce']) .water-bubble:nth-child(even) {
+    animation-delay: 0.18s;
+  }
+
+  :root:not([data-motion='reduce']) .water-stage[data-sips='2'] .water-tail {
+    animation: water-wag 0.55s steps(6, end) 3;
+  }
+
+  :root:not([data-motion='reduce']) .water-stage[data-sips='3'] .water-horse {
+    animation: water-swim 1.7s steps(16, end) both;
+    transform-origin: center;
+  }
+
+  :root:not([data-motion='reduce']) .water-drops[data-sips='3'] .water-drop {
+    animation: water-glint 0.55s steps(5, end) 3;
+  }
+
+  :root:not([data-motion='reduce']) .movement-stage[data-phase='0'] .move-head {
+    animation: move-neck 3.6s ease-in-out infinite alternate;
+  }
+
+  :root:not([data-motion='reduce']) .movement-stage[data-phase='1'] .move-arm {
+    animation: move-shoulder 2.8s ease-in-out infinite;
+  }
+
+  :root:not([data-motion='reduce']) .movement-stage[data-phase='2'] .move-reach {
+    animation: move-stretch 3s ease-in-out infinite;
+  }
+
+  :root:not([data-motion='reduce']) .movement-stage[data-phase='2'] .move-spark {
+    animation: move-shine 1.5s ease-in-out infinite alternate;
+  }
+}

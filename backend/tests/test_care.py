@@ -155,7 +155,7 @@ async def test_full_case_flow_then_archive(scene: CareScene) -> None:
 
 
 async def test_assessment_content_and_search(scene: CareScene) -> None:
-    submission_id = await scene.submit_assessment(["Việc nhiều quá.", None])
+    submission_id = await scene.submit_assessment(["Việc nhiều quá.", None, "Mình muốn nói thêm."])
     case_id = await scene.case_id()
     url = f"/psychologist/cases/{case_id}/submissions/{submission_id}"
     content = (await scene.doctor.get(url)).json()["data"]
@@ -163,8 +163,13 @@ async def test_assessment_content_and_search(scene: CareScene) -> None:
     assert content["quizChoices"] == QUIZ
     assert content["notReadyCount"] == 2
     assert content["openAnswers"] == [
-        {"position": 1, "answer": "Việc nhiều quá.", "triggeredSos": False}
+        {"position": 1, "answer": "Việc nhiều quá.", "triggeredSos": False},
+        {"position": 3, "answer": "Mình muốn nói thêm.", "triggeredSos": False},
     ]
+    assert content["questionSet"] == 2
+    # Bài nộp trước khi đổi bộ câu hỏi (migration 0008) vẫn được đọc theo bộ cũ.
+    await scene.world.database.run("UPDATE assessment_submissions SET question_set = 1")
+    assert (await scene.doctor.get(url)).json()["data"]["questionSet"] == 1
     for query, expected in (("bình", 1), (scene.employee.email[:12], 1), ("khong-ai", 0)):
         found = await scene.doctor.get("/psychologist/cases", params={"q": query})
         assert found.json()["meta"]["total"] == expected, query

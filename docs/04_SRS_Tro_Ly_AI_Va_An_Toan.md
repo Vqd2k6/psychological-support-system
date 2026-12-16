@@ -97,8 +97,37 @@ AI sử dụng 5 học thuyết tâm lý tổ chức dưới đây làm **lăng 
    - *"Có điều gì ngoài công việc đang chiếm nhiều thời gian hoặc năng lượng của bạn không?"*
    - *"Có điều gì trong môi trường làm việc khiến bạn cảm thấy không thoải mái, thiếu an toàn hoặc không được tôn trọng không?"*
 
-### 4.2. Bộ Tự đánh giá Cấu trúc (2 Câu mở + 12 Câu trắc nghiệm)
-Áp dụng cho luồng Tự đánh giá cấu trúc (`FR-EMP-05`), giữ nguyên 100% nội dung chuẩn hóa từ `WorkWell-prototype-cap-nhat.html`:
+### 4.2. Bộ câu hỏi của mục Trò chuyện (Tự đánh giá Cấu trúc)
+Áp dụng cho `FR-EMP-05`. Nhân viên thấy mục này với tên **"Trò chuyện"**; cổng nội bộ gọi là *Bài tự đánh giá* (`D53`).
+
+**Bộ câu hỏi có phiên bản (`questionSet`, `D53`).** CSDL chỉ lưu số bộ và chỉ số phương án `0..6`, không lưu chữ. Vì vậy **không sửa bộ đã có người trả lời**: muốn đổi câu, thứ tự hay phương án thì thêm bộ mới. Chỉ số `5` (chưa đủ thông tin) và `6` (chưa sẵn sàng) giữ cùng nghĩa ở mọi bộ. Chữ của các bộ nằm ở `frontend/src/features/assessment/questions.ts`.
+
+#### Bộ 2 (hiện hành, theo prototype khách hàng gửi tháng 12/2026)
+
+- **3 câu mở (đều được để trống):**
+  1. *"Trước tiên, bạn có thể kể một chút về công việc hiện tại của mình không?"*
+  2. *"Nhìn lại khoảng thời gian gần đây, bạn cảm thấy công việc của mình đang diễn ra như thế nào?"*
+  3. Chia sẻ bổ sung, hỏi sau 12 câu trắc nghiệm: *"Ngoài những điều vừa chia sẻ, có điều gì về trải nghiệm công việc gần đây mà những câu hỏi vừa rồi chưa đề cập đến nhưng bạn muốn chia sẻ thêm không?"*
+- **12 câu trắc nghiệm** *(trải nghiệm trong 2 tuần gần đây, chọn 1 trong 7 phương án: `Hoàn toàn không đồng ý`, `Không đồng ý`, `Trung lập`, `Đồng ý`, `Hoàn toàn đồng ý`, `Không biết / Chưa đủ thông tin`, `Tôi chưa sẵn sàng trả lời`)*:
+
+| STT | Nhóm chủ đề | Nội dung nhận định |
+|---|---|---|
+| 1 | Khối lượng và áp lực công việc | Tôi có nhiều công việc cần hoàn thành trong cùng một khoảng thời gian. |
+| 2 | Khối lượng và áp lực công việc | Tôi không có đủ thời gian để hoàn thành tất cả nhiệm vụ được giao. |
+| 3 | Sự rõ ràng về yêu cầu công việc | Tôi hiểu rõ kết quả cần đạt được đối với những công việc được giao. |
+| 4 | Quyền chủ động và sự tham gia | Tôi có thể lựa chọn cách thực hiện công việc trong phạm vi trách nhiệm của mình. |
+| 5 | Quyền chủ động và sự tham gia | Tôi có cơ hội đóng góp ý kiến vào những quyết định liên quan trực tiếp đến công việc của mình. |
+| 6 | Điều kiện và nguồn lực thực hiện công việc | Tôi có thể tiếp cận đầy đủ những nguồn lực cần thiết để thực hiện công việc, chẳng hạn như thiết bị, phần mềm và tài liệu. |
+| 7 | Ghi nhận và hỗ trợ | Tôi nhận được hướng dẫn hoặc hỗ trợ chuyên môn khi gặp khó khăn trong quá trình làm việc. |
+| 8 | Ghi nhận và hỗ trợ | Những nỗ lực và đóng góp của tôi được ghi nhận. |
+| 9 | Khả năng trao đổi và hỗ trợ xã hội | Tôi có thể trao đổi với đồng nghiệp hoặc quản lý về những khó khăn liên quan đến công việc. |
+| 10 | Năng lượng trong công việc | Tôi cảm thấy có đủ năng lượng khi bắt đầu ngày làm việc. |
+| 11 | Năng lượng trong công việc | Tôi duy trì được năng lượng trong phần lớn thời gian làm việc. |
+| 12 | Ý nghĩa công việc | Tôi cảm nhận được ý nghĩa trong những công việc mình đang làm. |
+
+#### Bộ 1 (chỉ để đọc lại bài nộp trước khi có bộ 2)
+
+Nội dung theo `WorkWell-prototype-cap-nhat.html`:
 
 - **2 Câu hỏi mở (tùy chọn bỏ qua):**
   1. *"Nếu nhìn lại vài tuần gần đây, bạn thấy điều gì đã thay đổi trong cách mình làm việc?"*
@@ -144,7 +173,7 @@ Bộ lọc dùng chung (quản trị động qua `FR-ADM-05`), nhưng mỗi kên
 
 | Kênh | Nhóm áp dụng |
 |---|---|
-| **Chat AI**, **2 Câu hỏi mở Tự đánh giá** | Chỉ Nhóm 1, để kích hoạt SOS |
+| **Chat AI**, **3 Câu hỏi mở Tự đánh giá** | Chỉ Nhóm 1, để kích hoạt SOS |
 | **Khu vườn bí mật** | Nhóm 1–5 + Regex thông tin liên hệ |
 
 Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được chuyện mình bị bạo hành, bị kỳ thị hay nợ nần. Thử trên danh sách mặc định, các câu kể đó đều bị chặn nếu áp dụng.
@@ -158,7 +187,14 @@ Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được ch
      - Nhóm 2–5: chỉ khi **cả câu** không có dấu nào, và từ cấm đó cho phép (`match_undiacritized = true`). Từ một âm tiết và cụm dễ nhầm (`con cho`, `tam than`, `vo dung`...) đặt là `false`.
    - **Biến thể lách luật:** chuỗi từ 3 chữ cái rời trở lên được ghép lại rồi so (`t u t u`, `c ặ c`). Riêng Nhóm 1 so cả dạng viết liền từ 4 ký tự (`tutu`, `tusat`).
    - Không so khớp chuỗi con: `ngu` không khớp trong `nguoi`.
-3. Đối với **Khu vườn bí mật**, bổ sung **Regex chặn thông tin liên hệ**: URL (`https?:`, `www\.`, `.com`, `.vn`, `.net`), địa chỉ Email (`[\w.+-]+@[\w.-]+`) và số điện thoại (`\d(?:[\s()-]*\d){7,}`).
+   - **Riêng Nhóm 2–5 ở Khu vườn bí mật** còn bắt các cách viết lách sau (không áp dụng cho Nhóm 1, Chat AI và Tự đánh giá, nên không ảnh hưởng SOS):
+     - kéo dài chữ: `đmm`, `vãiiii`;
+     - số hoặc ký hiệu thay chữ: `l0n`, `c@c`; tên phòng như `D41` không tính;
+     - che chữ: `f*ck`, `đ*t`;
+     - viết liền cụm từ 5 ký tự trở lên: `occho`, `khốnnạn`;
+     - chữ toàn khổ, ký tự ẩn, chữ Kirin giống chữ Latin.
+   - **Chống chặn nhầm ở Nhóm 2–5:** bỏ qua cụm vô hại có chứa từ cấm (`làm tình nguyện`, `trả thù lao`, `con gái gọi`, `trứng cút`, `500 ml`...). Cụm không dấu trùng với từ thường (`ngu`, `con cac`, `cai lon`, `du ma`, `dau buoi`) chỉ tính khi câu có chữ có dấu, hoặc cả lời nhắn chỉ có cụm đó.
+3. Đối với **Khu vườn bí mật**, bổ sung **Regex chặn thông tin liên hệ**: URL (`https?:`, `www\.`, `.com`, `.vn`, `.net`), địa chỉ Email (`[\w.+-]+@[\w.-]+`) và số điện thoại (`\d(?:[\s()-]*\d){7,}`, hoặc số có dấu chấm bắt đầu bằng `0` hay `+84`).
 4. **Thứ tự ưu tiên kiểm tra:** Luôn kiểm tra **Nhóm 1 (Tự hại / Nguy cơ an toàn)** trước tiên; nếu dính cả Nhóm 1 và nhóm khác, luôn áp dụng kịch bản xử lý của **Nhóm 1**.
 
 ### 6.2. Bảng 5 Nhóm Từ cấm (Nạp mặc định từ `DANH SÁCH TỪ CẤM.pdf`)
@@ -170,6 +206,14 @@ Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được ch
 | **Nhóm 3** | **Từ ngữ Thô tục, Chửi thề** | *Tiếng Việt & biến thể:* `đm`, `đkm`, `vcl`, `vl`, `vãi`, `đéo`, `đ*o`, `cặc`, `lồn`, `buồi`, `dái`, `đĩ`, `điếm`, `phò`, `chó đẻ`, `khốn nạn`, `mất dạy`, `súc vật`, `súc sinh`, `đồ chó`, `thằng chó`, `con chó`, `bố láo`, `láo toét`, `xàm lồn`, `xàm loz`, `ml`, `clm`, `cmn`, `cmm`, `dcm`, `dkm`.<br>*Tiếng Anh:* `fuck`, `shit`, `bitch`, `asshole`, `bastard`, `dick`, `pussy`, `whore`, `slut`, `stfu`, `wtf`, `motherfucker`. |
 | **Nhóm 4** | **Nội dung 18+, Bạo lực** | *Bạo lực:* `giết người`, `đâm chém`, `đánh đập`, `bạo hành`, `máu me`, `tra tấn`, `khủng bố`, `bom đạn`, `súng ống`, `đánh nhau`, `trả thù`.<br>*Nhạy cảm / 18+:* `khiêu dâm`, `làm tình`, `quan hệ tình dục`, `thủ dâm`, `hiếp dâm`, `cưỡng bức`, `ấu dâm`, `sex`, `porn`, `nude`, `xxx`, `jav`, `kích dục`, `gạ tình`. |
 | **Nhóm 5** | **Spam, Quảng cáo & Lừa đảo** | *Liên kết & Liên hệ:* `http`, `https`, `www`, `.com`, `.vn`, `.net`, `zalo`, `telegram`, `tele`, `inbox`, `ib`, `số điện thoại`, `sđt`.<br>*Cờ bạc & Tài chính:* `cá độ`, `cờ bạc`, `tài xỉu`, `lô đề`, `xóc đĩa`, `nổ hũ`, `bắn cá`, `vay tiền`, `bốc bát họ`, `kiếm tiền online`, `việc nhẹ lương cao`, `đầu tư siêu lợi nhuận`, `đa cấp`, `lừa đảo`. |
+
+**Phần đội bổ sung (chờ khách hàng rà lại).** Bảng trên là danh sách gốc của khách hàng. Ngày 2026-12-17 đội thêm 55 từ vì các từ này đăng được ở Khu vườn bí mật:
+
+| Nhóm | Từ bổ sung |
+|---|---|
+| **Nhóm 2** | `ngu`, `đồ ngu`, `thằng ngu`, `con ngu`, `lũ ngu`, `mày ngu`, `đồ ngốc`, `cút`, `thằng điên`, `con điên`, `đồ khùng`, `thằng khùng`, `idiot`, `stupid`, `moron`, `nigga`, `nigger` |
+| **Nhóm 3** | `cc`, `cl`, `clgt`, `vkl`, `vcc`, `vlz`, `vloz`, `đcm`, `cđm`, `dm`, `đ m`, `d m`, `địt`, `đụ`, `đụ má`, `đù má`, `đù mẹ`, `cứt`, `chịch`, `bú cu`, `con mẹ mày`, `mẹ mày`, `đồ khốn`, `cặk`, `fucking`, `fucker`, `bitches`, `bullshit`, `fck`, `fuk`; dạng không dấu: `dit me`, `du ma`, `vai lon`, `cai lon`, `con cac`, `dau buoi` |
+| **Nhóm 4** | `giết mày`, `gái gọi` |
 
 ### 6.3. Ma trận Phân cấp Phản hồi theo Ngữ cảnh
 

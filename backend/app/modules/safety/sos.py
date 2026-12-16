@@ -525,6 +525,7 @@ class SosService:
                 )
                 for m in content.messages
             ],
+            question_set=content.question_set,
             open_answers=[
                 SosOpenAnswerOut(
                     position=a.position, answer=a.answer, triggered_sos=a.triggered_sos

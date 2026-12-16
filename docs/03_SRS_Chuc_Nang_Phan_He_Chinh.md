@@ -32,8 +32,8 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 - **Nội dung bắt buộc trong Khối "Bảo mật và sử dụng thông tin":**
   1. Mã mời gắn duy nhất với email cá nhân và chỉ sử dụng 1 lần.
-  2. Phiên chat AI lưu nội bộ chỉ cá nhân nhân viên xem và có quyền xóa vĩnh viễn; Tâm lý viên phụ trách chỉ nhận được cuộc trò chuyện khi nhân viên chủ động bấm Gửi, và chỉ nhận được bài tự đánh giá khi nhân viên bấm Nộp bài — **trừ ngoại lệ an toàn khẩn cấp ở mục 3** (áp dụng cả cho câu trả lời mở của bài tự đánh giá, kể cả khi bạn chưa nộp bài; `D40`).
-  3. **Ngoại lệ an toàn khẩn cấp (Bắt buộc công bố rõ):** Nếu nội dung trò chuyện AI **hoặc câu trả lời mở của bài tự đánh giá** chứa từ ngữ về nguy cơ tự hại hoặc mất an toàn nghiêm trọng (Nhóm 1), hệ thống tạm dừng, **hiển thị ngay** đường dây hỗ trợ khẩn cấp (hệ thống nhận diện bằng từ khóa, nên có thể bỏ sót cách diễn đạt gián tiếp — vì vậy hãy gọi 115 hoặc Đường dây nóng Ngày Mai nếu bạn đang gặp nguy hiểm; `RK-07`); sau khi **AI xác nhận ngữ cảnh có rủi ro cao**, hệ thống **tự động chuyển toàn bộ đoạn chat phiên đó kèm cảnh báo tới Tâm lý viên phụ trách** (và Tâm lý viên dự phòng nếu người chính chưa mở). Việc này **không thể thu hồi**. Hệ thống **không theo dõi 24/7**: nếu xảy ra ngoài giờ làm việc, Tâm lý viên sẽ phản hồi vào giờ làm việc kế tiếp.
+  2. Mục Trò chuyện (bài tự đánh giá, `D53`): Tâm lý viên phụ trách chỉ nhận câu trả lời khi nhân viên xác nhận gửi — **trừ ngoại lệ an toàn khẩn cấp ở mục 3** (áp dụng cho phần tự viết, kể cả khi chưa gửi; `D40`). Phiên chat với trợ lý AI, nếu có, lưu nội bộ: chỉ nhân viên xem được, có quyền xóa vĩnh viễn, và Tâm lý viên chỉ nhận khi nhân viên chủ động gửi, trừ cùng ngoại lệ đó.
+  3. **Ngoại lệ an toàn khẩn cấp (Bắt buộc công bố rõ):** Nếu nội dung trò chuyện AI **hoặc phần nhân viên tự viết ở mục Trò chuyện** chứa từ ngữ về nguy cơ tự hại hoặc mất an toàn nghiêm trọng (Nhóm 1), hệ thống tạm dừng, **hiển thị ngay** đường dây hỗ trợ khẩn cấp (hệ thống nhận diện bằng từ khóa, nên có thể bỏ sót cách diễn đạt gián tiếp — vì vậy hãy gọi 115 hoặc Đường dây nóng Ngày Mai nếu bạn đang gặp nguy hiểm; `RK-07`); sau khi **AI xác nhận ngữ cảnh có rủi ro cao**, hệ thống **tự động chuyển toàn bộ đoạn chat phiên đó kèm cảnh báo tới Tâm lý viên phụ trách** (và Tâm lý viên dự phòng nếu người chính chưa mở). Việc này **không thể thu hồi**. Hệ thống **không theo dõi 24/7**: nếu xảy ra ngoài giờ làm việc, Tâm lý viên sẽ phản hồi vào giờ làm việc kế tiếp.
   4. **Tâm lý viên chính và dự phòng:** Bạn có một Tâm lý viên chính (và một Tâm lý viên dự phòng được hiển thị tên). Tâm lý viên dự phòng **chỉ** thấy phiên khẩn cấp được định tuyến cho mình, trừ khi công ty chính thức chuyển giao.
   5. Quản trị/Quản lý tuyệt đối không xem được nội dung trò chuyện hay danh tính cá nhân; Quản trị chỉ nhận thông báo **không nội dung** khi có ca khẩn chưa xử lý; mọi dữ liệu tâm lý không được dùng làm căn cứ đánh giá hay kỷ luật nhân sự.
   6. **Trợ lý AI dùng dịch vụ mô hình ngôn ngữ bên ngoài** với cam kết không lưu và không dùng nội dung hội thoại để huấn luyện.
@@ -109,12 +109,14 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 
 ### `FR-EMP-01`: Trang chủ Nhân viên & Điều hướng
 - **Giao diện:** Thiết kế tông màu dịu mắt (pastel sage/cream, hỗ trợ Light & Dark mode), hiển thị lời chào thân thiện (*"Chào bạn, hôm nay thế nào?"*) cùng **3 khu vực chính** (dạng thẻ lớn + thanh điều hướng cố định):
-  1. **Trò chuyện & Tự đánh giá** (Chat AI tự vấn + Bài Tự đánh giá cấu trúc).
+  1. **Trò chuyện** (bài Tự đánh giá cấu trúc, `FR-EMP-05`, `D53`; chat AI đang ẩn, `D52`).
   2. **Thư giãn & Trò chơi** (3 bài tập 1 phút + Chứng chỉ + 6 mini-game).
   3. **Lịch hẹn & Tiến trình** (Trạng thái phiên đã gửi, lịch trao đổi, kế hoạch hỗ trợ & gửi cập nhật tiến trình).
 - **Hiển thị thông tin Tâm lý viên phụ trách:** Hiển thị rõ tên và chức danh **Tâm lý viên chính** và **Tâm lý viên dự phòng** được công ty phân công đồng hành (không có nút tự đổi Tâm lý viên); kèm ghi chú quyền của dự phòng (chỉ thấy ca khẩn cấp được định tuyến).
 
 ### `FR-EMP-02`: Trò chuyện Tự vấn Tâm lý với AI (Lưu nội bộ & Quản lý Phiên)
+> **Đang tạm ẩn ở giao diện (`D52`).** Đặc tả dưới đây áp dụng khi bật lại chat.
+
 - **User Story:** *Là một Nhân viên, tôi muốn trò chuyện tự vấn với AI dựa trên các câu hỏi gợi mở tâm lý mẫu và tự chọn lưu giữ riêng cho mình hoặc xóa đi bất cứ lúc nào.*
 - **Chức năng chi tiết:**
   - **Tạo phiên mới & Cô lập ngữ cảnh (D17):** Khởi tạo cuộc trò chuyện mới ở trạng thái mặc định `PRIVATE` (Lưu nội bộ). **Mỗi phiên chat độc lập hoàn toàn về ngữ cảnh** (AI không tự nhớ từ các phiên cũ) và giới hạn an toàn tối đa **50 lượt nhắn/phiên** (khi chạm giới hạn, hệ thống gợi ý lưu nội bộ, gửi Tâm lý viên hoặc mở phiên mới). Hiển thị banner minh bạch vai trò AI (*"Bạn đang trò chuyện với Trợ lý AI WorkWell — không phải nhà tham vấn chuyên môn và không đưa ra chẩn đoán y khoa"*).
@@ -149,18 +151,16 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
   3. Nếu AI xác nhận `HIGH_RISK` (hoặc `UNCERTAIN` theo cấu hình): chuyển `SOS_ESCALATED`, gửi **toàn bộ đoạn chat phiên đó** kèm cờ **SOS khẩn cấp** tới **Tâm lý viên chính**, phát **In-app** + **Email khẩn (chỉ link đăng nhập)**; leo thang theo `FR-SOS-03`. Nếu `LOW_RISK`: phiên về `PRIVATE`, không gửi, xóa bản ghi ca (`D43`).
   4. Hiển thị nút **"Tiếp tục khi bạn thấy an toàn"** để nhân viên có thể mở khóa lại khung chat (trạng thái `SOS_ESCALATED`, nếu đã xác lập, vẫn được giữ nguyên để Tâm lý viên nắm đủ thông tin; không thu hồi được).
 
-### `FR-EMP-05`: Bài Tự đánh giá Cấu trúc (2 Câu mở + 12 Câu trắc nghiệm)
+### `FR-EMP-05`: Trò chuyện (Bài Tự đánh giá Cấu trúc, 3 Câu mở + 12 Câu trắc nghiệm)
+- **Tên gọi (`D53`):** nhân viên thấy mục này với tên **"Trò chuyện"**, giọng thân thiện, không tạo cảm giác bắt buộc. Cổng Tâm lý viên, Quản trị và Quản lý vẫn gọi là *Bài tự đánh giá*.
 - **Khởi chạy:** Nhân viên có thể tự làm định kỳ hoặc mở trực tiếp từ thông báo lời mời trao đổi của Tâm lý viên phụ trách.
-- **Cấu trúc bắt buộc (khớp 100% Prototype & PPT Drive):**
-  - **Màn hình giới thiệu:** Nêu rõ 2 câu mở + 12 câu trắc nghiệm, cơ chế gửi trực tiếp cho Tâm lý viên phụ trách, quyền bỏ qua / chọn *"Chưa sẵn sàng trả lời"*, và lưu ý ngoại lệ an toàn: nếu câu trả lời mở có dấu hiệu nguy hiểm thì hệ thống hiện hỗ trợ khẩn cấp và có thể chuyển nội dung cho Tâm lý viên phụ trách ngay, kể cả khi chưa nộp bài (`D40`).
-  - **Phần 1 — 2 Câu hỏi mở:**
-    1. *"Nếu nhìn lại vài tuần gần đây, bạn thấy điều gì đã thay đổi trong cách mình làm việc?"*
-    2. *"Nếu được thay đổi một điều để công việc dễ xoay xở hơn, bạn muốn bắt đầu từ đâu?"*
-    - Validation: Tối đa 2.000 ký tự/câu; có nút **"Bỏ qua câu này"**; đi qua bộ lọc từ khóa Nhóm 1 khi rời ô nhập (kích hoạt SOS ngay nếu dính, **kể cả khi chưa nộp bài**, `D40`: gọi `PUT /assessments/open-answers/{position}`; không dính thì không lưu gì).
-  - **Phần 2 — 12 Câu trắc nghiệm** (chi tiết danh sách 12 câu thuộc 7 nhóm chủ đề tại [04_SRS_Tro_Ly_AI_Va_An_Toan.md](./04_SRS_Tro_Ly_AI_Va_An_Toan.md)):
-    - 7 phương án chọn đơn (radio): `Rất không đồng ý`, `Không đồng ý`, `Phân vân`, `Đồng ý`, `Rất đồng ý`, `Chưa đủ thông tin hoặc không áp dụng`, `Chưa sẵn sàng trả lời`.
-    - Bắt buộc chọn 1 phương án cho mỗi câu trước khi sang câu tiếp theo.
-  - **Nộp bài:** Sau câu 12 hiển thị màn hình xác nhận -> bấm **"Nộp bài"** -> chuyển toàn bộ câu trả lời vào hồ sơ Tâm lý viên phụ trách, hiện popup xác nhận hoàn tất và liên kết tới mục **Lịch hẹn và tiến trình**.
+- **Trình tự (bộ câu hỏi 2, nội dung tại [04_SRS_Tro_Ly_AI_Va_An_Toan.md](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) mục 4.2):**
+  - **Mở đầu:** vào thẳng lời chào và câu mở 1, không có màn giới thiệu riêng. Ngay dưới lời chào có lời báo: Tâm lý viên phụ trách sẽ đọc câu trả lời khi nhân viên gửi; nếu điều viết ra cho thấy có thể đang gặp nguy hiểm thì hệ thống hiện ngay cách tìm hỗ trợ và có thể báo cho Tâm lý viên, kể cả khi chưa gửi (`D40`). Chưa có Tâm lý viên phụ trách thì báo trước là chưa gửi được.
+  - **Câu mở 1 và 2, rồi 12 câu trắc nghiệm, rồi câu mở 3 (chia sẻ bổ sung).**
+    - Câu mở: tối đa 2.000 ký tự/câu, **để trống vẫn đi tiếp được**; đi qua bộ lọc từ khóa Nhóm 1 khi rời ô nhập và khi bấm đi tiếp (kích hoạt SOS ngay nếu dính, `D40`: gọi `PUT /assessments/open-answers/{position}`; không dính thì không lưu gì).
+    - Câu trắc nghiệm: 7 phương án chọn đơn, phải chọn 1 phương án mới sang câu sau; luôn có *"Không biết / Chưa đủ thông tin"* và *"Tôi chưa sẵn sàng trả lời"*.
+  - **Gửi:** bấm **"Hoàn tất"** ở câu mở 3 -> hộp **"Xác nhận gửi câu trả lời"** nêu rõ ai sẽ đọc -> **"Gửi câu trả lời"** -> màn hoàn thành có liên kết tới *Tiến trình* và nút **"Trò chuyện tiếp lần nữa"** (gửi được nhiều lần).
+  - Rời trang khi đã chia sẻ dở thì hỏi lại, vì phần làm dở không được lưu.
 
 ### `FR-EMP-06`: Xem Lời khuyên, Lịch hẹn, Kế hoạch Hỗ trợ & Gửi Cập nhật Tiến trình (Check-in)
 - **Hiển thị (theo Hồ sơ đợt hiện tại & xem lại lịch sử các đợt trước chỉ đọc):**
@@ -194,14 +194,14 @@ Tài liệu này đặc tả chi tiết toàn bộ chức năng của các phân
 ### `FR-PSY-02`: Quản lý Hồ sơ Phụ trách & Gửi Lời mời Tự đánh giá / Cấp lại Mã mời
 - **Xem hồ sơ nhân viên được phân công:** Mỗi nhân viên do Quản trị gán tự động xuất hiện trong danh sách phụ trách của Tâm lý viên.
 - **Cấp lại mã mời kích hoạt:** Đối với nhân viên còn ở trạng thái `PENDING` (chưa kích hoạt hoặc mã mời quá 72 giờ), Tâm lý viên có thể bấm **"Tạo mã mời mới"** -> hệ thống sinh mã mới hạn 72 giờ, vô hiệu hóa mã cũ và gửi email kích hoạt.
-- **Gửi lời mời làm bài Tự đánh giá chủ động:** Với nhân viên đã kích hoạt (`ACTIVE`), Tâm lý viên có thể ghi *"Lý do / Mục đích trao đổi"* và bấm **"Mời làm bài Tự đánh giá"** -> đẩy thông báo cho nhân viên mở bài đánh giá 2 câu mở + 12 câu trắc nghiệm.
+- **Gửi lời mời làm bài Tự đánh giá chủ động:** Với nhân viên đã kích hoạt (`ACTIVE`), Tâm lý viên có thể ghi *"Lý do / Mục đích trao đổi"* và bấm **"Mời làm bài Tự đánh giá"** -> đẩy thông báo cho nhân viên mở mục **"Trò chuyện"** (3 câu mở + 12 câu trắc nghiệm, `FR-EMP-05`).
 
 ### `FR-PSY-03`: Đọc Phiên Chat AI & Báo cáo Tự đánh giá
 - **Đối với Phiên Chat AI (`SUBMITTED` hoặc `SOS_ESCALATED`):**
   - Hiển thị đầy đủ lịch sử hội thoại theo trình tự thời gian (tin nhắn Nhân viên & phản hồi AI), highlight trực quan các đoạn có kích hoạt từ khóa Nhóm 1 (nếu là ca SOS).
   - Hiển thị khung **Tóm tắt tín hiệu tham khảo từ AI (AI Signal Summary)**: liệt kê ngắn gọn các chủ đề/tín hiệu nổi bật nhân viên đề cập (kèm ghi chú miễn trừ *"Chỉ mang tính tham khảo, không phải kết luận chuyên môn"*).
-- **Đối với Báo cáo Tự đánh giá (2 mở + 12 trắc nghiệm):**
-  - Hiển thị thời điểm nộp, trạng thái đọc, **tổng số câu nhân viên chọn "Chưa sẵn sàng trả lời"**, toàn văn 2 câu mở (hoặc nhãn *"Đã bỏ qua"*) và bảng 12 câu trắc nghiệm theo nhóm chủ đề.
+- **Đối với Báo cáo Tự đánh giá (3 mở + 12 trắc nghiệm; bài nộp theo bộ câu hỏi 1 có 2 câu mở, `D53`):**
+  - Hiển thị thời điểm nộp, trạng thái đọc, **tổng số câu nhân viên chọn "Chưa sẵn sàng trả lời"**, toàn văn các câu mở (hoặc nhãn *"Đã bỏ qua"*) và bảng 12 câu trắc nghiệm theo nhóm chủ đề. Câu hỏi và nhãn phương án hiện **đúng bộ câu nhân viên đã trả lời** (`questionSet`).
 - **Hành động "Đánh dấu đã đọc" & "Xác nhận kiểm tra SOS" (D19):**
   - Ghi nhận `reviewed_at`, ghi Audit Log, cập nhật trạng thái cho nhân viên thấy (*"Tâm lý viên đã đọc"*), đồng thời **khóa quyền thu hồi** của nhân viên đối với phiên đó.
   - Đối với phiên `SOS_ESCALATED`, bắt buộc bấm **"Xác nhận kiểm tra SOS"** chọn `CONFIRMED_RISK` (xác nhận nguy cơ thật) hoặc `FALSE_POSITIVE` (dương tính giả — tắt cờ đỏ & loại trừ khỏi chỉ số SOS Dashboard).

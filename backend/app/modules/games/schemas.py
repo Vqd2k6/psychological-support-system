@@ -17,7 +17,10 @@ Fraction = Annotated[float, Field(ge=0, le=1)]
 
 
 class RelaxActivity(StrEnum):
+    WATER = "WATER"
     BREATH = "BREATH"
+    MOVE = "MOVE"
+    # Tạm ẩn trên UI; vẫn giữ trong enum và DB để đọc/tải chứng chỉ lịch sử.
     SENSES = "SENSES"
     WRITING = "WRITING"
 

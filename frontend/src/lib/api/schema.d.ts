@@ -392,8 +392,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Nộp bài Tự đánh giá cấu trúc (2 câu mở + 12 câu trắc nghiệm)
-         * @description Có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó, không tạo ca trùng. Câu đã kích hoạt SOS được giữ riêng dù nhân viên sửa lại.
+         * Gửi bài "Trò chuyện" (tự đánh giá cấu trúc, 3 câu mở + 12 câu trắc nghiệm)
+         * @description `questionSet` là bộ câu hỏi nhân viên đã thấy (D53). Chỉ nhận bộ hiện hành; trang mở từ bản cũ nhận 422 và cần tải lại, để câu trả lời không bị đọc nhầm câu hỏi.
+         *     Có nháp SOS trong 24 giờ thì hoàn tất chính nháp đó, không tạo ca trùng. Câu đã kích hoạt SOS được giữ riêng dù nhân viên sửa lại.
          *     Câu mở dính Nhóm 1 lúc nộp cũng chạy SOS 2 bước.
          */
         post: operations["postAssessments"];
@@ -2105,6 +2106,7 @@ export interface components {
             meta: components["schemas"]["PageMeta"];
         };
         SubmissionDetail: components["schemas"]["SubmissionSummary"] & {
+            questionSet: components["schemas"]["QuestionSet"];
             /** @description Toàn bộ phiên chat theo thứ tự thời gian; rỗng với bài tự đánh giá */
             messages: components["schemas"]["SosChatMessage"][];
             /** @description Chỉ với phiên chat. Giao diện luôn kèm câu "Chỉ mang tính tham khảo, không phải kết luận chuyên môn" */
@@ -2446,13 +2448,22 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /**
+         * @description Bộ câu hỏi nhân viên đã trả lời (D53): 1 là bộ cũ (2 câu mở), 2 là bộ "Trò chuyện" (3 câu mở). Giao diện dùng số này để hiện đúng câu hỏi và nhãn phương án; null với phiên chat
+         * @enum {integer|null}
+         */
+        QuestionSet: 1 | 2 | null;
         SosOpenAnswer: {
-            /** @enum {integer} */
-            position: 1 | 2;
+            /**
+             * @description Câu 3 (chia sẻ bổ sung) chỉ có ở bộ câu hỏi 2
+             * @enum {integer}
+             */
+            position: 1 | 2 | 3;
             answer: string;
             triggeredSos: boolean;
         };
         SosEscalationDetail: components["schemas"]["SosEscalationSummary"] & {
+            questionSet: components["schemas"]["QuestionSet"];
             /** @description Thông tin liên hệ khẩn của nhân viên (FR-PSY-01); không bao giờ lên Dashboard */
             contact: {
                 /** Format: email */
@@ -3091,8 +3102,11 @@ export interface components {
         SseUnreadCount: {
             unreadCount: number;
         };
-        /** @enum {string} */
-        RelaxActivity: "BREATH" | "SENSES" | "WRITING";
+        /**
+         * @description Hoạt động thư giãn hiện hành: WATER, BREATH, MOVE. SENSES và WRITING đang tạm ẩn trên giao diện nhưng giữ lại cho chứng chỉ cũ.
+         * @enum {string}
+         */
+        RelaxActivity: "WATER" | "BREATH" | "MOVE" | "SENSES" | "WRITING";
         RelaxCertificateRequest: {
             activityType: components["schemas"]["RelaxActivity"];
         };
@@ -4185,7 +4199,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                position: 1 | 2;
+                position: 1 | 2 | 3;
             };
             cookie?: never;
         };
@@ -4224,6 +4238,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @enum {integer} */
+                    questionSet: 2;
+                    /** @description 2 câu mở đầu và câu chia sẻ bổ sung ở cuối; null hoặc chuỗi trống là không trả lời */
                     openAnswers: (string | null)[];
                     quizChoices: number[];
                 };

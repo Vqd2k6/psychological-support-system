@@ -567,7 +567,8 @@ export function InviteAssessmentDialog({ employeeId }: { employeeId: string }) {
           <DialogHeader>
             <DialogTitle>Mời làm bài tự đánh giá</DialogTitle>
             <DialogDescription>
-              Nhân viên nhận một thông báo với nội dung trung tính, không thấy lý do bạn ghi ở đây.
+              Nhân viên nhận một thông báo với nội dung trung tính, không thấy lý do bạn ghi ở đây. Ở cổng Nhân viên,
+              bài này có tên “Trò chuyện”.
             </DialogDescription>
           </DialogHeader>
           <TextareaField label="Lý do hoặc mục đích (tùy chọn)" name="reason" maxLength={500} rows={3} />

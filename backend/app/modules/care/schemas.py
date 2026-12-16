@@ -193,6 +193,7 @@ class PsychologistSubmissionItem(SubmissionSummary):
 class SubmissionDetail(SubmissionSummary):
     messages: list[SosChatMessage]
     ai_signal_summary: str | None
+    question_set: int | None
     open_answers: list[SosOpenAnswerOut]
     quiz_choices: list[int] | None
     not_ready_count: int | None

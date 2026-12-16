@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, String, Text, func
+from sqlalchemy import ForeignKey, SmallInteger, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +23,8 @@ class AssessmentSubmission(Base):
         ForeignKey("psychology_cases.id", ondelete="CASCADE")
     )
     status: Mapped[str] = mapped_column(String(12), server_default="SUBMITTED", default="SUBMITTED")
+    # Bộ câu hỏi nhân viên đã thấy; chữ của từng bộ nằm ở frontend (`questions.ts`).
+    question_set: Mapped[int] = mapped_column(SmallInteger, server_default="1")
     open_answers_encrypted: Mapped[str] = mapped_column(Text)
     # Câu mở đã kích hoạt SOS, giữ riêng dù nhân viên sửa lại.
     sos_answer_encrypted: Mapped[str | None] = mapped_column(Text)

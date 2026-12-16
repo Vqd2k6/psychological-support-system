@@ -160,7 +160,7 @@ export function SosEscalationPage() {
         {data.source === 'CHAT' ? (
           <ChatTranscript messages={data.messages} />
         ) : (
-          <OpenAnswers answers={data.openAnswers} />
+          <OpenAnswers answers={data.openAnswers} questionSet={data.questionSet} />
         )}
       </section>
 

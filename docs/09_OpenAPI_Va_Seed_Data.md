@@ -55,13 +55,8 @@ Giá trị mặc định và giới hạn của từng tham số nằm ở `back
 | `Gọi cấp cứu y tế 115` | `115` | `24/7` | `null` |
 | `Đường dây nóng Ngày Mai` | `+84963061414` | `13:00–20:30, Thứ Tư đến Chủ Nhật` | `https://duongdaynongngaymai.vn/` |
 
-### 2.3. Seed 3 — Bộ Tự đánh giá Cấu trúc (2 Câu mở + 12 Câu trắc nghiệm)
-- **2 Câu hỏi mở:**
-  1. `"Nếu nhìn lại vài tuần gần đây, bạn thấy điều gì đã thay đổi trong cách mình làm việc?"`
-  2. `"Nếu được thay đổi một điều để công việc dễ xoay xở hơn, bạn muốn bắt đầu từ đâu?"`
-- **7 Phương án chọn đơn (index `0..6`):**
-  `["Rất không đồng ý", "Không đồng ý", "Phân vân", "Đồng ý", "Rất đồng ý", "Chưa đủ thông tin hoặc không áp dụng", "Chưa sẵn sàng trả lời"]`
-- **12 Câu trắc nghiệm (`questions`):** xem bảng đầy đủ tại [04_SRS_Tro_Ly_AI_Va_An_Toan.md (Mục 4.2)](./04_SRS_Tro_Ly_AI_Va_An_Toan.md#42-bộ-tự-đánh-giá-cấu-trúc-2-câu-mở--12-câu-trắc-nghiệm).
+### 2.3. Seed 3 — Bộ câu hỏi của mục Trò chuyện (Tự đánh giá Cấu trúc)
+Không nạp vào CSDL: chữ của các bộ nằm ở `frontend/src/features/assessment/questions.ts`, CSDL chỉ lưu `question_set` và chỉ số phương án `0..6` (`D53`). Nội dung bộ 2 (hiện hành) và bộ 1 (bài cũ): [04_SRS_Tro_Ly_AI_Va_An_Toan.md](./04_SRS_Tro_Ly_AI_Va_An_Toan.md) mục 4.2.
 
 ### 2.4. Seed 4 — Câu hỏi Gợi mở Nhanh Khung Chat AI (`quick_prompts`)
 

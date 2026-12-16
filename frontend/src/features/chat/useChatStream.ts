@@ -36,7 +36,7 @@ export interface LiveChat {
 
 export type SendResult = { ok: true } | { ok: false; error: unknown }
 
-const IDLE: LiveChat = {
+export const IDLE_CHAT: LiveChat = {
   sessionId: null,
   outgoing: null,
   reply: null,
@@ -55,7 +55,7 @@ const IDLE: LiveChat = {
  */
 export function useChatStream(sessionId: string | undefined) {
   const queryClient = useQueryClient()
-  const [live, setLive] = useState<LiveChat>(IDLE)
+  const [live, setLive] = useState<LiveChat>(IDLE_CHAT)
   const owner = useRef<{ sessionId: string; controller: AbortController } | null>(null)
 
   // Đổi sang phiên khác: ngắt luồng cũ. Phiên vừa tạo (chưa có id -> có id) thì giữ nguyên.
@@ -84,7 +84,7 @@ export function useChatStream(sessionId: string | undefined) {
       const detail = queryClient.getQueryData<ChatSessionDetail>(chatKeys.session(targetId))
       const previousFailure = live.sessionId === targetId ? live.failure : null
       setLive({
-        ...IDLE,
+        ...IDLE_CHAT,
         sessionId: targetId,
         // Thử lại thì tin đã nằm trong phiên, không vẽ thêm bong bóng.
         outgoing: retryOf ? null : outgoing,
@@ -102,12 +102,12 @@ export function useChatStream(sessionId: string | undefined) {
           signal: controller.signal,
         })
         if (!result.response.ok || !result.data) {
-          update(() => ({ ...IDLE, sessionId: targetId, failure: previousFailure }))
+          update(() => ({ ...IDLE_CHAT, sessionId: targetId, failure: previousFailure }))
           return { ok: false, error: toApiError(result.error, result.response) }
         }
         body = result.data
       } catch (error) {
-        update(() => ({ ...IDLE, sessionId: targetId, failure: previousFailure }))
+        update(() => ({ ...IDLE_CHAT, sessionId: targetId, failure: previousFailure }))
         return { ok: false, error }
       }
 
@@ -152,5 +152,5 @@ export function useChatStream(sessionId: string | undefined) {
 
   const acknowledgeSos = useCallback(() => setLive((previous) => ({ ...previous, sos: null })), [])
 
-  return { live: live.sessionId === (sessionId ?? null) ? live : IDLE, send, retry, acknowledgeSos }
+  return { live: live.sessionId === (sessionId ?? null) ? live : IDLE_CHAT, send, retry, acknowledgeSos }
 }

@@ -211,6 +211,10 @@ fi
   echo "Câu Nhóm 1 phải bị chặn ở khu vườn" >&2
   exit 1
 }
+[ "$(status "$worker" POST "$garden/flowers" '{"flowerType":"TULIP","content":"cc","x":0.6,"y":0.5}')" = 422 ] || {
+  echo "Từ thô tục phải bị chặn ở khu vườn" >&2
+  exit 1
+}
 
 echo "Dear Little Me: đồng ý, tạo ảnh (AI giả), tải về, xóa; ảnh không ở lại Redis"
 dlm=/games/dear-little-me

@@ -108,7 +108,7 @@ describe('Lịch hẹn & Tiến trình', () => {
     renderRoute('/employee/progress')
     expect(await screen.findByRole('heading', { name: 'Bạn chưa gửi gì cho Tâm lý viên' })).toBeInTheDocument()
     const panel = screen.getByRole('region', { name: 'Bạn chưa gửi gì cho Tâm lý viên' })
-    expect(within(panel).getByRole('link', { name: 'Tự đánh giá' })).toHaveAttribute('href', '/employee/assessment')
+    expect(within(panel).getByRole('link', { name: 'Trò chuyện' })).toHaveAttribute('href', '/employee/assessment')
   })
 
   it('hồ sơ vừa bị lưu trữ khi đang gửi: báo lỗi và tải lại', async () => {

@@ -21,6 +21,8 @@ from app.modules.assessment import repository
 from app.modules.assessment.models import AssessmentSubmission
 from app.modules.assessment.schemas import (
     NOT_READY,
+    OPEN_QUESTIONS,
+    QUESTION_SET,
     AssessmentCreated,
     OpenAnswerResult,
     SubmitAssessment,
@@ -110,9 +112,12 @@ class AssessmentService:
             draft = await self._live_draft(db, employee_id)
             if draft is None:
                 draft = AssessmentSubmission(
-                    id=uuid4(), employee_id=employee_id, status=repository.DRAFT
+                    id=uuid4(),
+                    employee_id=employee_id,
+                    status=repository.DRAFT,
+                    question_set=QUESTION_SET,
                 )
-                self._book.seal_answers(draft, [None, None])
+                self._book.seal_answers(draft, [None] * OPEN_QUESTIONS)
                 db.add(draft)
             answers = self._book.answers(draft)
             answers[position - 1] = answer
@@ -151,6 +156,7 @@ class AssessmentService:
                 submission, triggers = draft, self._book.triggers(draft)
             else:
                 submission, triggers = AssessmentSubmission(id=uuid4(), employee_id=employee_id), {}
+            submission.question_set = body.question_set
             hours = await working_hours(db)
             case_id = await open_or_find_case(
                 db,
@@ -220,6 +226,7 @@ class AssessmentService:
             return None
         complete = submission.status == repository.SUBMITTED
         return SharedAssessment(
+            submission.question_set,
             self._book.shown(submission),
             submission.quiz_choices if complete else None,
             submission.not_ready_count if complete else None,
