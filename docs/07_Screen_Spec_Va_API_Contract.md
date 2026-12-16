@@ -20,7 +20,7 @@ flowchart TD
     EmpHome --> EmpProg["SCR-EMP-04 Lời khuyên, Lịch hẹn, Kế hoạch & Check-in"]
     EmpHome --> EmpRelax["SCR-EMP-05 Thư giãn 1 phút & Chứng chỉ PNG"]
     EmpHome --> EmpGames["SCR-EMP-06..11 Sáu Trò chơi Giải trí Tâm lý (tab Trò chơi)"]
-    EmpHome -.->|"Nút tài khoản ở Header"| EmpSet["SCR-EMP-12 Cài đặt cá nhân (SĐT liên hệ / Đổi MK / Giảm chuyển động)"]
+    EmpHome -.->|"Nút tài khoản ở Header"| EmpSet["SCR-EMP-12 Thông tin cá nhân (Hồ sơ / TLV phụ trách / SĐT liên hệ / Đổi MK / Giảm chuyển động)"]
 
     Root -->|"PSYCHOLOGIST"| PsyDash["SCR-PSY-01 Bảng điều khiển 4 Tab + Ca SOS định tuyến"]
     PsyDash --> PsyCase["SCR-PSY-02 Chi tiết Hồ sơ Độc lập + Tiền sử đợt cũ"]
@@ -55,7 +55,7 @@ flowchart TD
 
 | Mã màn hình | Route gợi ý | Mô tả & Thành phần chính | Ràng buộc & Trạng thái UI bắt buộc |
 |---|---|---|---|
-| `SCR-EMP-01` | `/employee` | Lời chào thân thiện trên ảnh cảnh biển; 4 thẻ khu vực có icon giấy (*Trò chuyện*, *Tự đánh giá*, *Thư giãn*, *Lịch hẹn & Tiến trình*); thẻ thông tin tên **Tâm lý viên chính** & **Tâm lý viên dự phòng** (kèm chú thích quyền TLV dự phòng, không có nút đổi). | Thanh điều hướng 6 mục (Trang chủ, Trò chuyện, Tự đánh giá, Tiến trình, Thư giãn, Trò chơi) dưới cùng (Mobile) / trên cùng (Desktop); chuông thông báo real-time; nút chuyển Dark/Light mode; nút tài khoản mở *Cài đặt* và *Đăng xuất*. |
+| `SCR-EMP-01` | `/employee` | Lời chào thân thiện trên ảnh cảnh biển; 4 thẻ khu vực có icon giấy (*Trò chuyện*, *Tự đánh giá*, *Thư giãn*, *Lịch hẹn & Tiến trình*). Tên Tâm lý viên phụ trách nằm ở `SCR-EMP-12`. | Thanh điều hướng 6 mục (Trang chủ, Trò chuyện, Tự đánh giá, Tiến trình, Thư giãn, Trò chơi) dưới cùng (Mobile) / thanh bên trái thu gọn được (từ 768 px); Header một hàng có chuông thông báo real-time, nút chuyển Dark/Light mode, nút tài khoản mở *Thông tin cá nhân* và *Đăng xuất*. |
 | `SCR-EMP-02` | `/employee/chat` | Sidebar lịch sử 2 tab (*Lưu nội bộ* / *Đã gửi TLV*); khung chat chính hiển thị banner minh bạch AI, 3–5 thẻ câu hỏi gợi ý mẫu, vùng hội thoại streaming, bộ đếm lượt nhắn (`x/50`), nút **"Gửi cho Tâm lý viên"** (mở modal xác nhận đồng thuận), nút **"Xóa vĩnh viễn"** (phiên `PRIVATE`), nút **"Thu hồi"** (chỉ khi `SUBMITTED` & chưa đọc & không phải SOS). | Khi dính Nhóm 1: khóa ô nhập, nhúng ngay khối SOS (`SCR-PUB-04`), hiện trạng thái *"Đang xử lý an toàn"*, nút *"Tiếp tục khi bạn thấy an toàn"*. Không chặn từ ngữ Nhóm 2–5 (D31). Khi đạt 50 lượt: khóa gửi thêm, gợi ý lưu/gửi/mở phiên mới (lọc Nhóm 1 vẫn chạy trước giới hạn, D42). Sự kiện `reply_failed`: hiện thông báo AI tạm bận kèm đường dây nóng và nút *"Thử lại"*. Đóng tab giữa chừng không làm mất câu trả lời hay ca SOS. |
 | `SCR-EMP-03` | `/employee/assessment` | Màn hình giới thiệu -> 2 câu mở (có nút *"Bỏ qua câu này"*, chạy lọc Nhóm 1) -> 12 câu trắc nghiệm từng câu một (5 mức Likert + 2 tùy chọn đặc biệt) -> Màn hình xác nhận **"Nộp bài"** -> Popup hoàn tất. Màn hình giới thiệu có lưu ý ngoại lệ an toàn (`D40`). | Cho phép làm nhiều đợt theo thời gian; chặn nộp khi thiếu câu trắc nghiệm. Rời ô nhập câu mở gọi `PUT /assessments/open-answers/{position}`: dính Nhóm 1 thì hiện khối SOS ngay, kể cả khi chưa nộp bài. |
 | `SCR-EMP-04` | `/employee/progress` | Hiển thị **Hồ sơ đợt hiện tại**: trạng thái các phiên chat/bài đánh giá đã gửi, mục **Lời khuyên & Nhắn nhủ từ Tâm lý viên** (1 chiều, không có ô reply chat), **Lịch trao đổi** (giờ VN), **Kế hoạch hỗ trợ 2 chiều** & biểu mẫu **Gửi cập nhật tiến trình (Check-in)**; mục thu gọn xem lịch sử các đợt trước (chỉ đọc). | Empty State thân thiện khi chưa từng gửi phiên nào; khóa form Check-in khi hồ sơ đã `ARCHIVED`. |
@@ -66,7 +66,7 @@ flowchart TD
 | `SCR-EMP-09` | `/employee/games/secret-garden` | Rạn san hô dưới nước vẽ SVG, bộ đếm hoa nở real-time, icon *Hộp thư lời đáp* & *Lịch sử hoa đã trồng* (có nút *"Xóa bông hoa"* & nhãn *"Bài này đã bị ẩn khỏi khu vườn chung"*), 2 nút *Trồng bông hoa* (5 loài hoa biển, $\le 280$ ký tự, hiện lượt còn lại `x/3`) và *Hái bông hoa* (Thả tim, Gửi lời đáp tối đa 1 lần/hoa & 10 lần/ngày, Hái bông khác, Báo cáo). | Bộ lọc 5 nhóm + Regex liên hệ; dính Nhóm 1 hiện popup dịu dàng + SOS (ẩn danh); bị khóa báo cáo 7 ngày hiện *"Tính năng báo cáo tạm thời không khả dụng"*. |
 | `SCR-EMP-10` | `/employee/games/energy-map` | Khung ngang 16:9 (dọc trên Mobile): bản đồ vòng nước (bãi cát ở giữa ra biển sâu) + avatar chibi + tối đa 12 bong bóng bấm sửa/xóa; bảng điều khiển thêm bong bóng ($\le 24$ ký tự, 6 màu), modal *Gợi ý ngẫu nhiên*, nút *Lưu bản đồ PNG* & *Làm lại*. | Khóa nút `+ Thổi bong bóng` khi đủ 12 bong bóng. |
 | `SCR-EMP-11` | `/employee/games/mini-garden` | Mầm san hô trong hũ thủy tinh, 4 giai đoạn (Mầm -> Nhú nhánh -> Lớn lên -> Nở) + nút *Thả bong bóng dinh dưỡng* / *Gieo một mầm mới*. | Tối giản, phản hồi tức thì client-side. |
-| `SCR-EMP-12` | `/employee/settings` (mở từ nút tài khoản) | Công tắc **Giảm chuyển động**; cập nhật **Số điện thoại liên hệ** & **Email liên hệ riêng (tùy chọn)** (ghi chú chỉ hiển thị cho Tâm lý viên khi cần liên lạc khẩn/ca nặng); Đổi mật khẩu; Xem lại Điều khoản bảo mật đã đồng thuận. | Validate định dạng SĐT Việt Nam/quốc tế; đổi MK hủy phiên thiết bị khác. |
+| `SCR-EMP-12` | `/employee/settings` (mở từ nút tài khoản, nhãn *Thông tin cá nhân*) | Hồ sơ chỉ đọc (Họ tên, Email công việc, Phòng ban); **Tâm lý viên chính** & **Tâm lý viên dự phòng** (kèm chú thích quyền TLV dự phòng, không có nút đổi); công tắc **Giảm chuyển động**; cập nhật **Số điện thoại liên hệ** & **Email liên hệ riêng (tùy chọn)** (ghi chú chỉ hiển thị cho Tâm lý viên khi cần liên lạc khẩn/ca nặng); Đổi mật khẩu; Xem lại Điều khoản bảo mật đã đồng thuận. | Validate định dạng SĐT Việt Nam/quốc tế; đổi MK hủy phiên thiết bị khác. |
 
 ### 2.3. Nhóm Cổng Tâm lý viên (`SCR-PSY`)
 
@@ -106,7 +106,8 @@ Route và chỗ khác bảng trên ở giao diện hiện tại:
 - `SCR-ADM-01` không có nút đánh dấu vắng mặt trên từng dòng, vì `GET /admin/sos-escalations` không trả id Tâm lý viên (Zero-PII). Tên hai Tâm lý viên là link sang `/admin/users`, nơi đánh dấu vắng mặt.
 - `SCR-ADM-03`: phạm vi xem của `MANAGER` gán ở `/admin/users/:id` (lúc tạo thì ở `/admin/users/new`), không ở trang phòng ban.
 - `/employee/games` là trang Trò chơi: thẻ của 6 trò, mỗi thẻ dẫn tới route riêng ở `SCR-EMP-06..11`. Trang Thư giãn chỉ còn một thẻ dẫn sang đây.
-- `SCR-EMP-12` không có trên thanh điều hướng; Nhân viên mở nó từ nút tài khoản ở Header.
+- `SCR-EMP-12` (nhãn *Thông tin cá nhân*) không có trên thanh điều hướng; Nhân viên mở nó từ nút tài khoản ở Header.
+- **Khung 4 cổng:** Header một hàng (logo, chuông, Dark/Light, Hỗ trợ ngay, tài khoản). Từ 768 px, điều hướng là thanh bên trái thu gọn được thành dải icon (nút ở đầu Header, nhớ lựa chọn trên trình duyệt). Dưới 768 px, Nhân viên dùng thanh dưới cùng; Tâm lý viên, Quản lý, Quản trị mở ngăn kéo từ nút Menu.
 - `SCR-EMP-05`: mỗi bài thư giãn có route riêng `/employee/relax/:activity`, nên rời trang là đồng hồ và chữ viết tự do mất theo.
 - `SCR-ADM-05`: Thông số không sửa được (`editable: false`) hoặc giao diện chưa biết kiểu thì chỉ hiện giá trị.
 

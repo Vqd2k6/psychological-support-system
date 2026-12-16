@@ -27,6 +27,15 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Thanh bên trái thu gọn và trang Thông tin cá nhân (nhánh `dev`)
+
+Header cũ chiếm hai hàng (~110 px) và Trang chủ phải cuộn mới hết. Chỉ đổi frontend; route, API và CSDL giữ nguyên.
+
+- **Khung 4 cổng:** Header còn một hàng `h-14`. Từ 768 px, điều hướng chuyển sang thanh bên trái: mở rộng 224 px có nhãn, thu gọn 68 px chỉ còn icon (nhãn `sr-only` và `title`). Lựa chọn lưu ở `localStorage['ww-sidebar']`. Dưới 768 px, Nhân viên giữ thanh dưới; Tâm lý viên, Quản lý, Quản trị mở ngăn kéo bằng nút Menu (Radix Dialog, vì jsdom không có `showModal`).
+- **Trang chủ Nhân viên:** bỏ thẻ "Tâm lý viên của bạn".
+- **`/employee/settings` đổi nhãn thành "Thông tin cá nhân":** thêm khối Hồ sơ (họ tên, email công việc, phòng ban), đưa Tâm lý viên phụ trách lên trên, kèm chú thích quyền của Tâm lý viên dự phòng. Route giữ nguyên để không gãy link cũ.
+- **Kiểm thử:** `PortalLayout.test.tsx` mới (mục điều hướng, `aria-current`, thu gọn và nhớ lựa chọn, ngăn kéo); `SettingsPage.test.tsx` kiểm hồ sơ, phòng ban và chú thích.
+
 ### 2026-12-16: Giao diện Seahorses (nhánh `feat/seahorses-theme`)
 
 Khách gửi prototype `Seahorses-prototype_final.html` (tranh giấy cắt dưới biển) và muốn giao diện kế thừa nó. Chỉ lấy phần nhìn; nghiệp vụ, API và CSDL không đổi. Quyết định D50 ở docs/01, ghi chú giao diện ở docs/07 mục 2.6.
