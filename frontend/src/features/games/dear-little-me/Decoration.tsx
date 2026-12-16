@@ -1,11 +1,14 @@
 import { Eraser, WandSparkles, X } from 'lucide-react'
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 
 import { SeaIcon } from '@/components/SeaIcon'
+import { SEA_ICONS, type SeaIconName } from '@/components/seaIcons'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { motionReduced } from '@/lib/motion'
+import { cn } from 'cn'
 
 import {
   EMPTY_DECOR,
@@ -14,6 +17,7 @@ import {
   STICKER_SCALE,
   TAPE_CHOICES,
   addSticker,
+  addStickerAt,
   defaultDecor,
   stickerLabel,
   tapeBackground,
@@ -25,6 +29,8 @@ import {
 
 const HELP_ID = 'dlm-sticker-help'
 const STEP = 0.02
+/** Kéo quá chừng này (px) mới tính là kéo sticker từ khay, ít hơn là bấm. */
+const DRAG_START = 6
 
 const KEY_MOVES: Record<string, [number, number]> = {
   ArrowLeft: [-STEP, 0],
@@ -33,7 +39,28 @@ const KEY_MOVES: Record<string, [number, number]> = {
   ArrowDown: [0, STEP],
 }
 
-/** Nảy nhẹ khi sticker vừa dán lên album. */
+type Point = { x: number; y: number }
+
+/** Giữ con trỏ cho nút đang kéo. Con trỏ vừa nhả hoặc môi trường không hỗ trợ thì bỏ qua. */
+function capture(event: PointerEvent<HTMLElement>) {
+  try {
+    event.currentTarget.setPointerCapture(event.pointerId)
+  } catch {
+    // Không giữ được thì vẫn kéo được trong phạm vi nút.
+  }
+}
+
+/** Vị trí con trỏ theo tỷ lệ 0..1 của khung; `null` khi nằm ngoài khung. */
+function relative(target: HTMLElement | null, clientX: number, clientY: number, clampInside = false): Point | null {
+  const box = target?.getBoundingClientRect()
+  if (!box || box.width === 0 || box.height === 0) return null
+  const x = (clientX - box.left) / box.width
+  const y = (clientY - box.top) / box.height
+  if (!clampInside && (x < 0 || x > 1 || y < 0 || y > 1)) return null
+  return within(x, y)
+}
+
+/** Nảy nhẹ khi sticker vừa dán lên thiệp. */
 function usePop(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const element = ref.current
@@ -50,15 +77,22 @@ function usePop(ref: RefObject<HTMLElement | null>) {
   }, [ref])
 }
 
+const place = (sticker: Sticker) => ({
+  left: `${sticker.x * 100}%`,
+  top: `${sticker.y * 100}%`,
+  width: `${STICKER_SCALE * 100}%`,
+  transform: `translate(-50%, -50%) rotate(${sticker.angle}deg)`,
+})
+
 function PlacedSticker({
   sticker,
-  layer,
+  stage,
   onMove,
   onRemove,
 }: {
   sticker: Sticker
-  layer: RefObject<HTMLDivElement | null>
-  onMove: (position: { x: number; y: number }) => void
+  stage: RefObject<HTMLElement | null>
+  onMove: (position: Point) => void
   onRemove: () => void
 }) {
   const art = useRef<HTMLSpanElement>(null)
@@ -66,10 +100,9 @@ function PlacedSticker({
   const label = stickerLabel(sticker.name)
 
   function drag(event: PointerEvent<HTMLButtonElement>) {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
-    const box = layer.current?.getBoundingClientRect()
-    if (!box || box.width === 0 || box.height === 0) return
-    onMove(within((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height))
+    if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return
+    const position = relative(stage.current, event.clientX, event.clientY, true)
+    if (position) onMove(position)
   }
 
   function keys(event: KeyboardEvent<HTMLButtonElement>) {
@@ -84,15 +117,7 @@ function PlacedSticker({
   }
 
   return (
-    <div
-      className="group pointer-events-auto absolute aspect-square max-w-24 min-w-11"
-      style={{
-        left: `${sticker.x * 100}%`,
-        top: `${sticker.y * 100}%`,
-        width: `${STICKER_SCALE * 100}%`,
-        transform: `translate(-50%, -50%) rotate(${sticker.angle}deg)`,
-      }}
-    >
+    <div className="group pointer-events-auto absolute aspect-square" style={place(sticker)}>
       <button
         type="button"
         aria-label={`Sticker ${label}`}
@@ -100,7 +125,7 @@ function PlacedSticker({
         className="size-full cursor-grab touch-none rounded-full outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/60 active:cursor-grabbing"
         onPointerDown={(event) => {
           if (event.button !== 0) return
-          event.currentTarget.setPointerCapture(event.pointerId)
+          capture(event)
         }}
         onPointerMove={drag}
         onKeyDown={keys}
@@ -121,10 +146,19 @@ function PlacedSticker({
   )
 }
 
-/** Lớp sticker phủ lên album: kéo thả bằng chuột/cảm ứng, hoặc phím mũi tên. */
-export function StickerLayer({ decor, onChange }: { decor: Decor; onChange: (decor: Decor) => void }) {
-  const layer = useRef<HTMLDivElement>(null)
-
+/**
+ * Sticker trên bưu thiếp trong cửa sổ trang trí: kéo thả bằng chuột/cảm ứng, hoặc phím mũi tên.
+ * `stage` là khung bưu thiếp mà lớp này phủ lên, dùng để đổi vị trí con trỏ ra tỷ lệ.
+ */
+export function StickerLayer({
+  decor,
+  stage,
+  onChange,
+}: {
+  decor: Decor
+  stage: RefObject<HTMLElement | null>
+  onChange: (decor: Decor) => void
+}) {
   const update = (id: number, change: (sticker: Sticker) => Sticker | null) =>
     onChange({
       ...decor,
@@ -136,12 +170,12 @@ export function StickerLayer({ decor, onChange }: { decor: Decor; onChange: (dec
     })
 
   return (
-    <div ref={layer} className="pointer-events-none absolute inset-0 z-20">
+    <div className="pointer-events-none absolute inset-0">
       {decor.stickers.map((sticker) => (
         <PlacedSticker
           key={sticker.id}
           sticker={sticker}
-          layer={layer}
+          stage={stage}
           onMove={(position) => update(sticker.id, (old) => ({ ...old, ...position }))}
           onRemove={() => update(sticker.id, () => null)}
         />
@@ -150,32 +184,145 @@ export function StickerLayer({ decor, onChange }: { decor: Decor; onChange: (dec
   )
 }
 
-/** Mục "Trang trí" trong phần Hoàn thiện: khay sticker, màu băng keo, trang trí mẫu và bỏ hết. */
-export function DecorPanel({ decor, onChange }: { decor: Decor; onChange: (decor: Decor) => void }) {
+/** Sticker trên album ở trang, chỉ để nhìn: sửa trong cửa sổ trang trí. */
+export function StickerDisplay({ stickers }: { stickers: Sticker[] }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-10">
+      {stickers.map((sticker) => (
+        <div key={sticker.id} className="absolute aspect-square max-w-24 min-w-10" style={place(sticker)}>
+          <SeaIcon name={sticker.name} className="size-full drop-shadow-[1px_2px_0_rgb(120_95_60/0.35)]" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Một ô trong khay: bấm để thêm vào chỗ trống, hoặc kéo thả vào đúng chỗ trên thiệp. */
+function TrayItem({
+  name,
+  label,
+  disabled,
+  dropTarget,
+  onAdd,
+  onDrop,
+}: {
+  name: SeaIconName
+  label: string
+  disabled: boolean
+  dropTarget: RefObject<HTMLElement | null>
+  onAdd: () => void
+  onDrop: (position: Point) => void
+}) {
+  const start = useRef<Point | null>(null)
+  const dragged = useRef(false)
+  const [ghost, setGhost] = useState<{ x: number; y: number; size: number } | null>(null)
+
+  const stop = () => {
+    start.current = null
+    setGhost(null)
+  }
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        className="size-12 touch-none p-1.5"
+        aria-label={`Thêm sticker ${label}`}
+        title={label}
+        disabled={disabled}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return
+          start.current = { x: event.clientX, y: event.clientY }
+          dragged.current = false
+          capture(event)
+        }}
+        onPointerMove={(event) => {
+          if (!start.current) return
+          const distance = Math.hypot(event.clientX - start.current.x, event.clientY - start.current.y)
+          if (!dragged.current && distance < DRAG_START) return
+          dragged.current = true
+          const width = dropTarget.current?.getBoundingClientRect().width ?? 0
+          setGhost({ x: event.clientX, y: event.clientY, size: Math.max(40, width * STICKER_SCALE) })
+        }}
+        onPointerUp={(event) => {
+          if (start.current && dragged.current) {
+            const position = relative(dropTarget.current, event.clientX, event.clientY)
+            if (position) onDrop(position)
+          }
+          stop()
+        }}
+        onPointerCancel={() => {
+          dragged.current = false
+          stop()
+        }}
+        onClick={() => {
+          // Vừa kéo xong thì không tính là bấm.
+          if (dragged.current) {
+            dragged.current = false
+            return
+          }
+          onAdd()
+        }}
+      >
+        <SeaIcon name={name} className="size-full" />
+      </Button>
+      {ghost
+        ? createPortal(
+            <img
+              src={SEA_ICONS[name]}
+              alt=""
+              aria-hidden
+              className="pointer-events-none fixed z-[100] object-contain opacity-90 drop-shadow-[2px_4px_0_rgb(120_95_60/0.35)]"
+              style={{
+                left: ghost.x,
+                top: ghost.y,
+                width: ghost.size,
+                height: ghost.size,
+                transform: 'translate(-50%, -50%) rotate(-8deg)',
+              }}
+            />,
+            document.body,
+          )
+        : null}
+    </>
+  )
+}
+
+/** Bảng trang trí trong cửa sổ: khay sticker, màu băng keo, trang trí mẫu và bỏ hết. */
+export function DecorPanel({
+  decor,
+  dropTarget,
+  onChange,
+  className,
+}: {
+  decor: Decor
+  dropTarget: RefObject<HTMLElement | null>
+  onChange: (decor: Decor) => void
+  className?: string
+}) {
   const full = decor.stickers.length >= MAX_STICKERS
 
   return (
-    <div className="grid gap-4">
+    <div className={cn('grid content-start gap-5', className)}>
       <div className="grid gap-2">
         <h3 className="font-semibold">Thêm sticker</h3>
         <div className="flex flex-wrap gap-2">
           {STICKER_CHOICES.map((choice) => (
-            <Button
+            <TrayItem
               key={choice.name}
-              variant="outline"
-              className="size-14 p-1.5"
-              aria-label={`Thêm sticker ${choice.label}`}
-              title={choice.label}
+              name={choice.name}
+              label={choice.label}
               disabled={full}
-              onClick={() => onChange(addSticker(decor, choice.name))}
-            >
-              <SeaIcon name={choice.name} className="size-full" />
-            </Button>
+              dropTarget={dropTarget}
+              onAdd={() => onChange(addSticker(decor, choice.name))}
+              onDrop={(position) => onChange(addStickerAt(decor, choice.name, position))}
+            />
           ))}
         </div>
         <p id={HELP_ID} className="text-sm text-muted-foreground">
           {full ? `Đã đủ ${MAX_STICKERS} sticker. ` : `${decor.stickers.length}/${MAX_STICKERS} sticker. `}
-          Kéo sticker trên album để đổi chỗ, hoặc chọn sticker rồi dùng phím mũi tên. Bấm dấu × hoặc phím Delete để gỡ.
+          Kéo sticker vào thiệp hoặc bấm để thêm. Trên thiệp, kéo để đổi chỗ (hoặc chọn rồi dùng phím mũi tên), bấm dấu
+          × hoặc phím Delete để gỡ.
         </p>
       </div>
 
@@ -187,16 +334,16 @@ export function DecorPanel({ decor, onChange }: { decor: Decor; onChange: (decor
           aria-labelledby="dlm-tape"
           value={decor.tape}
           onValueChange={(value) => onChange({ ...decor, tape: value as Tape })}
-          className="flex flex-wrap gap-x-5 gap-y-2"
+          className="grid grid-cols-2 gap-x-4 gap-y-1"
         >
           {TAPE_CHOICES.map((choice) => (
-            <div key={choice.value} className="flex min-h-11 items-center gap-2">
+            <div key={choice.value} className="flex min-h-10 items-center gap-2">
               <RadioGroupItem id={`dlm-tape-${choice.value}`} value={choice.value} />
-              <Label htmlFor={`dlm-tape-${choice.value}`} className="flex items-center gap-2">
+              <Label htmlFor={`dlm-tape-${choice.value}`} className="flex items-center gap-2 whitespace-nowrap">
                 {choice.value === 'none' ? null : (
                   <span
                     aria-hidden
-                    className="h-4 w-10 -rotate-3 rounded-[2px]"
+                    className="h-4 w-9 -rotate-3 rounded-[2px]"
                     style={{ background: tapeBackground(choice.value) }}
                   />
                 )}

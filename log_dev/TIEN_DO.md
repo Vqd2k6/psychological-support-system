@@ -35,6 +35,7 @@ Chỉ đổi frontend, API giữ nguyên. Thay ô "Trang trí băng keo, sao bi�
 - **Băng keo:** 4 lựa chọn (Xanh biển, Hồng, Vàng cát, Không dán), cùng màu trên màn hình và trên canvas. Nút "Trang trí mẫu" và "Bỏ hết trang trí"; "Làm lại" trả về bộ mẫu.
 - **Bưu thiếp PNG:** vẽ sticker bằng ảnh icon theo tỷ lệ vị trí trên album, thay sao biển và vỏ sò vẽ tay. `renderPostcard` tách khỏi `savePostcard`; cửa sổ **Xem trước bưu thiếp** dùng lại ảnh đã vẽ khi tải về.
 - **Kiểm thử:** 6 test mới (thêm, dời, gỡ sticker; bỏ hết và trang trí mẫu; giới hạn 12; xem trước và tải; 2 test `decor.ts`), sửa test lưu bưu thiếp và Làm lại. Đã chụp bằng Chrome headless ở 1440×816 và 390×844, kéo thả thật một sticker và đối chiếu với bản xem trước.
+- **Sửa luồng theo góp ý** (trang trí nằm dưới album nên không thấy thiệp khi chọn): phần *Hoàn thiện* chỉ hiện khi có ít nhất 1 ảnh, gồm Trang trí, Xem trước, Tải PNG, Làm lại. *Trang trí* mở `DecorEditor`: nền là bưu thiếp thật (`renderPostcard` không sticker, vẽ lại khi đổi băng keo), sticker phủ lên theo tỷ lệ bưu thiếp nên khớp PNG cả trên điện thoại; kéo sticker từ khay thả vào thiệp (pointer events, bóng icon đi theo con trỏ) hoặc bấm để thêm. `SLOTS` tính lại theo bố cục bưu thiếp. Album trên trang chỉ hiện sticker để nhìn. Thêm test: ẩn/hiện phần Hoàn thiện, kéo từ khay thả đúng chỗ (thả ngoài thiệp thì không dán), `addStickerAt`; test Làm lại kiểm mọi `blob:` đã tạo đều được thu hồi.
 
 ### 2026-12-16: Xem chứng chỉ trên web, pháo hoa cá ngựa khi xong bài thư giãn (nhánh `dev`)
 

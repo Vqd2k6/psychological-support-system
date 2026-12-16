@@ -90,6 +90,16 @@ function mockCanvas() {
 }
 
 const stickers = () => screen.queryAllByRole('button', { name: /^Sticker / })
+const names = () => stickers().map((button) => button.getAttribute('aria-label'))
+
+type User = ReturnType<typeof renderRoute>['user']
+
+/** Chọn ảnh hiện tại rồi mở cửa sổ trang trí. */
+async function openEditor(user: User) {
+  await user.upload(await screen.findByLabelText('Chọn ảnh hiện tại'), photo())
+  await user.click(screen.getByRole('button', { name: 'Trang trí' }))
+  return screen.findByRole('dialog', { name: 'Trang trí bưu thiếp' })
+}
 
 let created = 0
 beforeEach(() => {
@@ -213,43 +223,72 @@ describe('Dear Little Me', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled()
   })
 
-  it('Làm lại xóa sạch ảnh, lời nhắn và thu hồi mọi blob:', async () => {
+  it('Làm lại xóa sạch ảnh, lời nhắn, trang trí và thu hồi mọi blob:', async () => {
     const remaining = { value: 3 }
     base(generation(remaining), () => quota({ remaining: remaining.value }))
+    mockCanvas()
     const { user } = renderRoute(PAGE)
 
     await user.upload(await screen.findByLabelText('Chọn ảnh hiện tại'), photo())
     await user.click(screen.getByRole('button', { name: 'Tạo ảnh lúc nhỏ bằng AI' }))
     await waitFor(() => expect(screen.getByRole('img', { name: 'Ảnh lúc nhỏ' })).toBeInTheDocument())
     await user.type(screen.getByRole('textbox', { name: 'Lời nhắn' }), 'Chào em')
-    await user.click(screen.getByRole('button', { name: 'Thêm sticker cá ngựa' }))
-    await user.click(screen.getByRole('radio', { name: 'Hồng' }))
+    await user.click(screen.getByRole('button', { name: 'Trang trí' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Trang trí bưu thiếp' })
+    await within(dialog).findByRole('img', { name: 'Bưu thiếp đang trang trí' })
+    await user.click(within(dialog).getByRole('button', { name: 'Thêm sticker cá ngựa' }))
+    await user.click(within(dialog).getByRole('radio', { name: 'Hồng' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Xong' }))
 
     await user.click(screen.getByRole('button', { name: 'Làm lại' }))
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Lời nhắn' })).toHaveValue('')
+    // Chưa có ảnh thì chưa có phần Hoàn thiện.
+    expect(screen.queryByRole('heading', { name: 'Hoàn thiện' })).not.toBeInTheDocument()
+    // Mọi blob: đã tạo (ảnh, nền bưu thiếp) đều được thu hồi.
+    const createdUrls = vi.mocked(URL.createObjectURL).mock.results.map((result) => result.value as string)
+    const revoked = vi.mocked(URL.revokeObjectURL).mock.calls.map(([url]) => url)
+    expect(new Set(revoked)).toEqual(new Set(createdUrls))
+
     // Trang trí trở về bộ mẫu.
-    expect(screen.getByRole('radio', { name: 'Xanh biển' })).toBeChecked()
-    expect(stickers().map((button) => button.getAttribute('aria-label'))).toEqual(['Sticker sao biển', 'Sticker vỏ sò'])
-    expect(
-      vi
-        .mocked(URL.revokeObjectURL)
-        .mock.calls.map(([url]) => url)
-        .sort(),
-    ).toEqual(['blob:test/1', 'blob:test/2'])
+    const again = await openEditor(user)
+    expect(within(again).getByRole('radio', { name: 'Xanh biển' })).toBeChecked()
+    expect(names()).toEqual(['Sticker sao biển', 'Sticker vỏ sò'])
   })
 })
 
 describe('Dear Little Me: trang trí', () => {
-  it('thêm sticker từ khay, dời bằng phím mũi tên, gỡ bằng Delete', async () => {
+  it('chưa có ảnh thì chưa có phần Hoàn thiện; có 1 ảnh thì hiện đủ 4 nút', async () => {
     base({})
     const { user } = renderRoute(PAGE)
 
-    await user.click(await screen.findByRole('button', { name: 'Thêm sticker cá ngựa' }))
-    const seahorse = screen.getByRole('button', { name: 'Sticker cá ngựa' })
-    expect(stickers()).toHaveLength(3)
-    expect(seahorse).toHaveAccessibleDescription(/Kéo sticker trên album để đổi chỗ/)
+    expect(await screen.findByText('Chọn ít nhất 1 ảnh để trang trí, xem trước và tải bưu thiếp.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Trang trí' })).not.toBeInTheDocument()
+
+    await user.upload(screen.getByLabelText('Chọn ảnh hiện tại'), photo())
+
+    expect(screen.getByRole('heading', { name: 'Hoàn thiện' })).toBeInTheDocument()
+    for (const name of ['Trang trí', 'Xem trước bưu thiếp', 'Tải bưu thiếp PNG', 'Làm lại'])
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    expect(screen.getByText('Đang dùng 2 sticker, băng keo Xanh biển.')).toBeInTheDocument()
+  })
+
+  it('cửa sổ trang trí hiện đúng bưu thiếp; thêm sticker bằng cách bấm, dời bằng phím mũi tên, gỡ bằng Delete và ×', async () => {
+    base({})
+    mockCanvas()
+    const { user } = renderRoute(PAGE)
+
+    const dialog = await openEditor(user)
+    expect(await within(dialog).findByRole('img', { name: 'Bưu thiếp đang trang trí' })).toHaveAttribute(
+      'src',
+      expect.stringMatching(/^blob:test\//),
+    )
+
+    await user.click(within(dialog).getByRole('button', { name: 'Thêm sticker cá ngựa' }))
+    const seahorse = within(dialog).getByRole('button', { name: 'Sticker cá ngựa' })
+    expect(names()).toHaveLength(3)
+    expect(seahorse).toHaveAccessibleDescription(/Kéo sticker vào thiệp hoặc bấm để thêm/)
     const holder = seahorse.parentElement as HTMLElement
     const left = Number.parseFloat(holder.style.left)
 
@@ -258,36 +297,73 @@ describe('Dear Little Me: trang trí', () => {
     expect(Number.parseFloat(holder.style.left)).toBeCloseTo(left + 2)
 
     await user.keyboard('{Delete}')
-    expect(screen.queryByRole('button', { name: 'Sticker cá ngựa' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Sticker cá ngựa' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Gỡ sticker vỏ sò' }))
-    expect(stickers().map((button) => button.getAttribute('aria-label'))).toEqual(['Sticker sao biển'])
+    await user.click(within(dialog).getByRole('button', { name: 'Gỡ sticker vỏ sò' }))
+    expect(names()).toEqual(['Sticker sao biển'])
+
+    await user.click(within(dialog).getByRole('button', { name: 'Xong' }))
+    expect(screen.getByText('Đang dùng 1 sticker, băng keo Xanh biển.')).toBeInTheDocument()
+  })
+
+  it('kéo sticker từ khay thả vào đúng chỗ trên thiệp', async () => {
+    base({})
+    mockCanvas()
+    const { user } = renderRoute(PAGE)
+
+    const dialog = await openEditor(user)
+    const stage = within(dialog).getByTestId('dlm-stage')
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 500, 550))
+    const tray = within(dialog).getByRole('button', { name: 'Thêm sticker cá ngựa' })
+
+    fireEvent.pointerDown(tray, { button: 0, clientX: 900, clientY: 300 })
+    fireEvent.pointerMove(tray, { clientX: 700, clientY: 300 })
+    fireEvent.pointerMove(tray, { clientX: 350, clientY: 325 })
+    fireEvent.pointerUp(tray, { clientX: 350, clientY: 325 })
+    // Trình duyệt bắn thêm click sau khi thả: không được thêm sticker thứ hai.
+    fireEvent.click(tray)
+
+    expect(names()).toEqual(['Sticker sao biển', 'Sticker vỏ sò', 'Sticker cá ngựa'])
+    const holder = within(dialog).getByRole('button', { name: 'Sticker cá ngựa' }).parentElement as HTMLElement
+    expect(holder.style.left).toBe('50%')
+    expect(holder.style.top).toBe('50%')
+
+    // Thả ra ngoài thiệp thì không dán.
+    fireEvent.pointerDown(tray, { button: 0, clientX: 900, clientY: 300 })
+    fireEvent.pointerMove(tray, { clientX: 950, clientY: 300 })
+    fireEvent.pointerUp(tray, { clientX: 950, clientY: 300 })
+    fireEvent.click(tray)
+    expect(names()).toHaveLength(3)
   })
 
   it('bỏ hết trang trí, rồi trang trí mẫu dán lại bộ mặc định', async () => {
     base({})
+    mockCanvas()
     const { user } = renderRoute(PAGE)
 
-    await user.click(await screen.findByRole('button', { name: 'Bỏ hết trang trí' }))
-    expect(stickers()).toHaveLength(0)
-    expect(screen.getByRole('radio', { name: 'Không dán' })).toBeChecked()
-    expect(screen.getByRole('button', { name: 'Bỏ hết trang trí' })).toBeDisabled()
+    const dialog = await openEditor(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Bỏ hết trang trí' }))
+    expect(names()).toHaveLength(0)
+    expect(within(dialog).getByRole('radio', { name: 'Không dán' })).toBeChecked()
+    expect(within(dialog).getByRole('button', { name: 'Bỏ hết trang trí' })).toBeDisabled()
 
-    await user.click(screen.getByRole('button', { name: 'Trang trí mẫu' }))
-    expect(stickers()).toHaveLength(2)
-    expect(screen.getByRole('radio', { name: 'Xanh biển' })).toBeChecked()
+    await user.click(within(dialog).getByRole('button', { name: 'Trang trí mẫu' }))
+    expect(names()).toHaveLength(2)
+    expect(within(dialog).getByRole('radio', { name: 'Xanh biển' })).toBeChecked()
   })
 
   it('tối đa 12 sticker', async () => {
     base({})
+    mockCanvas()
     const { user } = renderRoute(PAGE)
 
-    const fish = await screen.findByRole('button', { name: 'Thêm sticker cá' })
+    const dialog = await openEditor(user)
+    const fish = within(dialog).getByRole('button', { name: 'Thêm sticker cá' })
     for (let index = 0; index < 10; index += 1) await user.click(fish)
 
-    expect(stickers()).toHaveLength(12)
+    expect(names()).toHaveLength(12)
     expect(fish).toBeDisabled()
-    expect(screen.getByText(/Đã đủ 12 sticker/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Đã đủ 12 sticker/)).toBeInTheDocument()
   })
 
   it('xem trước bưu thiếp rồi tải về từ bản xem trước', async () => {
@@ -295,14 +371,13 @@ describe('Dear Little Me: trang trí', () => {
     const { canvases, load, save } = mockCanvas()
     const { user } = renderRoute(PAGE)
 
-    await user.click(await screen.findByRole('radio', { name: 'Vàng cát' }))
-    await user.click(screen.getByRole('button', { name: 'Thêm sticker san hô' }))
+    await user.upload(await screen.findByLabelText('Chọn ảnh hiện tại'), photo())
     await user.click(screen.getByRole('button', { name: 'Xem trước bưu thiếp' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Xem trước bưu thiếp' })
     const image = await within(dialog).findByRole('img', { name: /Bưu thiếp Dear Little Me/ })
     expect(image).toHaveAttribute('src', expect.stringMatching(/^blob:test\//))
-    expect(load.mock.calls.map(([src]) => src)).toEqual([SEA_ICONS.star, SEA_ICONS.shell, SEA_ICONS.coral])
+    expect(load.mock.calls.map(([src]) => src)).toEqual(['blob:test/1', SEA_ICONS.star, SEA_ICONS.shell])
 
     await user.click(within(dialog).getByRole('button', { name: 'Tải về PNG' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.any(Blob), 'dear-little-me.png'))

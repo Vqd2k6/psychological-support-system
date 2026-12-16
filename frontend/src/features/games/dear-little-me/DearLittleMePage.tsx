@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Eye, ImagePlus, RotateCcw, Sparkles, X } from 'lucide-react'
+import { Download, Eye, ImagePlus, Palette, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
@@ -12,8 +12,9 @@ import { cn } from 'cn'
 
 import { GameShell } from '../GameShell'
 import { ConsentDialog } from './ConsentDialog'
-import { DecorPanel, StickerLayer } from './Decoration'
-import { defaultDecor, tapeBackground, type Decor, type Tape } from './decor'
+import { DecorEditor, type PostcardBase } from './DecorEditor'
+import { StickerDisplay } from './Decoration'
+import { TAPE_CHOICES, defaultDecor, tapeBackground, type Decor, type Tape } from './decor'
 import { savePostcard } from './postcard'
 import { PostcardPreview, type PostcardDraft } from './PostcardPreview'
 import {
@@ -101,6 +102,14 @@ function Polaroid({ src, caption, tilt, tape }: { src: string | null; caption: s
   )
 }
 
+/** Một dòng tóm tắt trang trí đang dùng, hiện dưới các nút Hoàn thiện. */
+function decorSummary(decor: Decor): string {
+  const tape = TAPE_CHOICES.find((choice) => choice.value === decor.tape)?.label ?? ''
+  if (decor.stickers.length === 0 && decor.tape === 'none')
+    return 'Chưa trang trí. Bấm "Trang trí" để dán sticker và băng keo.'
+  return `Đang dùng ${decor.stickers.length} sticker, băng keo ${decor.tape === 'none' ? 'không dán' : tape}.`
+}
+
 function Album() {
   const queryClient = useQueryClient()
   const { data: quota, error: quotaError } = useQuery(quotaQuery)
@@ -109,6 +118,8 @@ function Album() {
   const [message, setMessage] = useState('')
   const [decor, setDecor] = useState<Decor>(defaultDecor)
   const [draft, setDraft] = useState<PostcardDraft | null>(null)
+  // Ảnh và lời nhắn lúc mở cửa sổ trang trí; giữ nguyên object để nền bưu thiếp không vẽ lại liên tục.
+  const [editing, setEditing] = useState<PostcardBase | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [consentOpen, setConsentOpen] = useState(false)
   const [declined, setDeclined] = useState(false)
@@ -116,6 +127,7 @@ function Album() {
   const controller = useRef<AbortController | null>(null)
   // Mọi blob: URL đã tạo, để thu hồi khi thay ảnh, làm lại hay rời trang.
   const urls = useRef(new Set<string>())
+  const photos = { child, now: now?.url ?? null }
 
   const track = (blob: Blob) => {
     const url = URL.createObjectURL(blob)
@@ -182,7 +194,7 @@ function Album() {
   })
 
   const postcard = useMutation({
-    mutationFn: () => savePostcard({ child, now: now?.url ?? null }, message, decor),
+    mutationFn: () => savePostcard(photos, message, decor),
     onSuccess: () => toast.success('Đã lưu bưu thiếp dear-little-me.png.'),
   })
 
@@ -227,6 +239,7 @@ function Album() {
     setMessage('')
     setDecor(defaultDecor())
     setDraft(null)
+    setEditing(null)
     setProblem(null)
     setDeclined(false)
     generate.reset()
@@ -284,7 +297,7 @@ function Album() {
             {message.length}/{MAX_MESSAGE} ký tự
           </p>
         </div>
-        <StickerLayer decor={decor} onChange={setDecor} />
+        <StickerDisplay stickers={decor.stickers} />
       </section>
 
       {problem ? <FormError>{problem}</FormError> : null}
@@ -378,33 +391,43 @@ function Album() {
         ) : null}
       </section>
 
-      <section aria-labelledby="dlm-finish" className="paper grid gap-3 p-4 sm:p-5">
-        <h2 id="dlm-finish" className="text-lg font-semibold">
-          Hoàn thiện
-        </h2>
-        <DecorPanel decor={decor} onChange={setDecor} />
-        <div className="flex flex-wrap gap-2 border-t pt-3">
-          <Button
-            variant="outline"
-            className="min-h-11"
-            onClick={() => setDraft({ photos: { child, now: now?.url ?? null }, message, decor })}
-          >
-            <Eye aria-hidden />
-            Xem trước bưu thiếp
-          </Button>
-          <Button className="min-h-11" disabled={postcard.isPending} onClick={() => postcard.mutate()}>
-            <Download aria-hidden />
-            Tải bưu thiếp PNG
-          </Button>
-          <Button variant="outline" className="min-h-11" onClick={reset}>
-            <RotateCcw aria-hidden />
-            Làm lại
-          </Button>
-        </div>
-        {postcard.error ? <FormError>{errorMessage(postcard.error)}</FormError> : null}
-        <p className="text-sm text-muted-foreground">{DELETED_NOTICE}</p>
-      </section>
+      {child || now ? (
+        <section aria-labelledby="dlm-finish" className="paper grid gap-3 p-4 sm:p-5">
+          <h2 id="dlm-finish" className="text-lg font-semibold">
+            Hoàn thiện
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <Button className="min-h-11" onClick={() => setEditing({ photos, message })}>
+              <Palette aria-hidden />
+              Trang trí
+            </Button>
+            <Button variant="outline" className="min-h-11" onClick={() => setDraft({ photos, message, decor })}>
+              <Eye aria-hidden />
+              Xem trước bưu thiếp
+            </Button>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={postcard.isPending}
+              onClick={() => postcard.mutate()}
+            >
+              <Download aria-hidden />
+              Tải bưu thiếp PNG
+            </Button>
+            <Button variant="outline" className="min-h-11" onClick={reset}>
+              <RotateCcw aria-hidden />
+              Làm lại
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground">{decorSummary(decor)}</p>
+          {postcard.error ? <FormError>{errorMessage(postcard.error)}</FormError> : null}
+          <p className="text-sm text-muted-foreground">{DELETED_NOTICE}</p>
+        </section>
+      ) : (
+        <p className="text-sm text-muted-foreground">Chọn ít nhất 1 ảnh để trang trí, xem trước và tải bưu thiếp.</p>
+      )}
 
+      <DecorEditor base={editing} decor={decor} onChange={setDecor} onClose={() => setEditing(null)} />
       <PostcardPreview draft={draft} onClose={() => setDraft(null)} />
 
       <ConsentDialog
