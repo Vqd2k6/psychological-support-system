@@ -57,8 +57,9 @@ Tài liệu này đặc tả đầy đủ phân hệ **Thư giãn và Trò chơi
      - **Chế độ dự phòng (Fallback):** Nếu nhân viên đã hết 3 lượt AI trong ngày, hoặc muốn dùng ảnh thật hồi nhỏ, hoặc dịch vụ AI tạm thời gián đoạn -> luôn cho phép bấm **"Tải ảnh ngày bé từ thiết bị"** để tự ghép 2 ảnh thủ công (xử lý trực tiếp trên trình duyệt).
   3. **Viết lời nhắn & Trang trí:**
      - Ô nhập *"Gửi em của ngày bé…"* hiển thị bằng **font chữ viết tay**, tối đa **600 ký tự**.
-     - Cho phép bật/tắt họa tiết trang trí mẫu (băng keo giấy, sao biển, vỏ sò).
+     - **Trang trí** (phần *Hoàn thiện*): khay **sticker giấy cắt** (cá ngựa, sao biển, vỏ sò, san hô, cá, bong bóng, rong biển, mỏ neo, thuyền), tối đa **12 sticker**; sticker dán vào chỗ trống quanh mép album, **kéo thả** bằng chuột/cảm ứng hoặc **phím mũi tên** để đổi chỗ, nút × hoặc phím *Delete* để gỡ. Chọn màu **băng keo** dán khung ảnh (*Xanh biển*, *Hồng*, *Vàng cát*, *Không dán*). Nút **"Trang trí mẫu"** dán lại bộ mặc định (băng keo xanh biển, sao biển, vỏ sò) và **"Bỏ hết trang trí"** gỡ tất cả. Vị trí sticker lưu theo tỷ lệ album nên bưu thiếp PNG đặt sticker đúng chỗ tương ứng.
   4. **Lưu & Tải về / Làm lại:**
+     - Nút **"Xem trước bưu thiếp"**: mở cửa sổ hiện đúng ảnh PNG sẽ tải về (trên điện thoại album xếp 1 cột nên bố cục khác bưu thiếp), có nút tải về dùng lại ảnh đã vẽ.
      - Nút **"Tải bưu thiếp PNG"**: Render toàn bộ 2 khung ảnh + lời nhắn + trang trí thành 1 ảnh PNG độ phân giải cao (`1000 × 1100 px`, tên file `dear-little-me.png`) tải về thiết bị.
      - Nút **"Làm lại"**: Xóa sạch phiên hiện tại để thực hiện lại.
 - **Ràng buộc Bảo mật Ảnh Sinh trắc học (Bắt buộc — Đã chốt với Stakeholder):**

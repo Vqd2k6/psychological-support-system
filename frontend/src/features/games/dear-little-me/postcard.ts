@@ -3,9 +3,13 @@
  * PNG 1000 × 1100 (FR-GAME-01 bước 4).
  */
 
-import { savePng, wrapLines } from '@/lib/canvas'
+import { SEA_ICONS, type SeaIconName } from '@/components/seaIcons'
+import { renderPng, wrapLines } from '@/lib/canvas'
+import { saveBlob } from '@/lib/download'
 
 import * as images from '@/lib/image'
+
+import { STICKER_SCALE, TAPES, type Decor, type Tape } from './decor'
 
 export const POSTCARD = { width: 1000, height: 1100, fileName: 'dear-little-me.png' } as const
 
@@ -20,7 +24,9 @@ export type PostcardInput = {
   child: HTMLImageElement | null
   now: HTMLImageElement | null
   message: string
-  stickers: boolean
+  decor: Decor
+  /** Ảnh icon đã nạp của các sticker đang dùng. */
+  icons: Partial<Record<SeaIconName, HTMLImageElement>>
 }
 
 /** Số giả ngẫu nhiên có hạt giống: nhiễu hạt giống hệt nhau mỗi lần tải. */
@@ -52,7 +58,7 @@ const FRAME_H = 470
 const PHOTO = 350
 const TOP = 150
 
-function polaroid(context: CanvasRenderingContext2D, frame: Frame, stickers: boolean): void {
+function polaroid(context: CanvasRenderingContext2D, frame: Frame, tape: Tape): void {
   context.save()
   context.translate(frame.x, TOP + FRAME_H / 2)
   context.rotate((frame.angle * Math.PI) / 180)
@@ -75,13 +81,14 @@ function polaroid(context: CanvasRenderingContext2D, frame: Frame, stickers: boo
   context.font = `34px ${HAND}`
   context.textAlign = 'center'
   context.fillText(frame.caption, FRAME_W / 2, inset + PHOTO + 62)
-  if (stickers) {
-    // Băng keo giấy sọc xanh biển.
+  if (tape !== 'none') {
+    // Băng keo giấy sọc, màu theo lựa chọn.
+    const [stripe, base] = TAPES[tape]
     context.translate(FRAME_W / 2, -6)
     context.rotate((-frame.angle * 2 * Math.PI) / 180)
-    context.fillStyle = 'rgba(214, 236, 236, 0.85)'
+    context.fillStyle = base
     context.fillRect(-75, -18, 150, 40)
-    context.fillStyle = 'rgba(168, 211, 214, 0.85)'
+    context.fillStyle = stripe
     for (let x = -75; x < 75; x += 14) context.fillRect(x, -18, 8, 40)
   }
   context.restore()
@@ -144,55 +151,6 @@ function waves(context: CanvasRenderingContext2D, edge: 'top' | 'bottom'): void 
   context.restore()
 }
 
-function starfish(context: CanvasRenderingContext2D, x: number, y: number, size: number, angle: number): void {
-  context.save()
-  context.translate(x, y)
-  context.rotate((angle * Math.PI) / 180)
-  context.beginPath()
-  for (let index = 0; index < 10; index += 1) {
-    const radius = index % 2 === 0 ? size : size * 0.42
-    const turn = -Math.PI / 2 + (index * Math.PI) / 5
-    context.lineTo(radius * Math.cos(turn), radius * Math.sin(turn))
-  }
-  context.closePath()
-  context.fillStyle = '#ef9a62'
-  context.strokeStyle = '#ef9a62'
-  context.lineWidth = size * 0.28
-  context.lineJoin = 'round'
-  context.fill()
-  context.stroke()
-  context.fillStyle = '#fff1d6'
-  for (let index = 0; index < 5; index += 1) {
-    const turn = -Math.PI / 2 + (index * 2 * Math.PI) / 5
-    context.beginPath()
-    context.arc(size * 0.5 * Math.cos(turn), size * 0.5 * Math.sin(turn), size * 0.07, 0, 2 * Math.PI)
-    context.fill()
-  }
-  context.restore()
-}
-
-function shell(context: CanvasRenderingContext2D, x: number, y: number, size: number, angle: number): void {
-  context.save()
-  context.translate(x, y)
-  context.rotate((angle * Math.PI) / 180)
-  context.fillStyle = '#f4cbbb'
-  context.beginPath()
-  context.moveTo(0, size * 0.55)
-  context.arc(0, size * 0.55, size, Math.PI * 1.15, Math.PI * 1.85)
-  context.closePath()
-  context.fill()
-  context.strokeStyle = '#d98b7a'
-  context.lineWidth = size * 0.06
-  for (let ray = -2; ray <= 2; ray += 1) {
-    const turn = -Math.PI / 2 + ray * 0.24
-    context.beginPath()
-    context.moveTo(0, size * 0.55)
-    context.lineTo(size * 0.9 * Math.cos(turn), size * 0.55 + size * 0.9 * Math.sin(turn))
-    context.stroke()
-  }
-  context.restore()
-}
-
 function bubbles(context: CanvasRenderingContext2D, points: [number, number, number][]): void {
   context.fillStyle = 'rgba(249, 246, 233, 0.85)'
   context.strokeStyle = '#79adba'
@@ -205,18 +163,18 @@ function bubbles(context: CanvasRenderingContext2D, points: [number, number, num
   }
 }
 
-function decorations(context: CanvasRenderingContext2D): void {
-  // Đặt ở lề, ngoài khung ảnh và khung chữ.
-  starfish(context, 50, 112, 28, -12)
-  shell(context, 952, 104, 32, 14)
-  starfish(context, 954, 1000, 24, 18)
-  shell(context, 46, 1010, 26, -10)
-  bubbles(context, [
-    [500, 668, 9],
-    [516, 646, 5],
-    [966, 420, 7],
-    [34, 440, 6],
-  ])
+/** Sticker giấy cắt, đặt theo tỷ lệ vị trí trên album, xoay nhẹ như dán tay. */
+function stickers(context: CanvasRenderingContext2D, input: PostcardInput): void {
+  const size = POSTCARD.width * STICKER_SCALE
+  for (const sticker of input.decor.stickers) {
+    const image = input.icons[sticker.name]
+    if (!image) continue
+    context.save()
+    context.translate(sticker.x * POSTCARD.width, sticker.y * POSTCARD.height)
+    context.rotate((sticker.angle * Math.PI) / 180)
+    context.drawImage(image, -size / 2, -size / 2, size, size)
+    context.restore()
+  }
 }
 
 export function drawPostcard(context: CanvasRenderingContext2D, input: PostcardInput): void {
@@ -229,24 +187,37 @@ export function drawPostcard(context: CanvasRenderingContext2D, input: PostcardI
   context.font = `56px ${HAND}`
   context.textAlign = 'center'
   context.fillText('Dear Little Me', POSTCARD.width / 2, 92)
-  polaroid(context, { image: input.child, caption: 'Ảnh lúc nhỏ', x: 270, angle: -3 }, input.stickers)
-  polaroid(context, { image: input.now, caption: 'Ảnh hiện tại', x: 730, angle: 3 }, input.stickers)
+  polaroid(context, { image: input.child, caption: 'Ảnh lúc nhỏ', x: 270, angle: -3 }, input.decor.tape)
+  polaroid(context, { image: input.now, caption: 'Ảnh hiện tại', x: 730, angle: 3 }, input.decor.tape)
   letter(context, input.message)
-  if (input.stickers) decorations(context)
+  // Bong bóng nhỏ ở lề, như dải sóng trên album.
+  bubbles(context, [
+    [500, 668, 9],
+    [516, 646, 5],
+    [966, 420, 7],
+    [34, 440, 6],
+  ])
+  stickers(context, input)
 }
 
-/** Nạp 2 ảnh từ `blob:` URL rồi lưu bưu thiếp PNG xuống máy. */
-export async function savePostcard(
-  urls: { child: string | null; now: string | null },
-  message: string,
-  stickers: boolean,
-) {
+export type PostcardPhotos = { child: string | null; now: string | null }
+
+/** Nạp 2 ảnh từ `blob:` URL và icon của các sticker đang dùng, rồi vẽ bưu thiếp PNG. */
+export async function renderPostcard(photos: PostcardPhotos, message: string, decor: Decor): Promise<Blob> {
   // Phông viết tay chỉ tải khi trang dùng tới; canvas vẽ trước khi tải xong sẽ ra phông mặc định.
   await document.fonts?.load?.(`36px ${HAND}`).catch(() => [])
   const [child, now] = await Promise.all(
-    [urls.child, urls.now].map((url) => (url ? images.loadImage(url) : Promise.resolve(null))),
+    [photos.child, photos.now].map((url) => (url ? images.loadImage(url) : Promise.resolve(null))),
   )
-  await savePng(POSTCARD.fileName, POSTCARD.width, POSTCARD.height, (context) =>
-    drawPostcard(context, { child: child ?? null, now: now ?? null, message, stickers }),
+  const names = [...new Set(decor.stickers.map((sticker) => sticker.name))]
+  const loaded = await Promise.all(names.map((name) => images.loadImage(SEA_ICONS[name])))
+  const icons = Object.fromEntries(names.map((name, index) => [name, loaded[index]]))
+  return renderPng(POSTCARD.width, POSTCARD.height, (context) =>
+    drawPostcard(context, { child: child ?? null, now: now ?? null, message, decor, icons }),
   )
+}
+
+/** Lưu bưu thiếp xuống máy. Có sẵn ảnh đã vẽ (từ bản xem trước) thì dùng lại, không vẽ lần nữa. */
+export async function savePostcard(photos: PostcardPhotos, message: string, decor: Decor, blob?: Blob) {
+  saveBlob(blob ?? (await renderPostcard(photos, message, decor)), POSTCARD.fileName)
 }

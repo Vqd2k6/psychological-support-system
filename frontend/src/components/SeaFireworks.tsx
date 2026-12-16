@@ -1,15 +1,10 @@
 import { useEffect, useRef } from 'react'
 
-import anchor from '@/assets/seahorses/icons/anchor.webp'
-import bubble from '@/assets/seahorses/icons/bubble.webp'
-import coral from '@/assets/seahorses/icons/coral.webp'
-import fish from '@/assets/seahorses/icons/fish.webp'
-import kelp from '@/assets/seahorses/icons/kelp.webp'
-import seahorse from '@/assets/seahorses/icons/seahorse.webp'
-import shell from '@/assets/seahorses/icons/shell.webp'
-import star from '@/assets/seahorses/icons/star.webp'
 import { motionReduced } from '@/lib/motion'
 
+import { SEA_ICONS } from './seaIcons'
+
+const { anchor, bubble, coral, fish, kelp, seahorse, shell, star } = SEA_ICONS
 /** Icon giấy cắt bay ra khi pháo nổ; cá ngựa xuất hiện nhiều hơn. */
 const ICONS = [seahorse, coral, shell, seahorse, star, fish, seahorse, bubble, anchor, kelp, star, coral]
 

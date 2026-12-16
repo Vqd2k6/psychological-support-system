@@ -27,6 +27,15 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 
 ## Nhật ký
 
+### 2026-12-16: Trang trí bưu thiếp Dear Little Me (nhánh `dev`)
+
+Chỉ đổi frontend, API giữ nguyên. Thay ô "Trang trí băng keo, sao biển, vỏ sò" (bật/tắt bộ cố định) bằng phần trang trí thật.
+
+- **Sticker:** khay 9 icon giấy cắt có sẵn (`components/seaIcons.ts`, tách bản đồ icon khỏi `SeaIcon.tsx`), tối đa 12 sticker. Dán vào chỗ trống kế tiếp quanh mép album (`dear-little-me/decor.ts`), kéo thả bằng pointer events hoặc phím mũi tên, × / *Delete* để gỡ, nảy nhẹ khi dán (tắt khi giảm chuyển động).
+- **Băng keo:** 4 lựa chọn (Xanh biển, Hồng, Vàng cát, Không dán), cùng màu trên màn hình và trên canvas. Nút "Trang trí mẫu" và "Bỏ hết trang trí"; "Làm lại" trả về bộ mẫu.
+- **Bưu thiếp PNG:** vẽ sticker bằng ảnh icon theo tỷ lệ vị trí trên album, thay sao biển và vỏ sò vẽ tay. `renderPostcard` tách khỏi `savePostcard`; cửa sổ **Xem trước bưu thiếp** dùng lại ảnh đã vẽ khi tải về.
+- **Kiểm thử:** 6 test mới (thêm, dời, gỡ sticker; bỏ hết và trang trí mẫu; giới hạn 12; xem trước và tải; 2 test `decor.ts`), sửa test lưu bưu thiếp và Làm lại. Đã chụp bằng Chrome headless ở 1440×816 và 390×844, kéo thả thật một sticker và đối chiếu với bản xem trước.
+
 ### 2026-12-16: Xem chứng chỉ trên web, pháo hoa cá ngựa khi xong bài thư giãn (nhánh `dev`)
 
 Chỉ đổi frontend, API giữ nguyên.
