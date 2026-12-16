@@ -162,6 +162,9 @@ async def test_a_flower_needs_a_known_kind_and_a_place_on_the_reef(
     [
         ("Mình muốn tự tử cho xong.", "ERR-GAME-007"),
         ("Sếp đúng là đồ ngu ngốc.", "ERR-GAME-006"),
+        ("cc", "ERR-GAME-006"),
+        ("đmm", "ERR-GAME-006"),
+        ("dit me mày", "ERR-GAME-006"),
         ("Ai cần thì gọi mình 0901 234 567 nhé.", "ERR-GAME-006"),
         ("Viết cho mình ở ban.an@gmail.com", "ERR-GAME-006"),
     ],

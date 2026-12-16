@@ -158,7 +158,14 @@ Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được ch
      - Nhóm 2–5: chỉ khi **cả câu** không có dấu nào, và từ cấm đó cho phép (`match_undiacritized = true`). Từ một âm tiết và cụm dễ nhầm (`con cho`, `tam than`, `vo dung`...) đặt là `false`.
    - **Biến thể lách luật:** chuỗi từ 3 chữ cái rời trở lên được ghép lại rồi so (`t u t u`, `c ặ c`). Riêng Nhóm 1 so cả dạng viết liền từ 4 ký tự (`tutu`, `tusat`).
    - Không so khớp chuỗi con: `ngu` không khớp trong `nguoi`.
-3. Đối với **Khu vườn bí mật**, bổ sung **Regex chặn thông tin liên hệ**: URL (`https?:`, `www\.`, `.com`, `.vn`, `.net`), địa chỉ Email (`[\w.+-]+@[\w.-]+`) và số điện thoại (`\d(?:[\s()-]*\d){7,}`).
+   - **Riêng Nhóm 2–5 ở Khu vườn bí mật** còn bắt các cách viết lách sau (không áp dụng cho Nhóm 1, Chat AI và Tự đánh giá, nên không ảnh hưởng SOS):
+     - kéo dài chữ: `đmm`, `vãiiii`;
+     - số hoặc ký hiệu thay chữ: `l0n`, `c@c`; tên phòng như `D41` không tính;
+     - che chữ: `f*ck`, `đ*t`;
+     - viết liền cụm từ 5 ký tự trở lên: `occho`, `khốnnạn`;
+     - chữ toàn khổ, ký tự ẩn, chữ Kirin giống chữ Latin.
+   - **Chống chặn nhầm ở Nhóm 2–5:** bỏ qua cụm vô hại có chứa từ cấm (`làm tình nguyện`, `trả thù lao`, `con gái gọi`, `trứng cút`, `500 ml`...). Cụm không dấu trùng với từ thường (`ngu`, `con cac`, `cai lon`, `du ma`, `dau buoi`) chỉ tính khi câu có chữ có dấu, hoặc cả lời nhắn chỉ có cụm đó.
+3. Đối với **Khu vườn bí mật**, bổ sung **Regex chặn thông tin liên hệ**: URL (`https?:`, `www\.`, `.com`, `.vn`, `.net`), địa chỉ Email (`[\w.+-]+@[\w.-]+`) và số điện thoại (`\d(?:[\s()-]*\d){7,}`, hoặc số có dấu chấm bắt đầu bằng `0` hay `+84`).
 4. **Thứ tự ưu tiên kiểm tra:** Luôn kiểm tra **Nhóm 1 (Tự hại / Nguy cơ an toàn)** trước tiên; nếu dính cả Nhóm 1 và nhóm khác, luôn áp dụng kịch bản xử lý của **Nhóm 1**.
 
 ### 6.2. Bảng 5 Nhóm Từ cấm (Nạp mặc định từ `DANH SÁCH TỪ CẤM.pdf`)
@@ -170,6 +177,14 @@ Nhóm 2–5 không áp dụng cho Chat AI vì nhân viên cần kể được ch
 | **Nhóm 3** | **Từ ngữ Thô tục, Chửi thề** | *Tiếng Việt & biến thể:* `đm`, `đkm`, `vcl`, `vl`, `vãi`, `đéo`, `đ*o`, `cặc`, `lồn`, `buồi`, `dái`, `đĩ`, `điếm`, `phò`, `chó đẻ`, `khốn nạn`, `mất dạy`, `súc vật`, `súc sinh`, `đồ chó`, `thằng chó`, `con chó`, `bố láo`, `láo toét`, `xàm lồn`, `xàm loz`, `ml`, `clm`, `cmn`, `cmm`, `dcm`, `dkm`.<br>*Tiếng Anh:* `fuck`, `shit`, `bitch`, `asshole`, `bastard`, `dick`, `pussy`, `whore`, `slut`, `stfu`, `wtf`, `motherfucker`. |
 | **Nhóm 4** | **Nội dung 18+, Bạo lực** | *Bạo lực:* `giết người`, `đâm chém`, `đánh đập`, `bạo hành`, `máu me`, `tra tấn`, `khủng bố`, `bom đạn`, `súng ống`, `đánh nhau`, `trả thù`.<br>*Nhạy cảm / 18+:* `khiêu dâm`, `làm tình`, `quan hệ tình dục`, `thủ dâm`, `hiếp dâm`, `cưỡng bức`, `ấu dâm`, `sex`, `porn`, `nude`, `xxx`, `jav`, `kích dục`, `gạ tình`. |
 | **Nhóm 5** | **Spam, Quảng cáo & Lừa đảo** | *Liên kết & Liên hệ:* `http`, `https`, `www`, `.com`, `.vn`, `.net`, `zalo`, `telegram`, `tele`, `inbox`, `ib`, `số điện thoại`, `sđt`.<br>*Cờ bạc & Tài chính:* `cá độ`, `cờ bạc`, `tài xỉu`, `lô đề`, `xóc đĩa`, `nổ hũ`, `bắn cá`, `vay tiền`, `bốc bát họ`, `kiếm tiền online`, `việc nhẹ lương cao`, `đầu tư siêu lợi nhuận`, `đa cấp`, `lừa đảo`. |
+
+**Phần đội bổ sung (chờ khách hàng rà lại).** Bảng trên là danh sách gốc của khách hàng. Ngày 2026-12-17 đội thêm 55 từ vì các từ này đăng được ở Khu vườn bí mật:
+
+| Nhóm | Từ bổ sung |
+|---|---|
+| **Nhóm 2** | `ngu`, `đồ ngu`, `thằng ngu`, `con ngu`, `lũ ngu`, `mày ngu`, `đồ ngốc`, `cút`, `thằng điên`, `con điên`, `đồ khùng`, `thằng khùng`, `idiot`, `stupid`, `moron`, `nigga`, `nigger` |
+| **Nhóm 3** | `cc`, `cl`, `clgt`, `vkl`, `vcc`, `vlz`, `vloz`, `đcm`, `cđm`, `dm`, `đ m`, `d m`, `địt`, `đụ`, `đụ má`, `đù má`, `đù mẹ`, `cứt`, `chịch`, `bú cu`, `con mẹ mày`, `mẹ mày`, `đồ khốn`, `cặk`, `fucking`, `fucker`, `bitches`, `bullshit`, `fck`, `fuk`; dạng không dấu: `dit me`, `du ma`, `vai lon`, `cai lon`, `con cac`, `dau buoi` |
+| **Nhóm 4** | `giết mày`, `gái gọi` |
 
 ### 6.3. Ma trận Phân cấp Phản hồi theo Ngữ cảnh
 

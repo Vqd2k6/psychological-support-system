@@ -780,8 +780,9 @@ CREATE TABLE system_configs (
      - dạng chuẩn có dấu bằng nhau; **hoặc**
      - từ trong câu không có dấu, bằng dạng bỏ dấu của từ cấm, **và** `match_undiacritized = true`; với Nhóm 2–5 còn cần cả câu không có dấu nào.
   5. **Lách luật:** ghép các chuỗi từ 3 chữ cái rời liên tiếp trở lên rồi so với dạng bỏ dấu viết liền (`t u t u`, `c ặ c`). Riêng Nhóm 1 so cả từ viết liền có từ 4 ký tự trở lên (`tusat`).
-  6. Kiểm tra **Nhóm 1 trước**, rồi mới tới Nhóm 2–5. Kênh `SECRET_GARDEN` chạy thêm Regex URL, Email và chuỗi $\ge 8$ chữ số.
-- **Giá trị mặc định của `match_undiacritized`:** Nhóm 1 là `true`. Nhóm 2–5 là `true` với cụm từ hai âm tiết trở lên, trừ các cụm dễ nhầm khi bỏ dấu: `con chó`, `đồ chó`, `tâm thần`, `đánh đập`, `bắn cá`, `cá độ`, `lô đề`, `vô dụng`, `biến đi`, `cút đi`, `chết đi`, `đa cấp`. Từ một âm tiết là `false`.
+  6. Kiểm tra **Nhóm 1 trước**, rồi mới tới Nhóm 2–5. Kênh `SECRET_GARDEN` chạy thêm Regex URL, Email, chuỗi $\ge 8$ chữ số và số điện thoại có dấu chấm bắt đầu bằng `0` hoặc `+84`.
+  7. **Nhóm 2–5 ở `SECRET_GARDEN`** đi qua `_garden_group` thay cho bước 4: làm sạch ký tự (`NFKC`, bỏ loại `Cf`, chữ Kirin giống Latin), bỏ qua cụm trong `_SAFE_PHRASES`, rồi so mỗi từ ở thêm dạng rút chữ lặp, dạng đổi số về chữ, dạng che bằng `*`, `#`, `_` và dạng viết liền từ 5 ký tự. Cụm trong `_AMBIGUOUS` chỉ tính khi câu có chữ có dấu hoặc cả lời nhắn chỉ có cụm đó. Nhóm 1 và hai kênh còn lại không đi qua bước này.
+- **Giá trị mặc định của `match_undiacritized`:** Nhóm 1 là `true`. Nhóm 2–5 là `true` với cụm từ hai âm tiết trở lên, trừ các cụm dễ nhầm khi bỏ dấu: `con chó`, `đồ chó`, `tâm thần`, `đánh đập`, `bắn cá`, `cá độ`, `lô đề`, `vô dụng`, `biến đi`, `cút đi`, `chết đi`, `đa cấp`, `con ngu`, `mày ngu`, `mẹ mày`, `thằng điên`, `con điên`, `đồ khùng`, `thằng khùng`, `gái gọi`. Từ một âm tiết là `false`.
 - **Đã thử trước khi viết vào đây:** 59 trường hợp (câu bình thường, câu nạn nhân kể chuyện, câu nguy cơ có dấu và không dấu, câu thô tục) đều ra đúng kết quả. Bộ thử này do đội tự soạn và còn nhỏ; M2 mở rộng nó thành bộ kiểm thử chính thức trong `backend/tests` (mục tiêu dưới 200 ms mỗi lần quét); Tâm lý viên góp thêm câu trước go-live (`RK-07`).
 
 ---

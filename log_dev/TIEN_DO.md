@@ -1,6 +1,6 @@
 # Nhật ký phát triển WorkWell: tiến độ theo giai đoạn
 
-Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm một mục vào "Nhật ký" và sửa bảng "Tổng quan".
+Cập nhật lần cuối: 2026-12-17. Mỗi khi xong một giai đoạn, thêm một mục vào "Nhật ký" và sửa bảng "Tổng quan".
 
 ## Tổng quan
 
@@ -26,6 +26,15 @@ Cập nhật lần cuối: 2026-12-16. Mỗi khi xong một giai đoạn, thêm 
 | Giao diện Seahorses theo prototype của khách (D50): đổi tên, màu, ảnh, icon, vẽ lại 6 trò chơi | Xong ở máy, chưa push; chờ khách xác nhận quyền dùng ảnh | nhánh `feat/seahorses-theme` |
 
 ## Nhật ký
+
+### 2026-12-17: Siết bộ lọc từ cấm ở Khu vườn bí mật (nhánh `dev`)
+
+Người thử đăng được `cc` ở khu vườn. Bộ lọc có chạy và đủ 164 từ, nhưng danh sách thiếu nhiều từ phổ biến, và Nhóm 2–5 không bắt chữ kéo dài, số thay chữ, che bằng dấu sao, viết liền.
+
+- **Từ khóa:** thêm 55 từ vào `_TEAM_TERMS` (`seed_keywords.py`), tách khỏi danh sách gốc để khách hàng rà lại. `seed` tự nạp khi cập nhật bản mới, giữ nguyên thay đổi của Quản trị.
+- **So khớp:** `filter.py` có đường riêng cho Nhóm 2–5 ở khu vườn (docs/08 mục 4.3 bước 7). Gỡ luôn vài câu bị chặn nhầm từ trước: "làm tình nguyện", "trả thù lao", "500 ml nước".
+- **Đã kiểm:** so bộ lọc cũ và mới trên khoảng 13.000 câu tiếng Việt lấy từ dự án, cả có dấu và bỏ dấu: kết quả Nhóm 1, Chat AI và Tự đánh giá không đổi; không câu tự nhiên nào bị chặn thêm. Smoke test trên Docker Compose đạt, có thêm bước trồng hoa với `cc`.
+- **Còn lại:** câu xúc phạm không chứa từ cấm vẫn lọt (dùng nút Báo cáo); hoa đăng trước đó không bị quét lại; `con chó`, `biến đi` vẫn chặn cả câu vô hại vì nằm trong danh sách của khách.
 
 ### 2026-12-16: Hoa mầm đã đọc cũng vào Giỏ hoa (nhánh `dev`)
 
