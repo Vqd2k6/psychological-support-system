@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Sparkles, Volume2, VolumeX } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { FormError } from '@/components/FormAlert'
@@ -18,13 +18,16 @@ import {
   MOODS,
   moodTipFor,
   PET_CAT_LINES,
+  SEAL_TITLES,
   WORRIES,
+  worryMetaFor,
   WORRY_REACTIONS,
   type Fortune,
   type Quote,
   type Worry,
 } from './fortune'
 import { downloadFortune, stars } from './fortuneCard'
+import { FortuneCatBust, FortuneCloudWave, FortuneRoundSeal, FortuneWoodStick } from './FortuneCardArt'
 import { playDrawSound, playMeowSound, playShakeSound, playStampSound } from './fortuneSound'
 import { GameShell } from './GameShell'
 import { lunarAnimal, zodiac } from './lunar'
@@ -130,84 +133,136 @@ function ResultCard({
   onAgain: () => void
   onEditInfo: () => void
 }) {
-  const card = { ...fortune, date: vnToday(), name: info.name.trim(), signs: signsOf(info.birthday) }
+  const activeDraw = history.find((item) => item.fortune === fortune)
+  const displayWorry = activeDraw ? activeDraw.worry : info.worry
+  const displayMood = activeDraw ? activeDraw.mood : info.mood
+  const meta = worryMetaFor(displayWorry)
+  const card = {
+    ...fortune,
+    date: vnToday(),
+    name: info.name.trim(),
+    signs: signsOf(info.birthday),
+    worry: displayWorry,
+  }
+  const playerIdentity = [card.name, card.signs].filter(Boolean).join(' · ')
   const swatch = LUCKY_COLOR_HEX[card.color]
-  const tip = moodTipFor(info.mood)
+  const tip = moodTipFor(displayMood)
 
   return (
     <div className="grid justify-items-center gap-4">
-      {/* Thẻ gỗ vàng nắng treo dây đỏ ở chính giữa, giữ nguyên sắc giấy sáng ở cả hai chế độ. */}
-      <div key={`${card.number}-${card.luck}-${card.quote}`} className="grid w-full max-w-md justify-items-center">
-        <svg viewBox="0 0 120 34" aria-hidden className="h-7 w-28">
-          <path d="M18 34 60 6l42 28" fill="none" stroke="#a23b5b" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="60" cy="7" r="5" fill="#a23b5b" />
-        </svg>
-        <article className="relative grid w-full gap-3 rounded-paper border-4 border-[#c99859] bg-[#fff6e2] p-5 text-center text-[#253d44] shadow-paper motion-safe:animate-card-unfurl">
-          <div className="mx-auto rotate-[-4deg] border-2 border-[#a23b5b] px-4 py-1 outline-2 -outline-offset-4 outline-[#a23b5b]/50 motion-safe:animate-stamp-slam">
-            <p className="font-display text-3xl font-extrabold tracking-wide text-[#a23b5b]">{card.seal}</p>
-          </div>
-          <p className="font-semibold">
-            Quẻ số {card.number} · {formatDate(card.date)}
-          </p>
-          {card.name || card.signs ? (
-            <p className="text-sm text-[#4c5b5d]">{[card.name, card.signs].filter(Boolean).join(' · ')}</p>
-          ) : null}
-          <blockquote className="rounded-xl border border-[#e4c38e] bg-[#fffaf0] px-4 py-3 text-lg font-semibold leading-relaxed">
-            {card.quote}
-          </blockquote>
-          {info.mood ? (
-            <p className="rounded-xl bg-[#f9ebd0] px-3 py-2 text-xs leading-relaxed text-[#4c5b5d]">{tip}</p>
-          ) : null}
-          <dl className="grid grid-cols-2 gap-3 border-t border-[#c99859] pt-3 text-sm">
-            <div className="grid gap-1">
-              <dt className="text-xs text-[#51676b]">Độ may mắn</dt>
-              <dd className="font-bold">{card.luck}%</dd>
-              <div aria-hidden className="mx-auto h-1.5 w-24 overflow-hidden rounded-full bg-[#eddab7]">
-                <div className="h-full rounded-full bg-[#c9873b]" style={{ width: `${card.luck}%` }} />
+      {/* Thẻ kết quả kiểu Seahorses (FR-GAME-03): giữ sắc giấy sáng ở cả hai chế độ. */}
+      <section
+        key={`${card.number}-${card.luck}-${card.quote}`}
+        aria-label={`Quẻ số ${card.number}, ${card.seal}`}
+        style={{ '--fortune-paper': meta.paper } as CSSProperties}
+        className="fortune-reading motion-safe:animate-fortune-card-open"
+      >
+        <FortuneCloudWave className="absolute top-1 left-2 -z-10 w-[130px] opacity-48" />
+        <FortuneCloudWave className="absolute right-2 bottom-2 -z-10 w-[130px] rotate-180 opacity-48" />
+
+        <div className="fortune-reading-grid">
+          <figure className="fortune-wood motion-safe:animate-fortune-wood-arrive">
+            <FortuneWoodStick number={card.number} seal={card.seal} woodTag={meta.woodTag} />
+          </figure>
+
+          <div className="grid min-w-0 gap-2.5 text-left">
+            <div className="fortune-banner">
+              <div className="grid min-w-0 gap-2">
+                <div className="flex flex-wrap gap-1.5 text-[13px] font-semibold text-[#1f5e7b]">
+                  <span className="rounded-2xl bg-[#fff7dd] px-2.5 py-1">
+                    Quẻ số {card.number} · {formatDate(card.date)}
+                  </span>
+                  {playerIdentity ? (
+                    <span className="rounded-2xl bg-[#dcece7] px-2.5 py-1">{playerIdentity}</span>
+                  ) : null}
+                  {displayWorry ? (
+                    <span className="rounded-2xl bg-[#dcece7] px-2.5 py-1">Chủ đề: {meta.label}</span>
+                  ) : null}
+                  {displayMood ? <span className="rounded-2xl bg-[#ffe0d5] px-2.5 py-1">{displayMood}</span> : null}
+                </div>
+                <h2 className="font-display text-[clamp(1.35rem,2.6vw,1.75rem)] leading-[1.14] font-extrabold text-[#1f5e7b] [overflow-wrap:anywhere]">
+                  <span aria-hidden>{meta.icon}</span> Quẻ {SEAL_TITLES[card.seal]}
+                </h2>
+              </div>
+              <FortuneCatBust />
+            </div>
+
+            <blockquote className="fortune-quote text-base leading-relaxed font-semibold sm:text-[17px]">
+              {card.quote}
+            </blockquote>
+
+            <dl className="grid grid-cols-2 gap-2 text-sm">
+              <div className="min-w-0 rounded-[14px] bg-[#e3ede6] px-3 py-2.5">
+                <dt className="text-xs font-bold text-[#1f5e7b]">Độ may mắn</dt>
+                <dd className="mt-1 flex items-center gap-2 font-bold text-[#1f5e7b]">
+                  <span>{card.luck}%</span>
+                  <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#c6dbd0]">
+                    <span className="block h-full rounded-full bg-[#1f5e7b]" style={{ width: `${card.luck}%` }} />
+                  </span>
+                </dd>
+              </div>
+              <div className="min-w-0 rounded-[14px] bg-[#fae3d7] px-3 py-2.5">
+                <dt className="text-xs font-bold text-[#1f5e7b]">Khả năng gặp crush</dt>
+                <dd className="mt-1 font-bold tracking-wide text-[#a23b5b]" aria-label={`${card.crush} trên 5 sao`}>
+                  {stars(card.crush)}
+                </dd>
+              </div>
+              <div className="min-w-0 rounded-[14px] bg-[#fae3d7] px-3 py-2.5">
+                <dt className="text-xs font-bold text-[#1f5e7b]">Màu may mắn</dt>
+                <dd className="mt-1 flex items-center gap-1.5 font-bold text-[#1f5e7b]">
+                  {swatch ? (
+                    <span
+                      aria-hidden
+                      className="inline-block size-3.5 shrink-0 rounded-full border border-[#8b6844]"
+                      style={{ backgroundColor: swatch }}
+                    />
+                  ) : null}
+                  <span>{card.color}</span>
+                </dd>
+              </div>
+              <div className="min-w-0 rounded-[14px] bg-[#e3ede6] px-3 py-2.5">
+                <dt className="text-xs font-bold text-[#1f5e7b]">Con số may mắn</dt>
+                <dd className="mt-1 font-bold text-[#1f5e7b]">{card.luckyNumber}</dd>
+              </div>
+            </dl>
+
+            <div className="fortune-bottom">
+              <div className="rounded-[15px] bg-[#f9e2a2] px-3.5 py-3 text-sm leading-relaxed text-[#1f5e7b]">
+                <strong className="mb-0.5 block font-bold">💡 Lời nhắn từ Thầy Mèo</strong>
+                <span>{tip}</span>
+              </div>
+              <div className="fortune-seal">
+                <FortuneRoundSeal />
               </div>
             </div>
-            <div className="grid gap-1">
-              <dt className="text-xs text-[#51676b]">Khả năng gặp crush</dt>
-              <dd className="font-bold text-[#a23b5b]" aria-label={`${card.crush} trên 5 sao`}>
-                {stars(card.crush)}
-              </dd>
-            </div>
-            <div className="grid gap-1">
-              <dt className="text-xs text-[#51676b]">Màu may mắn</dt>
-              <dd className="flex items-center justify-center gap-1.5 font-bold">
-                {swatch ? (
-                  <span
-                    aria-hidden
-                    className="inline-block size-3.5 rounded-full border border-[#8b6844]"
-                    style={{ backgroundColor: swatch }}
-                  />
-                ) : null}
-                <span>{card.color}</span>
-              </dd>
-            </div>
-            <div className="grid gap-1">
-              <dt className="text-xs text-[#51676b]">Con số may mắn</dt>
-              <dd className="font-bold">{card.luckyNumber}</dd>
-            </div>
-          </dl>
-        </article>
-      </div>
 
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          onClick={() =>
-            void downloadFortune(card).catch(() => toast.error('Không tạo được ảnh trên trình duyệt này.'))
-          }
-        >
-          Tải thẻ về
-        </Button>
-        <Button variant="outline" onClick={onAgain}>
-          Gieo lại
-        </Button>
-        <Button variant="ghost" onClick={onEditInfo}>
-          Đổi thông tin
-        </Button>
-      </div>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              <Button
+                className="rounded-full bg-[#1f5e7b] px-5 text-white hover:bg-[#17485d]"
+                onClick={() =>
+                  void downloadFortune(card).catch(() => toast.error('Không tạo được ảnh trên trình duyệt này.'))
+                }
+              >
+                Tải thẻ về
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-full border-[#76939a] bg-[#fffaf0] px-4 text-[#1f5e7b] hover:bg-[#eef4f1] hover:text-[#1f5e7b]"
+                onClick={onAgain}
+              >
+                Gieo lại
+              </Button>
+              <Button
+                variant="outline"
+                className="rounded-full border-[#76939a] bg-[#fffaf0] px-4 text-[#1f5e7b] hover:bg-[#eef4f1] hover:text-[#1f5e7b]"
+                onClick={onEditInfo}
+              >
+                Đổi thông tin
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {history.length > 1 ? (
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs">
@@ -385,7 +440,7 @@ function Teller({ quotes }: { quotes: Quote[] }) {
   return (
     <div className="paper relative grid gap-3 p-4 sm:p-5">
       {step !== 'form' ? (
-        <div className="flex justify-end sm:absolute sm:top-4 sm:right-4 sm:z-10">
+        <div className={cn('flex justify-end', step !== 'result' && 'sm:absolute sm:top-4 sm:right-4 sm:z-10')}>
           <SoundToggle soundOn={soundOn} onToggle={() => setSoundOn((value) => !value)} />
         </div>
       ) : null}

@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { FormError } from '@/components/FormAlert'
 import { PageTitle } from '@/components/PageTitle'
 import { Button } from '@/components/ui/button'
-import { CHOICES, QUIZ_QUESTIONS } from '@/features/assessment/questions'
+import { questionsOf } from '@/features/assessment/questions'
 import { api } from '@/lib/api/client'
 import { ApiError, errorMessage, unwrap } from '@/lib/api/errors'
 import { formatDateTime } from '@/lib/format'
@@ -56,7 +56,16 @@ function SosBlock({ escalationId }: { escalationId: string }) {
   )
 }
 
-function QuizAnswers({ choices, notReady }: { choices: number[]; notReady: number | null }) {
+function QuizAnswers({
+  choices,
+  notReady,
+  questionSet,
+}: {
+  choices: number[]
+  notReady: number | null
+  questionSet: SubmissionDetail['questionSet']
+}) {
+  const { quiz, choices: labels } = questionsOf(questionSet)
   return (
     <section aria-labelledby="quiz-title" className="grid gap-2">
       <h2 id="quiz-title" className="text-lg font-bold">
@@ -64,11 +73,11 @@ function QuizAnswers({ choices, notReady }: { choices: number[]; notReady: numbe
       </h2>
       {notReady ? (
         <p className="text-sm">
-          <strong>{notReady}</strong> câu nhân viên chọn “Chưa sẵn sàng trả lời”.
+          <strong>{notReady}</strong> câu nhân viên chọn “{labels[6]}”.
         </p>
       ) : null}
       <ol className="grid gap-2">
-        {QUIZ_QUESTIONS.map((question, index) => {
+        {quiz.map((question, index) => {
           const choice = choices[index]
           return (
             <li key={question.statement} className="grid gap-0.5 rounded-lg border bg-card p-3">
@@ -76,7 +85,7 @@ function QuizAnswers({ choices, notReady }: { choices: number[]; notReady: numbe
                 Câu {index + 1} · {question.topic}
               </span>
               <span>{question.statement}</span>
-              <span className="font-semibold">{choice === undefined ? '—' : CHOICES[choice]}</span>
+              <span className="font-semibold">{choice === undefined ? '—' : labels[choice]}</span>
             </li>
           )
         })}
@@ -167,11 +176,11 @@ export function SubmissionPage() {
         <>
           <section aria-labelledby="open-title" className="grid gap-2">
             <h2 id="open-title" className="text-lg font-bold">
-              2 câu mở
+              Câu trả lời tự do
             </h2>
-            <OpenAnswers answers={data.openAnswers} />
+            <OpenAnswers answers={data.openAnswers} questionSet={data.questionSet} />
           </section>
-          <QuizAnswers choices={data.quizChoices ?? []} notReady={data.notReadyCount} />
+          <QuizAnswers choices={data.quizChoices ?? []} notReady={data.notReadyCount} questionSet={data.questionSet} />
         </>
       )}
     </div>

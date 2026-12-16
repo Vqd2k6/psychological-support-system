@@ -16,10 +16,18 @@ export type BowlPiece = {
   addedAtHit: number
 }
 
+export const MIN_MASH_HITS = 10
+export const HITS_PER_EXTRA_FRUIT = 4
+
+export function targetMashHits(pieceCount: number): number {
+  return MIN_MASH_HITS + Math.max(0, pieceCount - 1) * HITS_PER_EXTRA_FRUIT
+}
+
 export type BlendRecipe = {
   title: string
   intensity: string
   message: string
+  refreshingWish: string
 }
 
 function parseHex(hex: string): [number, number, number] {
@@ -113,14 +121,24 @@ const FRUIT_NOTES: Record<Fruit['id'], string> = {
   orange: 'Vị cam tươi sáng tiếp thêm chút năng lượng nhẹ nhàng cho bạn.',
 }
 
-export function blendIntensity(hits: number): string {
-  if (hits === 0) return 'Chạm hoặc nhấn Space để dầm'
-  if (hits < 12) return 'Khuấy nhẹ bình yên'
-  if (hits < 30) return 'Sánh mịn vừa vặn'
+const FRUIT_WISHES: Record<Fruit['id'], string> = {
+  strawberry: 'Chúc bạn một ngụm dâu mát rượi, lòng nhẹ như gió biển và nụ cười tươi suốt cả ngày.',
+  banana: 'Chúc bạn chút ngọt thanh êm dịu, vai thả lỏng thật sâu và tâm trí an yên trở lại.',
+  mango: 'Chúc bạn một ly xoài rực nắng mát lành, đủ tươi tỉnh để bước tiếp nhẹ nhàng.',
+  pineapple: 'Chúc bạn làn gió dứa mát lạnh thổi tan căng thẳng, đầu óc sáng trong và sảng khoái.',
+  blueberry: 'Chúc bạn chút mát xanh việt quất dịu êm, mọi vội vã chậm lại nhường chỗ cho bình yên.',
+  orange: 'Chúc bạn vị cam mọng mát căng tràn sức sống, thêm một ngày thật rạng rỡ và tươi mới.',
+}
+
+export function blendIntensity(hits: number, targetHits: number = MIN_MASH_HITS): string {
+  if (hits <= 0) return 'Chạm hoặc nhấn Space để dầm'
+  const progress = hits / Math.max(1, targetHits)
+  if (progress < 0.4) return 'Khuấy nhẹ bình yên'
+  if (progress < 0.85) return 'Sánh mịn vừa vặn'
   return 'Đánh bật sảng khoái'
 }
 
-/** Tạo tên ly sinh tố và lời nhắn dịu dàng từ tổ hợp trái cây (ưu tiên loại nhiều hơn) và nhịp dầm. */
+/** Tạo tên ly sinh tố, lời nhắn dịu dàng và lời chúc tươi mát từ tổ hợp trái cây và tiến độ dầm. */
 export function blendRecipe(
   fruits: readonly Fruit[],
   hasMoodText: boolean,
@@ -146,15 +164,26 @@ export function blendRecipe(
     title = ordered.length === FRUITS.length ? 'Biển Sáu Mùa Ngọt Lành' : 'Ly San Hô Đa Sắc'
   }
 
-  const intensity = blendIntensity(hits)
+  const targetHits = targetMashHits(Math.max(source.length, 1))
+  const intensity = blendIntensity(hits, targetHits)
   const note = primary ? FRUIT_NOTES[primary.id] : ''
   const opening = hasMoodText
     ? 'Những cảm xúc bạn vừa gọi tên đã được gom lại và xay mịn thành một ly riêng cho mình.'
-    : 'Một phút tự tay dầm ly sinh tố nhiều màu cũng là một khoảng nghỉ nhỏ cho tâm trí.'
+    : 'Từng nhịp tự tay dầm ly sinh tố nhiều màu cũng là một khoảng nghỉ mát lành cho tâm trí.'
+
+  let refreshingWish = 'Chúc bạn một ly sinh tố mát lành — uống vào thấy lòng nhẹ tênh và tươi tỉnh cả ngày!'
+  if (ordered.length === FRUITS.length) {
+    refreshingWish = 'Chúc bạn ly sinh tố sáu sắc mát lành — uống cạn mệt nhoài, đón trọn hứng khởi tươi mới!'
+  } else if (ordered.length >= 3) {
+    refreshingWish = 'Chúc bạn ly sinh tố hòa quyện mát lịm — thêm tươi tỉnh, thêm dịu dàng với chính mình hôm nay.'
+  } else if (primary) {
+    refreshingWish = FRUIT_WISHES[primary.id]
+  }
 
   return {
     title,
     intensity,
     message: `${opening} ${note}`.trim(),
+    refreshingWish,
   }
 }

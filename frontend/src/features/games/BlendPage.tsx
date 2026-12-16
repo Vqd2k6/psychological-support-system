@@ -4,16 +4,23 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
-import { formatCountdown, useCountdown } from '@/lib/useCountdown'
 
 import { BlendScene, FruitIcon } from './BlendArt'
-import { blendIntensity, blendRecipe, FRUITS, mixSmoothieColors, type BowlPiece, type Fruit } from './fruits'
+import {
+  blendIntensity,
+  blendRecipe,
+  FRUITS,
+  HITS_PER_EXTRA_FRUIT,
+  MIN_MASH_HITS,
+  mixSmoothieColors,
+  targetMashHits,
+  type BowlPiece,
+  type Fruit,
+} from './fruits'
 import { GameShell } from './GameShell'
 
-const SECONDS = 60
-
 function Blender() {
-  const timer = useCountdown(SECONDS)
+  const [started, setStarted] = useState(false)
   const [moods, setMoods] = useState<Record<string, string>>({})
   const [pieces, setPieces] = useState<BowlPiece[]>([])
   const [hits, setHits] = useState(0)
@@ -28,9 +35,13 @@ function Blender() {
     return acc
   }, {})
 
-  // Nước cốt dâng theo số lần dầm và trái cây ném thêm, tối đa 90%.
-  const level = timer.done ? 90 : hits === 0 ? 0 : Math.min(90, 10 + hits * 2 + caughtCount * 4)
-  const choosing = !timer.running && !timer.done
+  const targetHits = targetMashHits(pieces.length)
+  const done = started && hits >= targetHits
+  const running = started && !done
+  const choosing = !started && !done
+
+  // Nước cốt dâng theo tiến độ số lần dầm cho tới khi đủ nhịp (tối đa 90%).
+  const level = done ? 90 : hits === 0 ? 0 : Math.min(90, Math.round(12 + (hits / targetHits) * 78))
   const hasMoodText = picked.some((fruit) => Boolean(moods[fruit.id]?.trim()))
   const recipe = blendRecipe(picked, hasMoodText, hits, pieces)
   const { stops } = mixSmoothieColors(pieces.map((piece) => piece.fruit))
@@ -53,19 +64,24 @@ function Blender() {
   }
 
   function press() {
-    if (choosing) timer.start()
-    setHits((value) => value + 1)
+    const nextHits = hits + 1
+    if (choosing) setStarted(true)
+    setHits(nextHits)
+    if (nextHits >= targetHits) {
+      setAnnouncement(`Đã dầm đủ ${targetHits} lần và rót xong ly sinh tố.`)
+    }
   }
 
   function catchFruit(fruit: Fruit) {
+    const nextTarget = targetMashHits(pieces.length + 1)
     setMoods((current) => (fruit.id in current ? current : { ...current, [fruit.id]: '' }))
     setPieces((current) => [...current, { key: `${fruit.id}-${pieceSeq.current++}`, fruit, addedAtHit: hits }])
     setCaughtCount((value) => value + 1)
-    setAnnouncement(`Đã thêm ${fruit.name} vào ly sinh tố.`)
+    setAnnouncement(`Đã thêm ${fruit.name} vào ly sinh tố. Mục tiêu tăng thành ${nextTarget} lần dầm.`)
   }
 
   function reset() {
-    timer.stop()
+    setStarted(false)
     setMoods({})
     setPieces([])
     setHits(0)
@@ -73,7 +89,7 @@ function Blender() {
     setAnnouncement('')
   }
 
-  const leftWidth = choosing ? 'md:w-[48%]' : timer.running ? 'md:w-52' : 'md:w-[44%]'
+  const leftWidth = choosing ? 'md:w-[48%]' : running ? 'md:w-52' : 'md:w-[44%]'
 
   return (
     <div className="paper flex flex-col gap-5 p-4 sm:p-5 md:flex-row md:items-start md:gap-6">
@@ -112,17 +128,31 @@ function Blender() {
         ) : (
           <section aria-labelledby={`${id}-list`} className="grid gap-3">
             <h2 id={`${id}-list`} className="text-lg font-bold">
-              {timer.done ? 'Ly sinh tố của bạn' : 'Đang dầm'}
+              {done ? 'Ly sinh tố của bạn' : 'Đang dầm'}
             </h2>
-            {timer.done ? (
+            {done ? (
               <div className="overflow-hidden rounded-2xl border bg-secondary/45">
                 <div className="h-2 w-full" style={{ background: ribbonGradient }} aria-hidden />
                 <div className="grid gap-2.5 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-display text-xl font-bold text-heading">{recipe.title}</p>
                     <span className="rounded-full bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                      {hits} nhịp · {recipe.intensity}
+                      {hits} lần dầm · {recipe.intensity}
                     </span>
+                  </div>
+                  <div
+                    data-testid="blend-wish"
+                    className="rounded-xl border border-primary/25 bg-card p-3 shadow-xs motion-safe:animate-wish-reveal motion-reduce:animate-none"
+                  >
+                    <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
+                      <svg viewBox="0 0 16 16" className="size-3.5 shrink-0 fill-current" aria-hidden>
+                        <path d="M8 1.5c1.8 2.6 4 5.2 4 7.7a4 4 0 1 1-8 0c0-2.5 2.2-5.1 4-7.7Zm-1.4 8.2c0 1 .7 1.8 1.6 2-.5-.8-.6-1.7-.3-2.9-.5.3-.9.6-1.3.9Z" />
+                      </svg>
+                      Lời chúc tươi mát
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed font-medium text-card-foreground">
+                      {recipe.refreshingWish}
+                    </p>
                   </div>
                   <p className="text-sm leading-relaxed text-foreground/90">{recipe.message}</p>
                   <ul className="grid gap-1.5 border-t pt-2.5">
@@ -183,13 +213,27 @@ function Blender() {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col items-center gap-3">
-        <p
-          role="timer"
-          aria-label="Thời gian còn lại"
-          className="font-display text-3xl font-bold text-heading tabular-nums"
-        >
-          {formatCountdown(timer.left)}
-        </p>
+        <div className="flex w-full max-w-xs flex-col items-center gap-1.5 text-center">
+          <label
+            htmlFor={`${id}-progress`}
+            className="font-display text-2xl font-bold text-heading tabular-nums sm:text-3xl"
+          >
+            {hits} / {targetHits} lần dầm
+          </label>
+          <progress
+            id={`${id}-progress`}
+            className="blend-progress"
+            max={targetHits}
+            value={Math.min(hits, targetHits)}
+          />
+          {!done ? (
+            <p className="text-xs text-muted-foreground">
+              {picked.length === 0
+                ? `Tối thiểu ${MIN_MASH_HITS} lần dầm · Mỗi trái cây thêm +${HITS_PER_EXTRA_FRUIT}`
+                : `Gồm ${pieces.length} phần trái cây · Mỗi phần thêm +${HITS_PER_EXTRA_FRUIT} lần dầm`}
+            </p>
+          ) : null}
+        </div>
         <div
           data-testid="blend-stage"
           className={cn(
@@ -201,29 +245,34 @@ function Blender() {
             fruits={picked}
             pieces={pieces}
             hits={hits}
+            targetHits={targetHits}
             splashCount={hits + caughtCount}
             level={level}
-            done={timer.done}
-            running={timer.running}
+            done={done}
+            running={running}
             onCatchFruit={catchFruit}
           />
         </div>
         <div role="status" className="min-h-6 text-center text-sm text-muted-foreground">
-          {timer.done ? 'Xong rồi. Mời bạn một ly!' : timer.running ? `${hits} nhịp · ${blendIntensity(hits)}` : ''}
+          {done
+            ? 'Rót đầy ly rồi. Mời bạn thưởng thức!'
+            : running
+              ? `${hits}/${targetHits} lần dầm · ${blendIntensity(hits, targetHits)}`
+              : ''}
         </div>
         <div aria-live="polite" className="sr-only">
           {announcement}
         </div>
         <div className="flex flex-wrap justify-center gap-2">
-          {timer.done ? (
+          {done ? (
             <Button onClick={reset}>Làm ly khác</Button>
           ) : (
             // Cùng một nút từ START tới Dầm tiếp nên con trỏ bàn phím ở nguyên, dầm tiếp bằng Space.
             <Button className="h-14 min-w-36 text-lg" disabled={picked.length === 0} onClick={press}>
-              {timer.running ? 'Dầm tiếp' : 'START'}
+              {running ? 'Dầm tiếp' : 'START'}
             </Button>
           )}
-          {timer.running ? (
+          {running ? (
             <Button variant="outline" onClick={reset}>
               Dừng và làm lại
             </Button>
@@ -240,7 +289,7 @@ export function BlendPage() {
     <GameShell
       game="BLEND_YOUR_MOOD"
       title="Sinh tố cảm xúc"
-      intro="Chọn trái cây, đặt tên cảm xúc rồi dầm trong một phút. Những gì bạn viết chỉ ở trên màn hình."
+      intro="Chọn trái cây, đặt tên cảm xúc rồi dầm cho đủ nhịp để rót ra ly. Những gì bạn viết chỉ ở trên màn hình."
     >
       <Blender />
     </GameShell>

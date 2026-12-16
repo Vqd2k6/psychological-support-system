@@ -252,8 +252,6 @@
 }
 
 @theme {
-  /* Vòng tròn nhịp thở: chu kỳ 10 giây (FR-RLX-01). */
-  --animate-breathe: breathe 10s ease-in-out infinite;
   /* Chày giấy dầm xuống cối và các phản hồi đàn hồi (FR-GAME-02). */
   --animate-mash: mash 0.36s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
   --animate-bowl-jiggle-a: bowl-jiggle-a 0.36s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1));
@@ -265,9 +263,13 @@
   --animate-splash-left: splash-left 0.46s ease-out forwards;
   --animate-splash-up: splash-up 0.44s ease-out forwards;
   --animate-splash-right: splash-right 0.46s ease-out forwards;
-  --animate-pour-stream: pour-stream 0.78s ease-in-out forwards;
-  --animate-glass-pop: glass-pop 0.58s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
-  --animate-glass-fill: glass-fill 0.65s ease-out both;
+  --animate-bowl-pour-tilt: bowl-pour-tilt 1.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-bowl-drain: bowl-drain 0.9s ease-in-out 0.22s both;
+  --animate-pour-stream: pour-stream 0.92s ease-in-out 0.22s both;
+  --animate-glass-pop: glass-pop 0.46s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  --animate-glass-fill: glass-fill 0.82s ease-out 0.38s both;
+  --animate-garnish-pop: garnish-pop 0.48s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) 0.9s both;
+  --animate-wish-reveal: wish-reveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both;
   --animate-plop-in: plop-in 0.36s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
   --animate-ice-bob: ice-bob 3.2s ease-in-out infinite;
   --animate-fizz: fizz 2.2s ease-out infinite;
@@ -288,6 +290,9 @@
   --animate-steam-rise: steam-rise 2.6s ease-out infinite;
   --animate-card-unfurl: card-unfurl 0.55s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
   --animate-stamp-slam: stamp-slam 0.52s var(--ease-bounce, cubic-bezier(0.34, 1.56, 0.64, 1)) 0.16s both;
+  --animate-fortune-card-open: fortune-card-open 0.52s ease-out both;
+  --animate-fortune-wood-arrive: fortune-wood-arrive 0.64s ease-out both;
+  --animate-fortune-glints: fortune-card-glints 0.7s 0.14s ease-out both;
   --animate-sparkle-pop: sparkle-pop 0.95s ease-out forwards;
   --animate-sway: sway 4s ease-in-out infinite;
   /* Bong bóng trên Bản đồ năng lượng nổi lên xuống nhẹ (FR-GAME-05). */
@@ -481,6 +486,39 @@
     }
   }
 
+  @keyframes fortune-card-open {
+    from {
+      opacity: 0;
+      transform: perspective(850px) rotateY(-14deg) scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes fortune-wood-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(32px) rotate(-13deg) scale(0.91);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes fortune-card-glints {
+    from {
+      opacity: 0;
+      transform: scale(0.48);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
   @keyframes sparkle-pop {
     0% {
       opacity: 0;
@@ -600,21 +638,45 @@
     }
   }
 
+  @keyframes bowl-pour-tilt {
+    0% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+    24%,
+    72% {
+      transform: translate(10px, -4px) rotate(26deg);
+    }
+    100% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+  }
+
+  @keyframes bowl-drain {
+    from {
+      transform: scaleY(1);
+      opacity: 0.86;
+    }
+    to {
+      transform: scaleY(0.14);
+      opacity: 0.45;
+    }
+  }
+
   @keyframes pour-stream {
     0% {
       opacity: 0;
-      stroke-dashoffset: 90;
+      stroke-dashoffset: 140;
     }
-    22% {
-      opacity: 0.95;
+    18% {
+      opacity: 0.96;
     }
-    72% {
-      opacity: 0.9;
+    76% {
+      opacity: 0.92;
       stroke-dashoffset: 0;
     }
     100% {
       opacity: 0;
-      stroke-dashoffset: -45;
+      stroke-dashoffset: -75;
     }
   }
 
@@ -631,12 +693,34 @@
 
   @keyframes glass-fill {
     from {
-      transform: scaleY(0.18);
-      opacity: 0.5;
+      transform: scaleY(0.02);
+      opacity: 0.6;
     }
     to {
       transform: scaleY(1);
       opacity: 1;
+    }
+  }
+
+  @keyframes garnish-pop {
+    0% {
+      opacity: 0;
+      transform: translateY(8px) scale(0.76);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes wish-reveal {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
     }
   }
 
@@ -684,16 +768,6 @@
     50% {
       opacity: 1;
       transform: scale(1.15) rotate(12deg);
-    }
-  }
-
-  @keyframes breathe {
-    0%,
-    100% {
-      transform: scale(0.6);
-    }
-    50% {
-      transform: scale(1);
     }
   }
 }
@@ -790,6 +864,137 @@
   background-position:
     0 0,
     3px 5px;
+}
+
+/* Thẻ kết quả Gieo quẻ Thầy Mèo theo prototype Seahorses (FR-GAME-03): giữ sắc giấy sáng ở cả hai chế độ. */
+.fortune-reading {
+  container: fortune-card / inline-size;
+  position: relative;
+  isolation: isolate;
+  inline-size: 100%;
+  max-inline-size: 850px;
+  padding: clamp(16px, 4vw, 36px);
+  background: var(--fortune-paper, #f8e6b9);
+  color: #1f5e7b;
+  border: 1px solid #bc8f65;
+  border-radius: 27px 21px 29px 22px;
+  box-shadow:
+    0 5px #d7aa82,
+    0 9px #c5d3cb;
+}
+.fortune-reading::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid rgb(168 120 80 / 0.35);
+  border-radius: 21px 15px 23px 16px;
+}
+.fortune-reading-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, 24%) minmax(0, 1fr);
+  gap: clamp(12px, 3vw, 28px);
+  align-items: start;
+}
+.fortune-wood {
+  margin: 0 auto;
+  inline-size: min(100%, 185px);
+}
+.fortune-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(74px, 23%);
+  gap: 10px;
+  align-items: center;
+}
+.fortune-quote {
+  position: relative;
+  margin: 12px 0;
+  padding: 16px 18px 16px 42px;
+  background: #fffaf0;
+  color: #214656;
+  border-radius: 14px;
+  box-shadow: 0 3px rgb(147 116 84 / 0.16);
+  overflow-wrap: anywhere;
+}
+.fortune-quote::before {
+  content: '“';
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 10px;
+  color: #ba826d;
+  font:
+    46px / 1 Georgia,
+    serif;
+}
+.fortune-quote::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 26px;
+  inset-block-start: 100%;
+  border: 8px solid transparent;
+  border-block-start-color: #fffaf0;
+  border-inline-start-color: #fffaf0;
+}
+.fortune-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(86px, 21%);
+  align-items: center;
+  gap: 12px;
+}
+@container fortune-card (inline-size <= 540px) {
+  .fortune-reading-grid {
+    grid-template-columns: 1fr;
+  }
+  .fortune-wood {
+    inline-size: min(118px, 44vw);
+  }
+}
+@container fortune-card (inline-size <= 360px) {
+  .fortune-bottom {
+    grid-template-columns: 1fr;
+  }
+  .fortune-seal {
+    inline-size: 96px;
+    justify-self: end;
+  }
+}
+
+/* Thanh tiến độ số lần dầm cho Sinh tố cảm xúc (FR-GAME-02). */
+.blend-progress {
+  --progress-bar-radius: 9999px;
+  appearance: none;
+  display: block;
+  inline-size: min(100%, 16rem);
+  block-size: 0.65rem;
+  border: 0 solid;
+  border-radius: var(--progress-bar-radius);
+  overflow: clip;
+  background: var(--muted);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.1);
+}
+.blend-progress::-webkit-progress-bar {
+  background: transparent;
+}
+.blend-progress::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.2s ease-out;
+}
+.blend-progress::-moz-progress-bar {
+  background: var(--primary);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.2s ease-out;
+}
+:root[data-motion='reduce'] .blend-progress::-webkit-progress-value,
+:root[data-motion='reduce'] .blend-progress::-moz-progress-bar {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .blend-progress::-webkit-progress-value,
+  .blend-progress::-moz-progress-bar {
+    transition: none;
+  }
 }
 
 /*

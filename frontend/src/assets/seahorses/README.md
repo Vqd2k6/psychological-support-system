@@ -26,7 +26,9 @@ và chuyển sang WebP.
 | `scene-games-768`      | Trang Trò chơi                                            |
 | `scene-breath-*`       | Bài hít thở                                               |
 | `art-shell-800`        | Màn đã nộp bài tự đánh giá                                |
-| `cert-breath-1200`     | Nền chứng chỉ của cả ba bài Thư giãn                      |
+| `cert-water-1200`      | Nền chứng chỉ bài Uống nước                               |
+| `cert-breath-1200`     | Nền chứng chỉ bài Hít thở (và fallback chứng chỉ cũ)      |
+| `cert-move-1200`       | Nền chứng chỉ bài Vận động nhẹ                            |
 | `icons/*.webp`         | Thanh điều hướng của Nhân viên, thẻ khu vực, thẻ trò chơi |
 
 **Chế độ tối:** ảnh cảnh được làm tối bằng CSS (lớp `.scene` trong `styles/index.css`), không có tệp riêng.

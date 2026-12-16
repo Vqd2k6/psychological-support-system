@@ -32,7 +32,7 @@ const FIELDS = [
 ]
 
 const ROLE_HINT: Record<UserRole, string> = {
-  EMPLOYEE: 'Dùng trợ lý AI, tự đánh giá và nhận hỗ trợ từ Tâm lý viên.',
+  EMPLOYEE: 'Chia sẻ ở mục Trò chuyện (tự đánh giá), thư giãn và nhận hỗ trợ từ Tâm lý viên.',
   PSYCHOLOGIST: 'Nhận bài gửi và ca SOS của nhân viên được phân công.',
   MANAGER: 'Chỉ xem dashboard ẩn danh trong phạm vi được gán.',
   ADMIN: 'Quản lý tài khoản và cấu hình; không xem nội dung tâm lý.',

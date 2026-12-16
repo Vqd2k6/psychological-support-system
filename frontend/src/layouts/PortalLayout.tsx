@@ -16,7 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { IdleTimeoutDialog } from '@/features/auth/IdleTimeoutDialog'
 import { meQuery } from '@/features/auth/session'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
-import { NAV, type NavItem } from '@/features/portals/nav'
+import { navItems, type NavItem } from '@/features/portals/nav'
 import type { Role } from '@/lib/roles'
 import { cn } from 'cn'
 
@@ -156,7 +156,7 @@ function BottomNav({ items }: { items: NavItem[] }) {
               end={item.end ?? false}
               className={({ isActive }) =>
                 cn(
-                  // Icon cùng một hàng, chữ căn giữa: nhãn dài ("Tự đánh giá") xuống dòng ở màn hẹp.
+                  // Icon cùng một hàng, chữ căn giữa: nhãn dài ("Trò chuyện") xuống dòng ở màn hẹp.
                   'group flex min-h-15 flex-col items-center justify-start gap-0.5 px-0.5 pt-1.5 pb-1 font-display text-[0.7rem] font-semibold',
                   isActive ? 'text-heading' : 'text-muted-foreground',
                 )
@@ -201,7 +201,7 @@ export function PortalLayout({ role }: { role: Role }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   if (!me) return null
 
-  const items = NAV[role]
+  const items = navItems(role)
   const employee = role === 'EMPLOYEE'
 
   function toggleSidebar() {

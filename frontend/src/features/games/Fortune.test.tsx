@@ -1,11 +1,11 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import * as download from '@/lib/download'
 import { setReduceMotion } from '@/lib/motion'
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
 
-import { drawFortune, MOOD_TIPS, quoteGroup, WORRY_REACTIONS, type Quote } from './fortune'
+import { DEFAULT_CAT_TIP, drawFortune, MOOD_TIPS, quoteGroup, WORRY_REACTIONS, type Quote } from './fortune'
 import { lunarAnimal, lunarYear, zodiac } from './lunar'
 
 const QUOTES: Quote[] = [1, 2, 3, 4].map((group) => ({
@@ -71,6 +71,10 @@ describe('luật bốc quẻ', () => {
 })
 
 describe('Gieo quẻ Thầy Mèo', () => {
+  beforeAll(async () => {
+    await import('./FortunePage')
+  })
+
   it('đi hết bốn màn hình, giữ Thầy Mèo xuyên suốt, bật cao trào và không đưa tâm trạng vào PNG', async () => {
     const { calls } = mockApi({
       'GET /me': () => json(200, { data: profile() }),
@@ -78,12 +82,16 @@ describe('Gieo quẻ Thầy Mèo', () => {
       'GET /games/fortune/quotes': () => json(200, { data: QUOTES }),
     })
     const fillTextCalls: string[] = []
+    const canvasSizes: [number, number][] = []
     const context = new Proxy(
       { measureText: () => ({ width: 1 }), fillText: (text: string) => fillTextCalls.push(text) },
       { get: (target, key) => (key in target ? target[key as keyof typeof target] : () => {}), set: () => true },
     )
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never)
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(new Blob(['png'])))
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, callback) {
+      canvasSizes.push([this.width, this.height])
+      callback(new Blob(['png']))
+    })
     const save = vi.spyOn(download, 'saveBlob').mockImplementation(() => {})
     const { user } = renderRoute('/employee/games/fortune')
 
@@ -120,17 +128,29 @@ describe('Gieo quẻ Thầy Mèo', () => {
     expect(screen.getByText('Que xịn đang bật ra…')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('Câu nhóm 3')).toBeInTheDocument(), { timeout: 2500 })
 
-    // Khi hiện thẻ kết quả ở chính giữa, cảnh Thầy Mèo & các phần khác ẩn đi như ban đầu.
+    // Khi hiện thẻ kết quả ở chính giữa, cảnh Thầy Mèo & các phần khác ẩn đi; hiển thị đầy đủ bố cục prototype.
     expect(screen.queryByTestId('thay-meo-stage')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Quẻ số \d+, (ĐẠI CÁT|TRUNG CÁT|CÁT)/ })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'THẦY MÈO ĐÃ PHÁN • CẤM CÃI •' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: /Quẻ (Đại Cát|Trung Cát|Cát)/ })).toBeInTheDocument()
     expect(screen.getByText('An · Cung Bảo Bình · Tuổi Sửu')).toBeInTheDocument()
+    expect(screen.getByText('Chủ đề: Crush chưa rep')).toBeInTheDocument()
+    expect(screen.getByText('Độ may mắn')).toBeInTheDocument()
+    expect(screen.getByText('Khả năng gặp crush')).toBeInTheDocument()
+    expect(screen.getByText('Màu may mắn')).toBeInTheDocument()
+    expect(screen.getByText('Con số may mắn')).toBeInTheDocument()
     expect(screen.getByText(MOOD_TIPS['Hơi mệt'])).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Tải thẻ về' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.any(Blob), 'que-thay-meo.png'))
+    expect(canvasSizes).toEqual([[1080, 1920]])
     const pngText = fillTextCalls.join(' ')
     expect(pngText).toContain('Câu nhóm 3')
+    expect(pngText).toContain('THẦY MÈO ĐÃ PHÁN')
+    expect(pngText).toContain(DEFAULT_CAT_TIP)
     expect(pngText).not.toContain('Hơi mệt')
     expect(pngText).not.toContain('Tâm trạng')
+    expect(pngText).not.toContain('Crush chưa rep')
 
     // Gieo lại và lắc bằng cách chạm trực tiếp ống xăm trên SVG; thu thập dải lịch sử phiên.
     await user.click(screen.getByRole('button', { name: 'Gieo lại' }))
@@ -142,11 +162,17 @@ describe('Gieo quẻ Thầy Mèo', () => {
     await user.click(screen.getByRole('button', { name: 'Mở thẻ ngay' }))
     expect(screen.getByText(/Các quẻ vừa xin trong phiên \(2\)/)).toBeInTheDocument()
 
+    // Chọn lại quẻ trong dải lịch sử vẫn giữ được đúng nội dung thẻ.
+    const historyButtons = screen.getAllByRole('button', { name: /^Quẻ \d+ · / })
+    await user.click(historyButtons[1]!)
+    expect(historyButtons[1]!).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Câu nhóm 3')).toBeInTheDocument()
+
     // Tên, ngày sinh, nỗi lo, tâm trạng không được gửi đi đâu.
     const writes = calls.filter((call) => call.method !== 'GET')
     expect(writes).toHaveLength(1)
     expect(await writes[0]!.json()).toEqual({ game: 'FORTUNE' })
-  })
+  }, 10_000)
 
   it('mở thẻ ngay lập tức khi bật Giảm chuyển động và phản hồi khi vuốt Thầy Mèo', async () => {
     setReduceMotion(true)

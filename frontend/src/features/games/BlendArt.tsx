@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode }
 import { cn } from 'cn'
 import { useMotionReduced } from '@/lib/motion'
 
-import { mixSmoothieColors, pickDriftingFruit, type BowlPiece, type Fruit } from './fruits'
+import { MIN_MASH_HITS, mixSmoothieColors, pickDriftingFruit, type BowlPiece, type Fruit } from './fruits'
 
 /** Hình từng trái, tâm ở gốc tọa độ, rộng khoảng 24 đơn vị. */
 const FRUIT_ART: Record<Fruit['id'], ReactNode> = {
@@ -387,12 +387,13 @@ function FloatingFruitsLayer({
  * Cảnh cối giấy trên cát biển:
  * - Chọn trái: cối cân giữa, chày sẵn sàng.
  * - Đang dầm: cối rung đàn hồi, sóng nước lắc, giọt bắn theo màu tổ hợp, hoa quả trôi nổi kéo ném vào được.
- * - Hoàn tất: tô thu nhỏ lùi lại phía sau, ly sinh tố tiến to phủ kín khung hình với hiệu ứng rót & đá bồng bềnh.
+ * - Hoàn tất: cối nghiêng rót dòng sinh tố sang ly, mực nước trong cối hạ xuống, ly dâng đầy cùng đá và trang trí.
  */
 export function BlendScene({
   fruits,
   pieces,
   hits,
+  targetHits = MIN_MASH_HITS,
   splashCount = hits,
   level,
   done,
@@ -402,6 +403,7 @@ export function BlendScene({
   fruits: readonly Fruit[]
   pieces?: readonly BowlPiece[]
   hits: number
+  targetHits?: number
   splashCount?: number
   level: number
   done: boolean
@@ -491,83 +493,99 @@ export function BlendScene({
 
         <g
           style={{ transform: bowlTransform }}
-          opacity={done ? 0.82 : 1}
+          opacity={done ? 0.9 : 1}
           className="transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none"
         >
           <g
             className={cn(
-              '[transform-box:fill-box] [transform-origin:81px_152px]',
-              !done && hits > 0 && (beatOdd ? 'animate-bowl-jiggle-a' : 'animate-bowl-jiggle-b'),
-              'motion-reduce:animate-none',
+              '[transform-box:fill-box] [transform-origin:95%_10%]',
+              done && 'animate-bowl-pour-tilt motion-reduce:animate-none',
             )}
           >
-            <path d={BOWL} fill="#f8e9cc" stroke="#1f5e7b" strokeWidth="2.5" />
-            {level > 0 ? (
-              <g clipPath={`url(#${bowl})`}>
-                <g
-                  className={cn(
-                    '[transform-box:fill-box] [transform-origin:center]',
-                    !done && hits > 0 && (beatOdd ? 'animate-slosh-a' : 'animate-slosh-b'),
-                    'motion-reduce:animate-none',
-                  )}
-                >
-                  <path
-                    d={wavePath}
-                    fill={`url(#${juice})`}
-                    opacity=".84"
-                    className="transition-[d] duration-200 motion-reduce:transition-none"
-                  />
-                </g>
-              </g>
-            ) : null}
-            {activePieces.map((piece, index) => {
-              const slot = BOWL_SLOTS[index % BOWL_SLOTS.length]!
-              const ringOffset = Math.floor(index / BOWL_SLOTS.length) * 3
-              const pieceHits = Math.max(0, hits - piece.addedAtHit)
-              const squashY = Math.max(0.12, 1 - pieceHits / 18)
-              const squashX = 0.88 + Math.min(0.28, pieceHits * 0.015)
-              const fade = Math.max(0.14, 1 - pieceHits / 28)
-              return (
-                <g key={piece.key} transform={`translate(${slot.x + ringOffset} ${slot.y - ringOffset})`}>
-                  <g className={cn(piece.addedAtHit > 0 && 'animate-plop-in motion-reduce:animate-none')}>
-                    <g opacity={fade} transform={`scale(${squashX} ${squashY})`}>
-                      <g
-                        style={{ animationDelay: `${(index % 3) * 25}ms` }}
-                        className={cn(
-                          '[transform-box:fill-box] [transform-origin:center]',
-                          !done && hits > 0 && (beatOdd ? 'animate-fruit-hop-a' : 'animate-fruit-hop-b'),
-                          'motion-reduce:animate-none',
-                        )}
-                      >
-                        {FRUIT_ART[piece.fruit.id]}
-                      </g>
+            <g
+              className={cn(
+                '[transform-box:fill-box] [transform-origin:81px_152px]',
+                !done && hits > 0 && (beatOdd ? 'animate-bowl-jiggle-a' : 'animate-bowl-jiggle-b'),
+                'motion-reduce:animate-none',
+              )}
+            >
+              <path d={BOWL} fill="#f8e9cc" stroke="#1f5e7b" strokeWidth="2.5" />
+              {level > 0 ? (
+                <g clipPath={`url(#${bowl})`}>
+                  <g
+                    className={cn(
+                      '[transform-box:fill-box] [transform-origin:center_bottom]',
+                      done && 'animate-bowl-drain motion-reduce:animate-none',
+                    )}
+                  >
+                    <g
+                      className={cn(
+                        '[transform-box:fill-box] [transform-origin:center]',
+                        !done && hits > 0 && (beatOdd ? 'animate-slosh-a' : 'animate-slosh-b'),
+                        'motion-reduce:animate-none',
+                      )}
+                    >
+                      <path
+                        d={wavePath}
+                        fill={`url(#${juice})`}
+                        opacity=".84"
+                        className="transition-[d] duration-200 motion-reduce:transition-none"
+                      />
                     </g>
                   </g>
                 </g>
-              )
-            })}
-            <ellipse
-              cx="81"
-              cy="91"
-              rx="43"
-              ry="10"
-              fill="#fff4d9"
-              fillOpacity=".55"
-              stroke="#1f5e7b"
-              strokeWidth="2"
-            />
-            {dropHover && running ? (
+              ) : null}
+              {activePieces.map((piece, index) => {
+                const slot = BOWL_SLOTS[index % BOWL_SLOTS.length]!
+                const ringOffset = Math.floor(index / BOWL_SLOTS.length) * 3
+                const pieceHits = Math.max(0, hits - piece.addedAtHit)
+                const span = Math.max(4, targetHits - piece.addedAtHit)
+                const mashRatio = Math.min(1, pieceHits / span)
+                const squashY = Math.max(0.14, 1 - mashRatio * 0.86)
+                const squashX = 0.9 + mashRatio * 0.26
+                const fade = done ? 0.16 : Math.max(0.22, 1 - mashRatio * 0.78)
+                return (
+                  <g key={piece.key} transform={`translate(${slot.x + ringOffset} ${slot.y - ringOffset})`}>
+                    <g className={cn(piece.addedAtHit > 0 && 'animate-plop-in motion-reduce:animate-none')}>
+                      <g opacity={fade} transform={`scale(${squashX} ${squashY})`}>
+                        <g
+                          style={{ animationDelay: `${(index % 3) * 25}ms` }}
+                          className={cn(
+                            '[transform-box:fill-box] [transform-origin:center]',
+                            !done && hits > 0 && (beatOdd ? 'animate-fruit-hop-a' : 'animate-fruit-hop-b'),
+                            'motion-reduce:animate-none',
+                          )}
+                        >
+                          {FRUIT_ART[piece.fruit.id]}
+                        </g>
+                      </g>
+                    </g>
+                  </g>
+                )
+              })}
               <ellipse
                 cx="81"
                 cy="91"
-                rx="49"
-                ry="14"
-                fill="none"
-                stroke="#175854"
-                strokeWidth="2.5"
-                strokeDasharray="5 4"
+                rx="43"
+                ry="10"
+                fill="#fff4d9"
+                fillOpacity=".55"
+                stroke="#1f5e7b"
+                strokeWidth="2"
               />
-            ) : null}
+              {dropHover && running ? (
+                <ellipse
+                  cx="81"
+                  cy="91"
+                  rx="49"
+                  ry="14"
+                  fill="none"
+                  stroke="#175854"
+                  strokeWidth="2.5"
+                  strokeDasharray="5 4"
+                />
+              ) : null}
+            </g>
           </g>
 
           {!done && splashCount > 0 ? <SplashDroplets key={`splash-${splashCount}`} fruits={pieceFruits} /> : null}
@@ -593,15 +611,27 @@ export function BlendScene({
 
         {done ? (
           <>
-            <path
-              d="M110 66 Q178 44 224 112"
-              fill="none"
-              stroke={`url(#${juice})`}
-              strokeWidth="7"
-              strokeLinecap="round"
-              strokeDasharray="90"
-              className="animate-pour-stream motion-reduce:hidden"
-            />
+            <g data-testid="blend-pour-stream" className="motion-reduce:hidden">
+              <path
+                d="M117 65 Q176 42 228 114"
+                fill="none"
+                stroke={`url(#${juice})`}
+                strokeWidth="7.5"
+                strokeLinecap="round"
+                strokeDasharray="140"
+                className="animate-pour-stream"
+              />
+              <path
+                d="M117 65 Q176 42 228 114"
+                fill="none"
+                stroke="#fff8e6"
+                strokeOpacity=".45"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeDasharray="140"
+                className="animate-pour-stream"
+              />
+            </g>
             <g transform="translate(-46 -42) scale(1.32)">
               <g className="[transform-box:fill-box] [transform-origin:210px_170px] animate-glass-pop motion-reduce:animate-none">
                 <path
@@ -614,18 +644,20 @@ export function BlendScene({
                 <g className="[transform-box:fill-box] [transform-origin:center_bottom] animate-glass-fill motion-reduce:animate-none">
                   <path d="M179 116q16-6 32 0t30 0l-6 47q-1 5-6 5h-37q-5 0-6-5Z" fill={`url(#${juice})`} />
                 </g>
-                <g
-                  fill="#fff"
-                  fillOpacity=".72"
-                  stroke="#a4c9d5"
-                  className="[transform-box:fill-box] [transform-origin:center] animate-ice-bob motion-reduce:animate-none"
-                >
-                  <rect x="191" y="123" width="15" height="15" rx="3" transform="rotate(-12 199 131)" />
-                  <rect x="216" y="134" width="14" height="14" rx="3" transform="rotate(15 223 141)" />
-                </g>
-                <g className="[transform-box:fill-box] [transform-origin:230px_96px] animate-sway motion-reduce:animate-none">
-                  <path d="M230 90a18 18 0 0 1 33 3l-33 12Z" fill="#ffce83" stroke="#dc9350" strokeWidth="2" />
-                  <path d="M215 92q-14-18 2-23 8 8-2 23m1 0q15-17 23-7-4 10-23 7" fill="#79a88b" />
+                <g className="[transform-box:fill-box] [transform-origin:center] animate-garnish-pop motion-reduce:animate-none">
+                  <g
+                    fill="#fff"
+                    fillOpacity=".72"
+                    stroke="#a4c9d5"
+                    className="[transform-box:fill-box] [transform-origin:center] animate-ice-bob motion-reduce:animate-none"
+                  >
+                    <rect x="191" y="123" width="15" height="15" rx="3" transform="rotate(-12 199 131)" />
+                    <rect x="216" y="134" width="14" height="14" rx="3" transform="rotate(15 223 141)" />
+                  </g>
+                  <g className="[transform-box:fill-box] [transform-origin:230px_96px] animate-sway motion-reduce:animate-none">
+                    <path d="M230 90a18 18 0 0 1 33 3l-33 12Z" fill="#ffce83" stroke="#dc9350" strokeWidth="2" />
+                    <path d="M215 92q-14-18 2-23 8 8-2 23m1 0q15-17 23-7-4 10-23 7" fill="#79a88b" />
+                  </g>
                 </g>
                 <g fill="#fff6dd">
                   <circle

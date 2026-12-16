@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { ComponentType } from 'react'
-import { Navigate, type RouteObject } from 'react-router'
+import { Navigate, redirect, type RouteObject } from 'react-router'
 
 import { Loading, NotFound, RouteError } from '@/components/RouteStatus'
 import { ActivatePage } from '@/features/auth/ActivatePage'
@@ -8,9 +8,11 @@ import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage'
 import { homeRedirect, redirectIfSignedIn, requireRole } from '@/features/auth/session'
+import { chatPath } from '@/features/chat/paths'
 import { SupportPage } from '@/features/support/SupportPage'
 import { PortalLayout } from '@/layouts/PortalLayout'
 import { PublicLayout } from '@/layouts/PublicLayout'
+import { aiChatEnabled } from '@/lib/features'
 import { ROLE_PREFIX, type Role } from '@/lib/roles'
 
 /**
@@ -31,6 +33,35 @@ function portal(queryClient: QueryClient, role: Role, children: RouteObject[]): 
     hydrateFallbackElement: <Loading />,
     children: [...children, { path: '*', element: <NotFound /> }],
   }
+}
+
+/** Chat AI, hoặc khi chat đang ẩn (D52): trang phiên cũ, và link chat cũ được đưa tới đúng chỗ. */
+function chatRoutes(): RouteObject[] {
+  if (aiChatEnabled()) {
+    return [
+      // Tham số tùy chọn: phiên mới tạo nhận id mà trang không bị gắn lại (luồng trả lời không bị ngắt).
+      {
+        path: 'chat/:sessionId?',
+        ...page(
+          () => import('@/features/chat/ChatPage'),
+          (m) => m.ChatPage,
+        ),
+      },
+    ]
+  }
+  return [
+    {
+      path: 'chat/:sessionId?',
+      loader: ({ params }) => redirect(params.sessionId ? chatPath(params.sessionId) : '/employee/assessment'),
+    },
+    {
+      path: 'chat-history/:sessionId?',
+      ...page(
+        () => import('@/features/chat/ChatArchivePage'),
+        (m) => m.ChatArchivePage,
+      ),
+    },
+  ]
 }
 
 /**
@@ -66,14 +97,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
           (m) => m.EmployeeHome,
         ),
       },
-      // Tham số tùy chọn: phiên mới tạo nhận id mà trang không bị gắn lại (luồng trả lời không bị ngắt).
-      {
-        path: 'chat/:sessionId?',
-        ...page(
-          () => import('@/features/chat/ChatPage'),
-          (m) => m.ChatPage,
-        ),
-      },
+      ...chatRoutes(),
       {
         path: 'assessment',
         ...page(

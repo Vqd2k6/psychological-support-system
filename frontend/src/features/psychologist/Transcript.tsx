@@ -1,9 +1,10 @@
-import { OPEN_QUESTIONS } from '@/features/assessment/questions'
+import { questionsOf } from '@/features/assessment/questions'
 import { MessageBubble } from '@/features/chat/MessageBubble'
 import type { components } from '@/lib/api/schema'
 
 type Message = components['schemas']['SosChatMessage']
 type OpenAnswer = components['schemas']['SosOpenAnswer']
+type QuestionSetId = components['schemas']['QuestionSet']
 
 /** Toàn văn phiên chat, chỉ đọc. Tin dính từ khóa Nhóm 1 có viền đỏ. */
 export function ChatTranscript({ messages }: { messages: Message[] }) {
@@ -30,15 +31,16 @@ export function ChatTranscript({ messages }: { messages: Message[] }) {
 }
 
 /** Câu mở của bài tự đánh giá kèm câu hỏi; câu bỏ qua không có trong dữ liệu. */
-export function OpenAnswers({ answers }: { answers: OpenAnswer[] }) {
+export function OpenAnswers({ answers, questionSet }: { answers: OpenAnswer[]; questionSet: QuestionSetId }) {
   return (
     <ol className="grid gap-3">
-      {([1, 2] as const).map((position) => {
+      {questionsOf(questionSet).open.map((question, index) => {
+        const position = index + 1
         const answer = answers.find((item) => item.position === position)
         return (
           <li key={position} className="grid gap-1">
             <span className="font-semibold">
-              Câu mở {position}. {OPEN_QUESTIONS[position - 1]}
+              {position === 3 ? 'Chia sẻ bổ sung' : `Câu mở ${position}`}. {question}
             </span>
             {answer ? (
               <MessageBubble mine={false} author="Nhân viên" flagged={answer.triggeredSos}>

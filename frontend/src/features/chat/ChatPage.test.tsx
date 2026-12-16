@@ -1,5 +1,5 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiError, controlledSse, json, mockApi, profile, renderRoute, sse } from '@/test/utils'
 
@@ -63,6 +63,10 @@ function storedSession(stored: ChatMessage[], overrides: () => Partial<ChatSessi
 }
 
 describe('Trang chat', () => {
+  // Chat AI mặc định ẩn (D52); trang này chỉ có khi bật lại.
+  beforeEach(() => void vi.stubEnv('VITE_AI_CHAT', '1'))
+  afterEach(() => void vi.unstubAllEnvs())
+
   it.each([
     ['1', true],
     ['', false],
@@ -72,7 +76,6 @@ describe('Trang chat', () => {
     renderRoute('/employee/chat')
     await screen.findByLabelText(INPUT)
     expect(screen.queryByText(/gói miễn phí của Google/) !== null).toBe(shown)
-    vi.unstubAllEnvs()
   })
 
   it('tin đầu tiên tạo phiên, đổi URL; chữ AI hiện dần và không bị hiện hai lần khi tải lại', async () => {
@@ -337,17 +340,14 @@ describe('Trang chat', () => {
     await screen.findByLabelText(INPUT)
     expect(screen.getByText(/không phải nhà tham vấn chuyên môn/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Thông tin về trợ lý AI' })).not.toBeInTheDocument()
-    vi.unstubAllEnvs()
 
     cleanup()
-    vi.stubEnv('VITE_FREE_AI_NOTICE', '1')
     renderRoute(`/employee/chat/${A}`)
     await screen.findByText('Chào bạn.')
     expect(screen.queryByText(/không phải nhà tham vấn chuyên môn/)).not.toBeInTheDocument()
     expect(screen.getByText(/gói miễn phí của Google/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Thông tin về trợ lý AI' }))
     expect(await screen.findByText(/không phải nhà tham vấn chuyên môn/)).toBeInTheDocument()
-    vi.unstubAllEnvs()
   })
 
   it('lịch sử chia nhóm Hôm nay / 7 ngày qua / Cũ hơn theo giờ Việt Nam', async () => {

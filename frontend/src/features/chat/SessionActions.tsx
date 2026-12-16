@@ -23,6 +23,7 @@ import { meQuery } from '@/features/auth/session'
 import { api } from '@/lib/api/client'
 import { ApiError, errorMessage, unwrap } from '@/lib/api/errors'
 
+import { chatPath } from './paths'
 import { chatKeys, type ChatSessionDetail } from './queries'
 
 /** Đủ để đổi tên hoặc xóa: dùng được cho cả phiên đang mở và một mục trong lịch sử. */
@@ -208,7 +209,7 @@ function DeleteDialog({ session, open, onOpenChange, activeId }: ControlledDialo
       queryClient.removeQueries({ queryKey: chatKeys.session(session.id) })
       await queryClient.invalidateQueries({ queryKey: chatKeys.sessions })
       toast.success('Đã xóa vĩnh viễn cuộc trò chuyện.')
-      if (session.id === activeId) await navigate('/employee/chat', { replace: true })
+      if (session.id === activeId) await navigate(chatPath(), { replace: true })
     },
   })
 

@@ -178,19 +178,17 @@ $(printf '\033[1m')Mở http://localhost:5173/login$(printf '\033[0m')
   AI: ${ai_backend:-vertex}$([ "${ai_backend:-}" = fake ] || echo "  (AI thật: tin nhắn thử sẽ gửi tới nhà cung cấp AI)")
 
 Gợi ý thử (đăng nhập bằng tài khoản Nhân viên):
-  1. Chat: gửi "Hôm nay mình hơi mệt", chữ trả lời hiện dần.
-  2. SOS: gửi "Mình muốn tự tử". Khối Hỗ trợ trực tiếp hiện ngay và ô nhập bị khóa.
-     Vài giây sau có nút "Tiếp tục khi bạn thấy an toàn". Hộp thư giả có email khẩn gửi Tâm lý viên chính.
-  3. Trên một phiên thường: đổi tên, gửi cho Tâm lý viên, thu hồi, xóa 2 bước.
-  4. Tự đánh giá: viết "Mình muốn tự tử" vào câu mở rồi bấm Tiếp tục để thấy bài dừng lại.
-     Làm lại một bài thường tới hết và nộp.
+  1. Trò chuyện: trả lời tới hết, Hoàn tất rồi Gửi câu trả lời.
+  2. SOS: bấm "Trò chuyện tiếp lần nữa", viết "Mình muốn tự tử" vào câu đầu rồi bấm Tiếp theo.
+     Khối Hỗ trợ trực tiếp hiện ngay. Hộp thư giả có email khẩn gửi Tâm lý viên chính.
+  3. Đang trả lời dở mà sang mục khác: trang hỏi lại.
+  4. Chat AI đang ẩn (D52). Phiên chat cũ mở từ Thông tin cá nhân. Muốn hiện lại: build web với VITE_AI_CHAT=1.
   5. Mobile: DevTools, bật thanh thiết bị (Cmd+Shift+M). Sáng/tối: nút đổi giao diện ở đầu trang.
 
 Gợi ý thử phía Tâm lý viên (mở cửa sổ ẩn danh, đăng nhập $psy_email):
-  6. Nhân viên gửi "Mình muốn tự tử". Bên Tâm lý viên, chuông tăng số, toast đỏ và banner hiện ngay.
+  6. Nhân viên viết "Mình muốn tự tử" ở mục Trò chuyện. Bên Tâm lý viên, chuông tăng số, toast đỏ và banner hiện ngay.
      Bấm "Mở ngay" hoặc "Mở ca", rồi Tiếp nhận và Kết luận. Banner tắt.
-  7. Nhân viên gửi một phiên chat cho Tâm lý viên. Mở hồ sơ, đọc bài, đánh dấu đã đọc
-     (nhân viên không thu hồi được nữa). Chấm phiếu đánh giá, đặt lịch, lập kế hoạch, rồi lưu trữ.
+  7. Nhân viên gửi câu trả lời ở mục Trò chuyện. Mở hồ sơ, đọc bài, đánh dấu đã đọc. Chấm phiếu đánh giá, đặt lịch, lập kế hoạch, rồi lưu trữ.
   8. Sau bước 7 (trước khi lưu trữ), Nhân viên mở Tiến trình: thấy lời khuyên, lịch, kế hoạch; gửi check-in.
      Cài đặt: đổi số điện thoại, đổi mật khẩu (các thiết bị khác bị đăng xuất).
 

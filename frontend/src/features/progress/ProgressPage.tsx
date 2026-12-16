@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, ClipboardList, MessageCircle, Send } from 'lucide-react'
+import { CalendarClock, MessageCircle, Send } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -42,7 +42,7 @@ function Submissions({ progress }: { progress: CaseProgress }) {
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
             <span className="grid">
               <span className="font-medium">
-                {item.kind === 'CHAT' ? (item.title ?? 'Phiên trò chuyện') : 'Bài tự đánh giá'}
+                {item.kind === 'CHAT' ? `Phiên chat với trợ lý AI: ${item.title ?? 'Không tên'}` : 'Trò chuyện'}
               </span>
               <span className="text-sm text-muted-foreground">Gửi lúc {formatDateTime(item.submittedAt)}</span>
             </span>
@@ -67,7 +67,7 @@ function Advice({ progress }: { progress: CaseProgress }) {
     <Panel title="Lời khuyên & Nhắn nhủ">
       <p className="text-sm text-muted-foreground">
         Từ {progress.psychologistName || 'Tâm lý viên phụ trách'}. Bạn không trả lời trực tiếp ở đây; nếu cần, hãy trao
-        đổi ở buổi hẹn hoặc gửi một phiên trò chuyện mới.
+        đổi ở buổi hẹn hoặc chia sẻ thêm ở mục Trò chuyện.
       </p>
       {progress.advice.length === 0 ? (
         <p className="text-muted-foreground">Chưa có lời nhắn nào.</p>
@@ -228,23 +228,15 @@ function Empty() {
   return (
     <Panel title="Bạn chưa gửi gì cho Tâm lý viên">
       <p>
-        Khi bạn gửi một phiên trò chuyện hoặc nộp bài tự đánh giá, Tâm lý viên phụ trách sẽ đọc và có thể nhắn lời
-        khuyên, hẹn lịch trao đổi và cùng bạn lập kế hoạch. Mọi thứ sẽ hiện ở đây.
+        Khi bạn chia sẻ ở mục Trò chuyện, Tâm lý viên phụ trách sẽ đọc và có thể nhắn lời khuyên, hẹn lịch trao đổi và
+        cùng bạn lập kế hoạch. Mọi thứ sẽ hiện ở đây.
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline">
-          <Link to="/employee/chat">
-            <MessageCircle aria-hidden />
-            Trò chuyện
-          </Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/employee/assessment">
-            <ClipboardList aria-hidden />
-            Tự đánh giá
-          </Link>
-        </Button>
-      </div>
+      <Button asChild variant="outline" className="w-fit">
+        <Link to="/employee/assessment">
+          <MessageCircle aria-hidden />
+          Trò chuyện
+        </Link>
+      </Button>
     </Panel>
   )
 }

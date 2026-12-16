@@ -1,5 +1,5 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { admin, page } from '@/test/fixtures/admin'
 import { json, mockApi, profile, renderRoute } from '@/test/utils'
@@ -12,6 +12,8 @@ function sidebar() {
 }
 
 describe('Khung cổng: header một hàng, thanh bên trái', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   it('thanh bên có đủ mục của cổng và đánh dấu trang đang mở', async () => {
     mockApi(adminConfig)
     renderRoute('/admin/config')
@@ -79,8 +81,22 @@ describe('Khung cổng: header một hàng, thanh bên trái', () => {
 
     expect(await screen.findByRole('heading', { name: /Chào Nguyễn An/ })).toBeInTheDocument()
     expect(within(sidebar()).getByRole('link', { name: 'Trang chủ' })).toHaveAttribute('aria-current', 'page')
-    expect(within(sidebar()).getAllByRole('link')).toHaveLength(6)
+    expect(within(sidebar()).getAllByRole('link')).toHaveLength(5)
+    // "Trò chuyện" là bài tự đánh giá; chat AI đang ẩn.
+    expect(within(sidebar()).getByRole('link', { name: 'Trò chuyện' })).toHaveAttribute('href', '/employee/assessment')
+    expect(screen.queryByRole('link', { name: 'Trợ lý AI' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mở menu điều hướng' })).not.toBeInTheDocument()
     expect(screen.queryByText('Tâm lý viên của bạn')).not.toBeInTheDocument()
+  })
+
+  it('bật lại chat AI thì có thêm mục "Trợ lý AI", không trùng tên với "Trò chuyện"', async () => {
+    vi.stubEnv('VITE_AI_CHAT', '1')
+    mockApi({ 'GET /me': employee })
+    renderRoute('/employee')
+
+    await screen.findByRole('heading', { name: /Chào Nguyễn An/ })
+    expect(within(sidebar()).getAllByRole('link')).toHaveLength(6)
+    expect(within(sidebar()).getByRole('link', { name: 'Trợ lý AI' })).toHaveAttribute('href', '/employee/chat')
+    expect(within(sidebar()).getByRole('link', { name: 'Trò chuyện' })).toHaveAttribute('href', '/employee/assessment')
   })
 })
